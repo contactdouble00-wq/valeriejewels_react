@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import './CheckoutModal.css';
 import {
   X,
   ShieldCheck,
-  CheckCircle2,
   Lock,
   ArrowRight,
   ArrowLeft,
@@ -11,21 +10,14 @@ import {
   CreditCard,
   Smartphone,
   Banknote,
-  Percent,
   Tag,
   Check,
   ChevronDown,
-  ChevronUp,
   ChevronRight,
-  ChevronLeft,
   AlertCircle,
-  Clock,
-  PackageCheck,
   Phone,
-  Mail,
   Edit2,
   Gift,
-  Heart,
   MessageCircle,
   ExternalLink,
   Landmark,
@@ -134,6 +126,7 @@ export default function CheckoutModal({
   const [accountOpen, setAccountOpen] = useState(false);
   const [showExitIntent, setShowExitIntent] = useState(false);
   const [showPrepaidReminder, setShowPrepaidReminder] = useState(false);
+  const [checkoutToast, setCheckoutToast] = useState('');
   const [couponCode, setCouponCode] = useState(activePromoCode || 'VALERIE10');
   const [couponInput, setCouponInput] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
@@ -149,6 +142,12 @@ export default function CheckoutModal({
   const [selectedUpiApp, setSelectedUpiApp] = useState('google_pay');
   const [showUpiInput, setShowUpiInput] = useState(false);
   const [upiIdInput, setUpiIdInput] = useState('');
+
+  useEffect(() => {
+    if (!checkoutToast) return;
+    const timer = setTimeout(() => setCheckoutToast(''), 2400);
+    return () => clearTimeout(timer);
+  }, [checkoutToast]);
 
   useEffect(() => {
     if (!isOpen || paymentType !== 'partial' || step !== 'details_payment') {
@@ -262,20 +261,17 @@ export default function CheckoutModal({
     if (!isOpen) {
       setStep('details_payment');
       setShowExitIntent(false);
+      setCheckoutToast('');
       setIsAddressModalOpen(false);
       return;
     }
 
-    let hasValidSaved = false;
     if (user) {
       if (user.name) setName(user.name);
       if (user.email) setEmail(user.email);
       if (user.phone) {
         const clean = user.phone.replace(/\D/g, '').slice(-10);
         setPhone(clean);
-      }
-      if (user.address || user.addressLine1) {
-        hasValidSaved = true;
       }
     } else {
       try {
@@ -296,7 +292,6 @@ export default function CheckoutModal({
             if (parsed.city) setCity(parsed.city);
             if (parsed.state) setState(parsed.state);
             if (parsed.pincode) setPincode(parsed.pincode);
-            hasValidSaved = true;
           } else {
             try { localStorage.removeItem('valerie_saved_checkout_address'); } catch (e) {}
           }
@@ -304,10 +299,6 @@ export default function CheckoutModal({
       } catch (e) {}
     }
 
-    // If customer has no address / mobile saved yet, auto-open address drawer
-    if (!hasValidSaved && (!name || !addressLine1 || !phone)) {
-      setIsAddressModalOpen(true);
-    }
   }, [user, isOpen]);
 
   // Meta Pixel Manual Advanced Matching for Checkout
@@ -1154,663 +1145,139 @@ export default function CheckoutModal({
   const totalSavings = Math.max(0, totalMrp - dueNow - dueOnDelivery);
   const isPrepaidReminderVisible = showPrepaidReminder && paymentType === 'partial' && step === 'details_payment';
 
-  // Everlasting UPI Apps Grid (Exact 5 Apps matching everlasting.shop)
+  const isPrepaid = paymentType === 'full_prepaid';
+  const orderTotal = dueNow + dueOnDelivery;
+  const summaryItemCount = totalItemsCount + (isPrepaid ? 1 : 0);
+  const money = (amount) => Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const onlineEnabled = paymentSettings.online_payment_enabled !== false && prepaidSplit?.enabled !== false;
   const UPI_APPS = [
-    {
-      id: 'google_pay',
-      razorpayApp: 'google_pay',
-      name: 'Google Pay',
-      hasCashback: false,
-      icon: (
-        <svg viewBox="0 0 48 48" className="w-8 h-8" fill="none">
-          <path fill="#4285F4" d="M23.9 19.5c0-1.2-.1-2.4-.3-3.5H12v6.7h6.7c-.3 1.6-1.2 3-2.6 3.9v3.3h4.2c2.4-2.2 3.6-5.5 3.6-10.4z"/>
-          <path fill="#34A853" d="M12 31.6c3.4 0 6.2-1.1 8.3-3.1l-4.2-3.3c-1.1.8-2.6 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5.1H1v3.4c2.1 4.1 6.4 6.9 11 6.9z"/>
-          <path fill="#FBBC05" d="M5.2 21.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3v-3.4H1C.4 14.6 0 16.3 0 18s.4 3.4 1 4.7l4.2-3.4z"/>
-          <path fill="#EA4335" d="M12 10.4c1.8 0 3.5.6 4.8 1.9l3.6-3.6C18.2 6.6 15.4 5.5 12 5.5 7.4 5.5 3.1 8.3 1 12.4l4.2 3.4c.9-3 3.6-5.4 6.8-5.4z"/>
-        </svg>
-      )
-    },
-    {
-      id: 'phonepe',
-      razorpayApp: 'phonepe',
-      name: 'PhonePe',
-      hasCashback: false,
-      icon: (
-        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#5f259f] flex items-center justify-center text-white font-bold text-xs sm:text-sm shadow-xs">
-          पे
-        </div>
-      )
-    },
-    {
-      id: 'paytm',
-      razorpayApp: 'paytm',
-      name: 'Paytm',
-      hasCashback: true,
-      icon: (
-        <div className="flex items-center tracking-tight font-black text-xs sm:text-sm">
-          <span className="text-[#002e6e]">Pay</span>
-          <span className="text-[#00baf2]">tm</span>
-        </div>
-      )
-    },
-    {
-      id: 'bhim',
-      razorpayApp: 'bhim',
-      name: 'BHIM',
-      hasCashback: false,
-      icon: (
-        <div className="flex flex-col items-center justify-center leading-none">
-          <div className="flex items-center text-xs font-black italic tracking-tighter">
-            <span className="text-[#108A44]">BH</span>
-            <span className="text-[#09579F]">IM</span>
-          </div>
-          <span className="text-[5px] font-bold text-gray-400 tracking-tighter uppercase mt-0.5 scale-90 whitespace-nowrap">
-            BHARAT INTERFACE
-          </span>
-        </div>
-      )
-    },
-    {
-      id: 'others',
-      razorpayApp: 'others',
-      name: 'Others',
-      hasCashback: false,
-      icon: (
-        <div className="flex flex-col items-center justify-center">
-          <div className="flex items-center -space-x-1.5">
-            <div className="w-4 h-4 rounded-full bg-blue-600 flex items-center justify-center text-[7px] text-white font-bold border border-white">
-              ₹
-            </div>
-            <div className="w-4 h-4 rounded-full bg-[#5f259f] flex items-center justify-center text-[7px] text-white font-bold border border-white">
-              पे
-            </div>
-            <div className="w-4 h-4 rounded-full bg-[#00baf2] flex items-center justify-center text-[6px] text-white font-bold border border-white">
-              tm
-            </div>
-          </div>
-          <span className="text-[10px] font-bold text-gray-700 mt-0.5">+10</span>
-        </div>
-      )
-    },
+    { id: 'google_pay', name: 'Google Pay', icon: <span className="text-sm font-extrabold text-[#4285F4]">G</span> },
+    { id: 'phonepe', name: 'PhonePe', icon: <span className="w-5 h-5 rounded-full bg-[#5F259F] text-white text-[10px] font-bold flex items-center justify-center">पे</span> },
+    { id: 'paytm', name: 'Paytm', icon: <span className="text-[10px] font-extrabold text-[#002970] leading-5">Paytm</span> },
+    { id: 'bhim', name: 'BHIM', icon: <span className="text-[10px] font-extrabold text-[#F37021] leading-5">BHIM</span> },
+    { id: 'others', name: 'Others', icon: <span className="text-[10px] font-bold text-[#72549B] leading-5">+10</span> },
   ];
 
-  // Render Partial COD Option
-  const renderPartialCodOption = () => {
-    if (!paymentSettings.partial_cod_enabled) return null;
-    const isSelected = paymentType === 'partial';
+  const selectPaymentMethod = (method) => {
+    const type = method === 'partial_cod' ? 'partial' : method === 'cod' ? 'cod' : 'full_prepaid';
+    if (type === 'partial' && isPrepaid) setShowPrepaidReminder(true);
+    if (type !== 'partial') setShowPrepaidReminder(false);
+    setPaymentType(type);
+    setSelectedPaymentMethod(method);
+  };
 
+  const renderPaymentOption = (method, label, Icon) => {
+    const isPartial = method === 'partial_cod';
+    const isFullCod = method === 'cod';
+    const isUpi = method === 'upi';
+    const selected = isPartial ? paymentType === 'partial' : isFullCod ? paymentType === 'cod' : isPrepaid && selectedPaymentMethod === method;
     return (
-      <div
-        key="payment-method-partial-cod"
-        onClick={() => {
-          if (paymentType === 'full_prepaid') setShowPrepaidReminder(true);
-          setPaymentType('partial');
-          setSelectedPaymentMethod('partial_cod');
-        }}
-        className={`p-4 transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-purple-50/70 border-l-4 border-brand-primary ring-1 ring-brand-primary/20'
-            : 'hover:bg-gray-50/60'
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                isSelected
-                  ? 'bg-brand-primary text-white border-brand-primary shadow-xs'
-                  : 'border-gray-200 bg-gray-50 text-gray-700'
-              }`}
-            >
-              <Banknote className="w-4 h-4" />
+      <div key={method} id={`method-${method}`} className={`p-3.5 transition-colors ${selected ? 'bg-[#FCFAFF]' : 'hover:bg-[#FAF8FD]'}`}>
+        <button type="button" aria-pressed={selected} onClick={() => selectPaymentMethod(method)} className={`w-full flex justify-between gap-2 text-left ${isUpi ? 'items-start' : 'items-center'}`}>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${isPartial ? 'mt-0.5' : ''} ${isUpi ? 'mt-0.5 bg-[#EFE7FA] border-[#DDD0F2] text-[#72549B]' : 'bg-[#F7F5FA] border-[#E2DCEB] text-[#5B5269]'}`}>
+              <Icon className="w-[18px] h-[18px]" strokeWidth={isUpi ? 2 : 1.9} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-gray-900">Partial COD</span>
-                {isSelected && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-brand-primary text-white uppercase tracking-wider">
-                    Selected
-                  </span>
-                )}
-                <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-purple-100 text-brand-primary border border-purple-200">
-                  ₹{partialDeposit} Advance
-                </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[13px] font-bold text-[#1F1235]">{label}</span>
+                {isUpi && selected && <span className="px-1.5 py-0.5 rounded bg-[#EFE7FA] text-[#72549B] text-[9.5px] font-extrabold tracking-wide uppercase">Selected</span>}
+                {isPartial && <span className="px-1.5 py-0.5 rounded bg-[#F1ECFA] border border-[#E1D7F2] text-[#72549B] text-[9.5px] font-bold">₹{partialDeposit} Advance</span>}
               </div>
-              <p className="text-[10.5px] text-gray-600 font-medium mt-0.5">
-                Pay ₹{partialDeposit}.00 Token Deposit Now • Balance ₹{partialBalance.toLocaleString('en-IN')}.00 on Delivery
-              </p>
+              {isUpi ? (
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order + Free Bracelet</p>
+              ) : isPartial ? (
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Pay ₹{money(partialDeposit)} Token Deposit Now • Balance ₹{money(partialBalance)} on Delivery</p>
+              ) : isFullCod ? (
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Pay on delivery{finalTotal < 999 ? ' • ₹99 delivery fee' : ' • Free delivery'}</p>
+              ) : (
+                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">% ₹{prepaidDiscount} off + Free Bracelet</span>
+              )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="text-right">
-              <span className="text-xs font-bold text-brand-primary block">
-                ₹{partialDeposit}.00
-              </span>
-              <span className="text-[9px] text-gray-400 block uppercase font-medium">To Pay</span>
+              {!isPartial && !isFullCod && <><span className="text-[11px] text-[#9B93A8] line-through mr-1">₹{money(totalMrp)}</span>{' '}</>}
+              <span className="text-[13px] font-extrabold text-[#1F1235]">₹{money(isPartial ? partialDeposit : isFullCod ? codTotal : prepaidAmountDue)}</span>
+              {isPartial && <div className="text-[9px] font-bold tracking-wider text-[#8B8299] uppercase">To pay</div>}
             </div>
-            <div
-              className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                isSelected
-                  ? 'border-brand-primary bg-brand-primary text-white'
-                  : 'border-gray-300'
-              }`}
-            >
-              {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-            </div>
+            <span aria-hidden="true" className={`w-5 h-5 rounded-full border flex items-center justify-center ${selected ? 'bg-[#72549B] border-[#72549B] text-white' : 'border-[#C8BFD6] bg-white'}`}>
+              {selected && <Check className="w-[11px] h-[11px]" strokeWidth={3} />}
+            </span>
           </div>
-        </div>
-
-        {/* Expanded Breakdown when Partial COD is selected */}
-        {isSelected && (
-          <div className="mt-3 p-3 bg-white/95 rounded-xl border border-brand-primary/15 space-y-2 text-xs animate-fade-in shadow-2xs">
-            <div className="flex items-center justify-between text-gray-700">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                <span>Token Deposit Payable Online Now:</span>
-              </span>
-              <span className="font-bold text-brand-primary font-mono text-xs sm:text-sm">₹{partialDeposit}.00</span>
+        </button>
+        {isUpi && selected && (
+          <div className="mt-3 space-y-2.5">
+            <div className="bg-[#E6F4EA] border border-[#C6E7CF] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#137333]">
+              <span className="w-4 h-4 rounded-full bg-[#137333] text-white text-[10px] font-bold flex items-center justify-center shrink-0">%</span>
+              <span>₹{prepaidDiscount} OFF + FREE ₹399 Bracelet on prepaid order</span>
             </div>
-            <div className="flex items-center justify-between text-gray-700">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0"></span>
-                <span>Balance Due on Delivery (Cash/UPI to courier):</span>
-              </span>
-              <span className="font-bold text-gray-900 font-mono text-xs sm:text-sm">₹{partialBalance.toLocaleString('en-IN')}.00</span>
+            <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
+              1-Click Fastrr UPI (Google Pay • PhonePe • Paytm)
+            </button>
+            <div className="grid grid-cols-5 gap-1.5 pt-0.5">
+              {UPI_APPS.map((app) => (
+                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="relative flex flex-col items-center justify-center py-2 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
+                  {app.id === 'paytm' && <span className="absolute -top-2 px-1 rounded bg-[#E6F4EA] border border-[#C6E7CF] text-[#137333] text-[7.5px] font-extrabold uppercase">Cashback</span>}
+                  {isSubmitting && selectedUpiApp === app.id ? <span className="w-5 h-5 rounded-full border-2 border-[#137333] border-t-transparent animate-spin" /> : app.icon}
+                  <span className="text-[9.5px] font-medium text-[#4A4256] mt-1 truncate w-full text-center">{app.name}</span>
+                </button>
+              ))}
             </div>
-            <div className="pt-2 border-t border-gray-150 flex items-center justify-between text-[11px] text-gray-500">
-              <span>Total Order Value:</span>
-              <span className="font-bold text-gray-800 font-mono">
-                ₹{(partialDeposit + partialBalance).toLocaleString('en-IN')}.00
-              </span>
+            <div className="text-center pt-0.5">
+              {' '}
+              <button type="button" onClick={() => setShowUpiInput(!showUpiInput)} className="text-[11px] font-semibold text-[#72549B] hover:underline">{showUpiInput ? 'Cancel UPI ID' : 'Add UPI ID'}</button>
+              {' '}
+              {showUpiInput && (
+                <div className="pt-2 flex items-center gap-2">
+                  <input aria-label="UPI ID" type="text" value={upiIdInput} onChange={(e) => setUpiIdInput(e.target.value)} placeholder="Enter UPI ID (e.g. mobile@upi)" className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-[#E2DCEB] text-xs focus:border-[#72549B] focus:outline-none" />
+                  <button type="button" disabled={isSubmitting} onClick={() => { setShowUpiInput(false); handlePlaceOrder(null, { method: 'upi', paymentType: 'full_prepaid' }); }} className="px-4 py-2 rounded-xl bg-[#72549B] text-white text-xs font-bold disabled:opacity-50">Pay</button>
+                </div>
+              )}
             </div>
-            <p className="text-[9.5px] text-gray-400 pt-0.5 leading-tight">
-               Pay ₹{partialDeposit} advance securely via Google Pay, PhonePe, Paytm, or Card on the next screen. Remaining ₹{partialBalance.toLocaleString('en-IN')} is paid directly at your doorstep upon delivery.
-            </p>
           </div>
         )}
-      </div>
-    );
-  };
-
-  // Render UPI Payment Option
-  const renderUpiOption = () => {
-    const isSelected = paymentType === 'full_prepaid' && selectedPaymentMethod === 'upi';
-
-    if (!isSelected) {
-      return (
-        <div
-          key="payment-method-upi"
-          onClick={() => {
-            setPaymentType('full_prepaid');
-            setSelectedPaymentMethod('upi');
-          }}
-          className="p-4 flex items-center justify-between transition-colors cursor-pointer hover:bg-gray-50/60"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center bg-gray-50 relative shrink-0">
-              <Smartphone className="w-4 h-4 text-gray-700" />
-
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-gray-900">UPI payment</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-[#E7F8EE] text-[#0A803D]">
-                  Save ₹{prepaidDiscount}
-                </span>
-              </div>
-              <p className="text-[10px] text-gray-500 mt-0.5">
-                Google Pay, PhonePe, Paytm &amp; UPI • Pay 100% online &amp; save flat ₹{prepaidDiscount}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-            <span className="text-xs font-bold text-gray-900">₹{prepaidAmountDue.toLocaleString('en-IN')}.00</span>
-            <div className="w-4 h-4 rounded-full border border-gray-300 flex items-center justify-center" />
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div key="payment-method-upi" className="p-4 space-y-3 bg-purple-50/20">
-        <div
-          onClick={() => {
-            setPaymentType('full_prepaid');
-            setSelectedPaymentMethod('upi');
-          }}
-          className="flex items-center justify-between cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg border border-brand-primary/30 flex items-center justify-center bg-brand-primary text-white relative shrink-0 shadow-xs">
-              <Smartphone className="w-4 h-4" />
-
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-gray-900 block">UPI payment</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-brand-primary text-white uppercase tracking-wider">
-                  Selected
-                </span>
-              </div>
-              <span className="text-[10px] text-emerald-700 font-semibold block">Flat ₹{prepaidDiscount} off for prepaid order</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-            <span className="text-sm font-bold text-gray-900">₹{prepaidAmountDue.toLocaleString('en-IN')}.00</span>
-            <div className="w-4 h-4 rounded-full border border-brand-primary bg-brand-primary text-white flex items-center justify-center">
-              <Check className="w-2.5 h-2.5 stroke-[3]" />
-            </div>
-          </div>
-        </div>
-
-        {/* Green Discount Pill Badge */}
-        <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E7F8EE] text-[#0A803D] text-xs font-bold border border-[#0A803D]/20">
-            <Percent className="w-3.5 h-3.5 text-[#0A803D]" />
-            <span>{prepaidDiscount > 0 ? `₹${prepaidDiscount} OFF because of prepaid order (Pay online & save flat ₹${prepaidDiscount})` : 'Free Delivery Included'}</span>
-          </span>
-        </div>
-
-        {/* 1-Click Fastrr Instant UPI CTA Button */}
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={(e) => handlePayWithFastrr(e)}
-          className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
-        >
-
-          <span> 1-Click Fastrr UPI (Google Pay • PhonePe • Paytm)</span>
-        </button>
-
-        {/* 5 UPI Apps Grid (Google Pay, PhonePe, Paytm, BHIM, Others) */}
-        <div className="grid grid-cols-5 gap-2 pt-1">
-          {UPI_APPS.map((app) => {
-            const isThisLoading = isSubmitting && selectedUpiApp === app.razorpayApp;
-            return (
-              <button
-                key={app.id}
-                type="button"
-                disabled={isSubmitting}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePayWithFastrr(e, app.razorpayApp);
-                }}
-                className={`flex flex-col items-center justify-between p-2 h-20 rounded-2xl border transition-all cursor-pointer relative bg-white active:scale-95 ${
-                  isThisLoading
-                    ? 'border-[#0A803D] ring-2 ring-[#0A803D]/20 bg-green-50/20'
-                    : 'border-gray-200/90 hover:border-gray-300'
-                }`}
-              >
-                {app.hasCashback && (
-                  <span className="absolute -top-2 inset-x-0 mx-auto w-fit px-1.5 py-0.2 rounded-full text-[7.5px] font-bold text-[#0A803D] bg-[#E7F8EE] border border-[#0A803D]/30 uppercase leading-none">
-                    Cashback
-                  </span>
-                )}
-                <div className="w-full flex-1 flex items-center justify-center">
-                  {isThisLoading ? (
-                    <div className="w-5 h-5 border-2 border-[#0A803D] border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    app.icon
-                  )}
-                </div>
-                <span className="text-[10px] font-medium text-gray-600 truncate w-full text-center mt-0.5">
-                  {app.name}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Add UPI ID Toggle */}
-        <div className="pt-0.5 text-center">
-          <button
-            type="button"
-            onClick={() => setShowUpiInput(!showUpiInput)}
-            className="text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
-          >
-            {showUpiInput ? 'Cancel UPI ID' : 'Add UPI ID'}
-          </button>
-          {showUpiInput && (
-            <div className="pt-2 flex items-center gap-2 animate-fade-in">
-              <input
-                type="text"
-                value={upiIdInput}
-                onChange={(e) => setUpiIdInput(e.target.value)}
-                placeholder="Enter UPI ID (e.g. mobile@upi)"
-                className="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-xs font-mono focus:border-brand-primary focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => {
-                  setSelectedPaymentMethod('upi');
-                  setPaymentType('full_prepaid');
-                  setShowUpiInput(false);
-                  handlePlaceOrder(null, {
-                    method: 'upi',
-                    paymentType: 'full_prepaid',
-                  });
-                }}
-                className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                Pay
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  // Render Credit/Debit Card Option
-  const renderCardOption = () => {
-    const isSelected = selectedPaymentMethod === 'card' && paymentType === 'full_prepaid';
-    return (
-      <div
-        key="payment-method-card"
-        onClick={() => {
-          setSelectedPaymentMethod('card');
-          setPaymentType('full_prepaid');
-        }}
-        className={`p-4 flex items-center justify-between transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-purple-50/60 border-l-4 border-brand-primary'
-            : 'hover:bg-gray-50/60'
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center bg-gray-50 relative shrink-0">
-            <CreditCard className="w-4 h-4 text-gray-700" />
-
-          </div>
-          <div>
-            <p className="text-xs font-bold text-gray-900">Credit/Debit Card</p>
-            <div className="mt-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E7F8EE] text-[#0A803D] text-[10px] font-bold">
-                <Percent className="w-2.5 h-2.5 text-[#0A803D]" />
-                <span>{prepaidDiscount > 0 ? `₹${prepaidDiscount} off for prepaid order` : 'Free Delivery'}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-          <span className="text-xs font-bold text-gray-900">₹{prepaidAmountDue.toLocaleString('en-IN')}.00</span>
-          <div
-            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-              isSelected
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-gray-300'
-            }`}
-          >
-            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // Render Net Banking Option
-  const renderNetbankingOption = () => {
-    const isSelected = selectedPaymentMethod === 'netbanking' && paymentType === 'full_prepaid';
-    return (
-      <div
-        key="payment-method-netbanking"
-        onClick={() => {
-          setSelectedPaymentMethod('netbanking');
-          setPaymentType('full_prepaid');
-        }}
-        className={`p-4 flex items-center justify-between transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-purple-50/60 border-l-4 border-brand-primary'
-            : 'hover:bg-gray-50/60'
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center bg-gray-50 relative shrink-0">
-            <Landmark className="w-4 h-4 text-gray-700" />
-
-          </div>
-          <div>
-            <p className="text-xs font-bold text-gray-900">Net Banking</p>
-            <div className="mt-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E7F8EE] text-[#0A803D] text-[10px] font-bold">
-                <Percent className="w-2.5 h-2.5 text-[#0A803D]" />
-                <span>{prepaidDiscount > 0 ? `₹${prepaidDiscount} off for prepaid order` : 'Free Delivery'}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-          <span className="text-xs font-bold text-gray-900">₹{prepaidAmountDue.toLocaleString('en-IN')}.00</span>
-          <div
-            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-              isSelected
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-gray-300'
-            }`}
-          >
-            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // Render Wallet Option
-  const renderWalletOption = () => {
-    const isSelected = selectedPaymentMethod === 'wallet' && paymentType === 'full_prepaid';
-    return (
-      <div
-        key="payment-method-wallet"
-        onClick={() => {
-          setSelectedPaymentMethod('wallet');
-          setPaymentType('full_prepaid');
-        }}
-        className={`p-4 flex items-center justify-between transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-purple-50/60 border-l-4 border-brand-primary'
-            : 'hover:bg-gray-50/60'
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center bg-gray-50 relative shrink-0">
-            <Wallet className="w-4 h-4 text-gray-700" />
-
-          </div>
-          <div>
-            <p className="text-xs font-bold text-gray-900">Wallets</p>
-            <div className="mt-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E7F8EE] text-[#0A803D] text-[10px] font-bold">
-                <Percent className="w-2.5 h-2.5 text-[#0A803D]" />
-                <span>{prepaidDiscount > 0 ? `₹${prepaidDiscount} off for prepaid order` : 'Free Delivery'}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-          <span className="text-xs font-bold text-gray-900">₹{prepaidAmountDue.toLocaleString('en-IN')}.00</span>
-          <div
-            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-              isSelected
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-gray-300'
-            }`}
-          >
-            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // Render Full Cash on Delivery Option
-  const renderFullCodOption = () => {
-    if (!paymentSettings.cod_available) return null;
-    const isSelected = paymentType === 'cod';
-    return (
-      <div
-        key="payment-method-cod"
-        onClick={() => {
-          setPaymentType('cod');
-          setSelectedPaymentMethod('cod');
-        }}
-        className={`p-4 flex items-center justify-between transition-colors cursor-pointer ${
-          isSelected
-            ? 'bg-purple-50/60 border-l-4 border-brand-primary'
-            : 'hover:bg-gray-50/60'
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
-              isSelected
-                ? 'bg-brand-primary text-white border-brand-primary'
-                : 'border-gray-200 bg-gray-50 text-gray-700'
-            }`}
-          >
-            <Banknote className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-xs font-bold text-gray-900">Cash on Delivery (Full COD)</p>
-            <p className="text-[10.5px] text-gray-500">
-              {finalTotal < 999 ? 'Standard delivery fee of ₹99 applies' : 'Free delivery at doorstep'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-gray-900">₹{codTotal.toLocaleString('en-IN')}.00</span>
-          <div
-            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-              isSelected
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-gray-300'
-            }`}
-          >
-            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-          </div>
-        </div>
       </div>
     );
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F4F4F6] flex flex-col font-sans select-none animate-fade-in overflow-hidden">
-      {createPortal(
+    <div className="checkout-surface fixed inset-0 z-50 bg-[#EFECEF] flex flex-col items-center sm:py-6 font-sans text-[#1A1623]">
+      <div id="checkout-app-shell" className="relative w-full max-w-[412px] h-[100dvh] sm:h-[min(844px,calc(100dvh-48px))] bg-[#F7F5FA] sm:rounded-[28px] sm:border sm:border-[#E2DCEB] overflow-hidden flex flex-col">
         <aside
           aria-label="Prepaid offer reminder"
           aria-hidden={!isPrepaidReminderVisible}
           inert={!isPrepaidReminderVisible}
-          className={`fixed top-[10px] left-[10px] right-[10px] z-[9999] flex items-center gap-2 rounded-[14px] border border-[#F3D4D4] bg-[#FDF2F2] p-2.5 font-sans transition-transform duration-300 ease-out motion-reduce:transition-none ${
-            isPrepaidReminderVisible ? 'translate-y-0' : '-translate-y-[calc(100%+20px)] pointer-events-none'
-          }`}
+          className={`checkout-top-alert fixed sm:absolute top-0 left-0 right-0 z-[9999] px-2.5 pt-2.5 pointer-events-none ${isPrepaidReminderVisible ? '' : 'checkout-top-alert-hidden'}`}
         >
-          <img
-            src="/images/prepaid-zircon-bracelet.jpg"
-            alt="Gold chain multicolor zircon bracelet"
-            width="48"
-            height="48"
-            className="h-12 w-12 shrink-0 rounded-[10px] object-cover"
-          />
-          <div className="min-w-0 flex-1 whitespace-normal break-words" role="status" aria-live="polite" aria-atomic="true">
-            <p className="text-[12.5px] font-bold leading-[1.3] text-[#18181B]">You're losing the free bracelet worth ₹399!</p>
-            <p className="mt-1 text-[11px] leading-[1.35] text-[#52525B]">Pay online (Prepaid) to keep it free + ₹50 instant off</p>
+          <div className="w-full max-w-[412px] mx-auto bg-[#FFF4F4] border border-[#F2C6C6] rounded-2xl p-2.5 flex items-center gap-2.5 pointer-events-auto">
+            <img src="/images/checkout-bracelet.svg" alt="Multicolor Zircon Gold Chain Bracelet on Marble Coaster" width="48" height="48" className="w-12 h-12 rounded-xl border border-[#E2DCEB] bg-[#F6EFE6] object-cover shrink-0" />
+            <div className="flex-1 min-w-0 pr-0.5" role="status" aria-live="polite" aria-atomic="true">
+              <p className="text-[12.5px] leading-[1.3] font-extrabold text-[#1F1235] whitespace-normal break-words">You're losing the free bracelet worth ₹399!</p>
+              <p className="text-[11px] leading-[1.35] font-medium text-[#6B3A3A] mt-0.5 whitespace-normal">Pay online (Prepaid) to keep it free + ₹50 instant off</p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button type="button" onClick={() => { selectPaymentMethod('upi'); setCheckoutToast(`Restored Prepaid: ₹${prepaidDiscount} OFF + Free Zircon Bracelet!`); }} className="px-2.5 py-2 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-[11.5px] font-extrabold tracking-wide transition">Switch</button>
+              <button type="button" onClick={() => setShowPrepaidReminder(false)} aria-label="Dismiss prepaid offer reminder" className="w-6 h-6 rounded-lg text-[#8C5B5B] hover:bg-[#FBE4E4] flex items-center justify-center transition"><X className="w-3.5 h-3.5" strokeWidth={2.2} /></button>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setPaymentType('full_prepaid');
-                setSelectedPaymentMethod('upi');
-                setShowPrepaidReminder(false);
-              }}
-              className="rounded-full bg-[#72549B] px-[13px] py-[7px] text-[11.5px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#72549B]"
-            >
-              Switch
-            </button>
-            <button
-              type="button"
-              aria-label="Dismiss prepaid offer reminder"
-              onClick={() => setShowPrepaidReminder(false)}
-              className="flex h-8 w-6 items-center justify-center rounded-full text-xl leading-none text-[#71717A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#72549B]"
-            >
-              ×
-            </button>
+        </aside>
+
+        <header className="sticky top-0 z-30 bg-white border-b border-[#E2DCEB] shrink-0">
+          <div className="flex items-center justify-between px-4 py-3">
+            <button type="button" onClick={handleAttemptClose} aria-label="Back" className="p-1.5 rounded-lg text-[#4A4256] hover:bg-[#F7F5FA] active:scale-95 transition"><ArrowLeft className="w-5 h-5" strokeWidth={2} /></button>
+            <div className="checkout-brand text-[21px] font-normal text-[#72549B] select-none">VALERIE</div>
+            {step !== 'confirmed' ? <button type="button" onClick={handleAttemptClose} aria-label="Close" className="p-1.5 rounded-lg text-[#7E768A] hover:bg-[#F7F5FA] active:scale-95 transition"><X className="w-[19px] h-[19px]" strokeWidth={1.9} /></button> : <span className="w-[31px]" />}
           </div>
-        </aside>,
-        document.body
-      )}
-
-      {/* Centered responsive container (edge-to-edge on mobile, sleek app layout on desktop) */}
-      <div className="w-full max-w-lg mx-auto flex-1 flex flex-col h-full bg-[#F4F4F6] relative shadow-sm border-x border-gray-200/60 overflow-hidden">
-
-        {/* ══════════════════════════════════════════════════════════════
-            1. MINIMAL LUXURY HEADER (Matching everlasting.shop)
-        ══════════════════════════════════════════════════════════════ */}
-        <header className="shrink-0 bg-white border-b border-gray-200/90 px-4 h-14 flex items-center justify-between shadow-2xs z-30">
-          <button
-            type="button"
-            onClick={handleAttemptClose}
-            className="p-2 -ml-2 text-gray-700 hover:text-black transition-all active:scale-95 cursor-pointer"
-            aria-label="Back"
-          >
-            <ArrowLeft className="w-5 h-5 stroke-[2]" />
-          </button>
-
-          <div className="flex items-center justify-center">
-            <img
-              src="/valerie.png"
-              alt="VALERIÉ"
-              className="h-6 sm:h-7 w-auto object-contain"
-            />
-          </div>
-
-          <div className="w-8 flex items-center justify-end">
-            {step !== 'confirmed' && (
-              <button
-                type="button"
-                onClick={handleAttemptClose}
-                className="text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100 transition-colors"
-                title="Close checkout"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <div className="bg-[#1F1235] text-white text-center px-3 py-2 text-[10.5px] font-bold tracking-[0.04em] uppercase">Prepaid orders = ₹{prepaidDiscount} off + Free luxury gift + Priority shipping</div>
+          <div id="checkout-savings-banner" className="bg-[#E6F4EA] border-b border-[#C6E7CF] text-[#137333] text-center px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200">Yay! You've saved ₹{money(totalSavings)} so far</div>
         </header>
-
-        {/* ══════════════════════════════════════════════════════════════
-            2. DARK PURPLE LUXURY PROMO BANNER
-        ══════════════════════════════════════════════════════════════ */}
-        <div className="bg-[#281636] px-4 py-2.5 text-center shrink-0 shadow-xs">
-          <span className="text-[10px] sm:text-[11.5px] font-bold text-white tracking-widest uppercase">
-            {paymentSettings.checkout_banner_text || 'GET A FREE ZIRCON BRACELET WORTH ₹399 WHEN YOU PAY ONLINE'}
-          </span>
-        </div>
-
-        {/* ══════════════════════════════════════════════════════════════
-            3. SOFT GREEN SAVINGS RIBBON
-        ══════════════════════════════════════════════════════════════ */}
-        <div className="bg-[#E6F8EB] px-4 py-2 text-center text-xs font-semibold text-emerald-800 shrink-0 border-b border-emerald-100/80">
-          <span>Yay! You've saved <strong>₹{totalSavings.toLocaleString('en-IN')}.00</strong> so far </span>
-        </div>
-
-        {/* Global Error Notice */}
-        {submitError && (
-          <div className="m-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2 animate-fade-in shrink-0">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-            <span>{submitError}</span>
-          </div>
-        )}
+        {submitError && <div role="alert" className="m-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 shrink-0"><AlertCircle className="w-4 h-4 shrink-0" /><span>{submitError}</span></div>}
 
         {/* ══════════════════════════════════════════════════════════════
             SCROLLABLE BODY WRAPPER FOR ALL CHECKOUT STEPS
         ══════════════════════════════════════════════════════════════ */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div id="checkout-scroll-container" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
 
         {/* ══════════════════════════════════════════════════════════════
             STEP 1: FULL SCREEN PHONE VERIFICATION
@@ -2041,492 +1508,131 @@ export default function CheckoutModal({
             STEP 3: EVERLASTING 1-CLICK CHECKOUT (Screenshots 1 & 2)
         ══════════════════════════════════════════════════════════════ */}
         {step === 'details_payment' && (
-          <div className="p-3 sm:p-4 space-y-3 flex-1 flex flex-col pb-28 animate-fade-in">
-
-            {/* 1. Promo / Coupon Code Input Card (Screenshot 2) */}
-            <div id="checkout-coupon-card" className="bg-white rounded-2xl border border-gray-200/90 p-3 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Percent className="w-4 h-4 absolute left-3 top-2.5 text-emerald-600" />
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={(e) => {
-                      setCouponInput(e.target.value.toUpperCase());
-                      if (couponError) setCouponError('');
-                    }}
-                    placeholder={couponApplied ? couponCode : `Enter coupon code (e.g. ${activePromoCode || 'VALERIE10'})`}
-                    className="w-full pl-9 pr-3 py-2 bg-transparent text-xs font-bold tracking-wider text-gray-900 focus:outline-none uppercase placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 font-mono"
-                  />
+          <div className="px-3.5 pt-3.5 pb-6 space-y-3">
+            <div id="checkout-gift-status" className={`border rounded-xl px-3.5 py-2.5 flex items-center justify-between transition-colors duration-200 ${isPrepaid ? 'bg-[#F3EEFA] border-[#DDD1F0]' : 'bg-[#FFF4F4] border-[#F2C6C6]'}`}>
+              <div className="flex items-center gap-2.5">
+                <img src="/images/checkout-gift-bracelet.svg" alt="Zircon bracelet" width="40" height="40" className="w-10 h-10 rounded-lg bg-[#F6EFE6] border border-[#E2DCEB] object-cover shrink-0" />
+                <div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={`text-xs font-bold ${isPrepaid ? 'text-[#1F1235]' : 'text-[#7A5A5A] line-through'}`}>FREE Zircon Bracelet {isPrepaid ? 'Added' : 'Removed'}</span>
+                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${isPrepaid ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'bg-white text-[#D93025] border-[#F2C6C6]'}`}>{isPrepaid ? 'Worth ₹399' : 'Prepaid Only'}</span>
+                  </div>
+                  <p className="text-[11px] text-[#665B78] mt-0.5">{isPrepaid ? 'Unlocked with Prepaid Order' : 'Switch back to Prepaid to claim free gift'}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (couponApplied) {
-                      handleRemoveCoupon();
-                    } else {
-                      const codeToApply = (couponInput.trim() || couponCode || activePromoCode || 'VALERIE10').toUpperCase();
-                      handleApplyCoupon(codeToApply);
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    couponApplied
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                      : 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-2xs'
-                  }`}
-                >
-                  {couponApplied ? 'Remove' : 'Apply'}
-                </button>
               </div>
-              {couponApplied && calcData?.applied_coupon && (
-                <div className="pt-2 pl-1 space-y-1 animate-fade-in">
-                  <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Coupon {calcData.applied_coupon.code} applied:{' '}
-                      {calcData.applied_coupon.discount_type === 'percentage'
-                        ? `${calcData.applied_coupon.discount_value}% OFF (-₹${calcData.applied_coupon.amount_saved})`
-                        : `Flat ₹${calcData.applied_coupon.amount_saved} discount added!`}
-                    </span>
-                  </p>
-                  {prepaidDiscount > 0 && (
-                    <p className="text-[10px] text-emerald-600/90 font-medium pl-5">
-                       Extra ₹{prepaidDiscount} off will be applied if you pay online (Prepaid)!
-                    </p>
-                  )}
-                </div>
-              )}
-              {couponError && (
-                <div className="pt-2 pl-1 animate-fade-in">
-                  <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{couponError}</span>
-                  </p>
-                </div>
-              )}
-
-              {/* 1.1 Available Coupons & Direct Apply List */}
-              {availableCoupons && availableCoupons.length > 0 && (
-                <div className="pt-3 mt-2 border-t border-gray-100 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                      <Tag className="w-3.5 h-3.5 text-brand-primary" />
-                      <span>Available Offers & Coupons</span>
-                      <span className="text-[10px] font-semibold bg-brand-primary/10 text-brand-primary px-1.5 py-0.2 rounded-full">
-                        {availableCoupons.length}
-                      </span>
-                    </div>
-                    {availableCoupons.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllCoupons(!showAllCoupons)}
-                        className="text-[11px] font-bold text-brand-primary hover:underline cursor-pointer flex items-center gap-0.5"
-                      >
-                        <span>{showAllCoupons ? 'Show Less' : `View All (${availableCoupons.length})`}</span>
-                        {showAllCoupons ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((c) => {
-                      const isCurrentApplied =
-                        couponApplied &&
-                        (calcData?.applied_coupon?.code === c.code || couponCode === c.code);
-                      const minOrder = Number(c.min_order_amount) || 0;
-                      const isApplicable = subtotal >= minOrder;
-                      const shortfall = Math.max(0, Math.ceil(minOrder - subtotal));
-
-                      let potentialSave = c.potential_savings;
-                      if (!potentialSave && isApplicable) {
-                        if (c.discount_type === 'percentage') {
-                          potentialSave = (subtotal * Number(c.discount_value)) / 100;
-                          if (c.max_discount_amount) {
-                            potentialSave = Math.min(potentialSave, Number(c.max_discount_amount));
-                          }
-                        } else {
-                          potentialSave = Number(c.discount_value);
-                        }
-                        potentialSave = Math.round(potentialSave);
-                      }
-
-                      return (
-                        <div
-                          key={c.code || c.id}
-                          className={`p-2.5 rounded-xl border transition-all ${
-                            isCurrentApplied
-                              ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-300/50 shadow-2xs'
-                              : isApplicable
-                              ? 'bg-white border-dashed border-gray-300 hover:border-brand-primary/50 hover:bg-purple-50/20'
-                              : 'bg-gray-50/60 border-gray-200/70 opacity-75'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded border tracking-wider uppercase ${
-                                    isCurrentApplied
-                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                      : isApplicable
-                                      ? 'bg-purple-100/70 text-brand-primary border-brand-primary/30'
-                                      : 'bg-gray-100 text-gray-500 border-gray-200'
-                                  }`}
-                                >
-                                  {c.code}
-                                </span>
-                                <span className="text-xs font-bold text-gray-900">
-                                  {c.title ||
-                                    (c.discount_type === 'percentage'
-                                      ? `${c.discount_value}% OFF`
-                                      : `₹${c.discount_value} FLAT OFF`)}
-                                </span>
-                              </div>
-
-                              <p className="text-[11px] text-gray-600 mt-1 line-clamp-1">
-                                {c.description ||
-                                  (c.discount_type === 'percentage'
-                                    ? `Get ${c.discount_value}% off on fine jewelry`
-                                    : `Flat ₹${c.discount_value} off on order`)}
-                              </p>
-
-                              <div className="mt-1 flex items-center gap-2 text-[10px]">
-                                {isApplicable ? (
-                                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
-
-                                    {potentialSave
-                                      ? `Save ₹${potentialSave} on this order`
-                                      : (c.terms || 'Applicable now')}
-                                  </span>
-                                ) : (
-                                  <span className="text-amber-700 font-semibold flex items-center gap-1">
-                                    <AlertCircle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                                    Add ₹{shortfall.toLocaleString('en-IN')} more to unlock (Min order ₹{minOrder.toLocaleString('en-IN')})
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Direct 1-Click Action Button */}
-                            <div className="shrink-0 pt-0.5">
-                              {isCurrentApplied ? (
-                                <div className="flex flex-col items-end gap-1">
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-1 rounded-lg">
-                                    <Check className="w-3 h-3 stroke-[3]" />
-                                    Applied
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={handleRemoveCoupon}
-                                    className="text-[10px] font-bold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              ) : isApplicable ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleApplyCoupon(c.code)}
-                                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-brand-primary bg-brand-primary/10 hover:bg-brand-primary hover:text-white border border-brand-primary/30 transition-all cursor-pointer shadow-2xs active:scale-95"
-                                >
-                                  Apply
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled
-                                  title={`Requires minimum cart value of ₹${minOrder}`}
-                                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold text-gray-400 bg-gray-100 border border-gray-200 cursor-not-allowed opacity-75"
-                                >
-                                  Apply
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
-            {/* 2. Delivery Details Card (Screenshot 2) */}
-            <div className="bg-white rounded-2xl border border-gray-200/90 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-gray-900">Delivery details</h3>
-                <button
-                  type="button"
-                  onClick={() => setIsAddressModalOpen(true)}
-                  className="text-xs font-bold text-brand-primary hover:underline cursor-pointer"
-                >
-                  Change
-                </button>
+            <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
+                  <span className="text-[#137333] font-bold text-sm">%</span>
+                  <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${activePromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
+                </div>
+                <button type="button" onClick={() => couponApplied ? handleRemoveCoupon() : handleApplyCoupon(couponInput.trim() || couponCode || activePromoCode)} className="h-10 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-bold transition">{couponApplied ? 'Remove' : 'Apply'}</button>
               </div>
+              {couponError && <p role="alert" className="text-[11px] text-[#D93025]">{couponError}</p>}
+              {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
+              {availableCoupons.length > 0 && (
+                <>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
+                    <Tag className="w-3.5 h-3.5 text-[#72549B]" />
+                    <span>Available Offers &amp; Coupons</span>
+                    <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
+                    {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
+                  </div>
+                  {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
+                    const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
+                    const minOrder = Number(coupon.min_order_amount) || 0;
+                    const applicable = subtotal >= minOrder;
+                    let saving = Number(coupon.potential_savings) || (coupon.discount_type === 'percentage' ? subtotal * Number(coupon.discount_value) / 100 : Number(coupon.discount_value));
+                    if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) saving = Math.min(saving, Number(coupon.max_discount_amount));
+                    saving = Math.min(subtotal, Math.round(saving));
+                    return (
+                      <div key={coupon.code || coupon.id} className="border border-dashed border-[#D3C8E4] rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FCFAFF]">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2 py-0.5 rounded bg-[#EFE7FA] border border-[#DDD0F2] text-[#72549B] text-[11px] font-extrabold tracking-wide">{coupon.code}</span>
+                            <span className="text-xs font-bold text-[#1F1235]">{coupon.title || (coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} FLAT OFF`)}</span>
+                          </div>
+                          <p className="text-[11px] text-[#736A82]">{coupon.description || (coupon.discount_type === 'percentage' ? `Get ${coupon.discount_value}% off on your order` : `Flat ₹${coupon.discount_value} discount on your order`)}</p>
+                          <p className={`text-[11px] font-semibold ${applicable ? 'text-[#137333]' : 'text-amber-700'}`}>{applicable ? `Save ₹${saving} on this order` : `Add ₹${Math.ceil(minOrder - subtotal)} more to unlock (Min order ₹${minOrder})`}</p>
+                        </div>
+                        <button type="button" disabled={!applicable && !applied} onClick={() => applied ? handleRemoveCoupon() : handleApplyCoupon(coupon.code)} aria-label={applied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`} className={`shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-bold transition disabled:opacity-50 ${applied ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'border-[#E2DCEB] bg-white hover:bg-[#F7F5FA] text-[#72549B]'}`}>{applied ? 'Applied ✓' : 'Apply'}</button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </section>
 
+            <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-sans text-[13px] font-bold text-[#1F1235]">Delivery details</h2>
+                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="text-xs font-semibold text-[#72549B] hover:underline">Change</button>
+              </div>
               {name && addressLine1 && phone ? (
-                <div className="space-y-1 text-xs text-gray-700 leading-relaxed pt-0.5">
-                  <div className="flex items-center justify-between">
-                    <p className="font-bold text-gray-900 text-[13px]">{name}</p>
-                    <span className="text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full font-mono">
-                      +91 {(phone || '').replace(/\D/g, '').slice(-10)}
-                    </span>
-                  </div>
-                  <p className="text-gray-600 leading-snug">
-                    {addressLine1}{addressLine2 ? `, ${addressLine2}` : ''}, {city ? `${city}, ` : ''}{state ? `${state}, ` : ''}{pincode}
-                  </p>
-                  <div className="flex items-center gap-3 pt-1 text-gray-500 text-[11px]">
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-gray-400" />
-                      <span className="font-mono">+91 {(phone || '').replace(/\D/g, '').slice(-10)}</span>
-                    </span>
-                    {email && (
-                      <span className="flex items-center gap-1">
-                        <Mail className="w-3 h-3 text-gray-400" />
-                        <span className="truncate max-w-[180px]">{email}</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="pt-2 flex items-center gap-1.5 text-emerald-700 font-semibold text-xs">
-                    <Truck className="w-3.5 h-3.5" />
-                    <span>Free express shipping for you</span>
-                  </div>
+                <div className="space-y-1 text-xs text-[#6E657D]">
+                  <p className="font-bold text-[#1F1235]">{name}</p>
+                  <p>+91 {phone}</p>
+                  <p>{addressLine1}{addressLine2 ? `, ${addressLine2}` : ''}, {city}, {state}, {pincode}</p>
+                  {email && <p>{email}</p>}
                 </div>
               ) : (
-                <div className="py-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddressModalOpen(true)}
-                    className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-brand-primary bg-purple-50/50 text-brand-primary font-bold text-xs hover:bg-purple-50 transition-colors cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <MapPin className="w-4 h-4" />
-                    <span>+ Add Mobile Number & Delivery Address</span>
-                  </button>
-                </div>
+                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-[#72549B] text-xs font-semibold flex items-center justify-center gap-1.5 transition"><MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={2.1} /><span>+ Add Mobile Number &amp; Delivery Address</span></button>
               )}
-            </div>
+            </section>
 
-            {/* 3. Partner Cashback & Offers Card (Screenshot 2) */}
-            <div className="bg-white rounded-2xl border border-gray-200/90 p-3.5 shadow-2xs space-y-2.5">
+            <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black text-[#002e6e] px-1.5 py-0.5 rounded bg-sky-50 border border-sky-100">Paytm</span>
-                  <div className="w-4 h-4 rounded-full bg-[#5f259f] flex items-center justify-center text-white text-[8px] font-bold">पे</div>
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded border border-[#E2DCEB] text-[10px] font-extrabold text-[#002970]">Paytm</span>
+                  <span className="w-5 h-5 rounded-full bg-[#5F259F] text-white text-[10px] font-bold flex items-center justify-center">पे</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAllCoupons(true);
-                    const el = document.getElementById('checkout-coupon-card');
-                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="text-xs font-semibold text-gray-700 hover:text-black flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span>View all offers</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-                </button>
+                <button type="button" onClick={() => { setShowAllCoupons(true); document.getElementById('checkout-coupon-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="text-[11px] font-semibold text-[#6E647D] flex items-center gap-0.5 hover:text-[#72549B]"><span>View all offers</span><ChevronRight className="w-3 h-3" strokeWidth={2.2} /></button>
               </div>
-
-              <div className="p-2.5 rounded-xl border border-gray-150 bg-gray-50/50 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
-                  <span className="text-[10px] font-black text-[#002e6e]">Paytm</span>
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold text-gray-900">Get up to ₹200 Cashback</p>
-                  <p className="text-[10.5px] text-gray-500">Use PAYTM App and win cashback as per spend.</p>
-                </div>
+              <div className="border border-[#E2DCEB] rounded-xl p-2.5 flex items-center gap-3 bg-[#FCFBFE]">
+                <div className="w-9 h-9 rounded-lg border border-[#E2DCEB] bg-white flex items-center justify-center shrink-0"><span className="text-[10px] font-extrabold text-[#00BAF2]">Pay<span className="text-[#002970]">tm</span></span></div>
+                <div><p className="text-xs font-bold text-[#1F1235]">Get up to ₹200 Cashback</p><p className="text-[11px] text-[#7A7189]">Use PAYTM App and win cashback as per spend.</p></div>
               </div>
-            </div>
+            </section>
 
-            {/* 4. Pay via / UPI & Payment Options Card (Everlasting Design) */}
-            <div className="space-y-2">
-              <div>
-                <h3 className="text-base font-bold text-gray-900">Pay via</h3>
-                <p className="text-xs text-gray-600 flex items-center gap-1.5 mt-0.5">
-
-                  <span>
-                    {paymentType === 'partial'
-                      ? `Pay ₹${partialDeposit} token advance now, balance ₹${partialBalance.toLocaleString('en-IN')} on delivery.`
-                      : 'Enjoy fast delivery on all prepaid orders.'}
-                  </span>
-                </p>
+            <section className="pt-1 space-y-2">
+              <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
+              <div className="bg-white border border-[#E2DCEB] rounded-2xl divide-y divide-[#EFEBF5] overflow-hidden">
+                {onlineEnabled && renderPaymentOption('upi', 'UPI payment', Smartphone)}
+                {paymentSettings.partial_cod_enabled && partialSplit?.enabled !== false && renderPaymentOption('partial_cod', 'Partial COD', Banknote)}
+                {onlineEnabled && renderPaymentOption('card', 'Credit/Debit Card', CreditCard)}
+                {onlineEnabled && renderPaymentOption('netbanking', 'Net Banking', Landmark)}
+                {onlineEnabled && renderPaymentOption('wallet', 'Wallets', Wallet)}
+                {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
               </div>
+            </section>
 
-              {/* Unified White Card matching everlasting.shop */}
-              <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs overflow-hidden">
-                {/* 1. UPI Payment (1st option by default) */}
-                {renderUpiOption()}
+            <section className="bg-white border border-[#E2DCEB] rounded-2xl overflow-hidden">
+              <button type="button" onClick={() => setAccountOpen(!accountOpen)} aria-expanded={accountOpen} className="w-full px-3.5 py-3 flex items-center justify-between">
+                <span className="flex items-center gap-2.5"><span className="w-7 h-7 rounded-lg bg-[#F7F5FA] border border-[#E2DCEB] flex items-center justify-center text-[#5B5269]"><User className="w-3.5 h-3.5" /></span><span className="text-xs font-bold text-[#1F1235]">Account</span></span>
+                <span className="flex items-center gap-1.5 text-xs text-[#7E758D] font-medium"><span>+91 {phone}</span><ChevronDown className={`w-3.5 h-3.5 ${accountOpen ? 'rotate-180' : ''}`} /></span>
+              </button>
+              {accountOpen && <div className="border-t border-[#EFEBF5] px-3.5 py-3 space-y-1 text-xs text-[#6E657D]"><p>{name || 'Guest'}</p><p>+91 {phone}</p>{email && <p>{email}</p>}</div>}
+            </section>
 
-                {/* 2. Partial COD (2nd option directly under UPI) */}
-                {paymentSettings.partial_cod_enabled && (
-                  <>
-                    <div className="border-t border-dashed border-gray-200 mx-4" />
-                    {renderPartialCodOption()}
-                  </>
-                )}
-
-                <div className="border-t border-dashed border-gray-200 mx-4" />
-
-                {/* 3. Credit/Debit Card */}
-                {renderCardOption()}
-
-                <div className="border-t border-dashed border-gray-200 mx-4" />
-
-                {/* 4. Net Banking */}
-                {renderNetbankingOption()}
-
-                <div className="border-t border-dashed border-gray-200 mx-4" />
-
-                {/* 5. Wallets */}
-                {renderWalletOption()}
-
-                {/* 6. Cash on Delivery (Full COD) if available */}
-                {paymentSettings.cod_available && (
-                  <>
-                    <div className="border-t border-dashed border-gray-200 mx-4" />
-                    {renderFullCodOption()}
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* 5. Collapsible Account Card (Screenshot 1) */}
-            <div
-              onClick={() => setAccountOpen(!accountOpen)}
-              className="bg-white rounded-2xl border border-gray-200/90 p-3.5 shadow-2xs flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
-                  <User className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-gray-800">Account</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-gray-400 font-mono">+91 {phone}</span>
-                {accountOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
-              </div>
-            </div>
-
-            {accountOpen && (
-              <div className="bg-white rounded-2xl border border-gray-200/90 p-4 shadow-2xs space-y-2 text-xs text-gray-600 animate-fade-in">
-                <p><strong>Customer:</strong> {name || 'Guest'}</p>
-                <p><strong>Mobile:</strong> +91 {phone}</p>
-                {email && <p><strong>Email:</strong> {email}</p>}
-                <p className="text-[11px] text-gray-400 pt-1 border-t border-gray-100">
-                  Logged in via Fastrr OTP. Addresses and orders are automatically synced.
-                </p>
-              </div>
-            )}
-
-            {/* 6. Collapsible Order Summary Bar */}
-            <div className="bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-2xs">
-              <div
-                onClick={() => setOrderSummaryOpen(!orderSummaryOpen)}
-                className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
-              >
-                <div className="flex items-center space-x-2 text-xs font-bold text-gray-900">
-                  <span>Order summary ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})</span>
-                  {orderSummaryOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
-                </div>
-                <span className="text-xs font-bold text-brand-primary">₹{dueNow.toLocaleString('en-IN')}.00</span>
-              </div>
-
+            <section className="bg-white border border-[#E2DCEB] rounded-2xl overflow-hidden">
+              <button type="button" onClick={() => setOrderSummaryOpen(!orderSummaryOpen)} aria-expanded={orderSummaryOpen} className="w-full px-3.5 py-3 flex items-center justify-between text-left">
+                <span className="flex items-center gap-1.5"><span className="text-xs font-bold text-[#1F1235]">Order summary ({summaryItemCount} {summaryItemCount === 1 ? 'item' : 'items'})</span><ChevronDown className={`w-3.5 h-3.5 text-[#5B5269] transition-transform duration-200 ${orderSummaryOpen ? 'rotate-180' : ''}`} /></span>
+                <span className="text-xs font-extrabold text-[#72549B]">₹{money(orderTotal)}</span>
+              </button>
               {orderSummaryOpen && (
-                <div className="px-4 pb-4 space-y-3 border-t border-gray-150 pt-3 animate-fade-in">
-                  <div className="max-h-48 overflow-y-auto space-y-2.5 pr-1">
-                    {cartItems.map((item) => (
-                      <div key={item.key || item.id} className="flex items-center justify-between text-xs">
-                        <div className="flex items-center space-x-2.5">
-                          <img
-                            src={item.image || item.primary_image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=120&q=80'}
-                            alt={item.name}
-                            className="w-10 h-10 rounded-lg object-cover border border-gray-200"
-                          />
-                          <div>
-                            <p className="font-semibold text-gray-800 line-clamp-1">{item.name}</p>
-                            <span className="text-[10px] text-gray-500">Qty: {item.quantity}</span>
-                          </div>
-                        </div>
-                        <span className="font-bold text-gray-900">
-                          ₹{Math.round(item.price * item.quantity).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="pt-2 border-t border-gray-150 space-y-1.5 text-xs text-gray-600">
-                    <div className="flex justify-between">
-                      <span>Total MRP</span>
-                      <span className="text-gray-400 line-through">₹{totalMrp.toLocaleString('en-IN')}.00</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Store Price</span>
-                      <span className="font-semibold text-gray-800">₹{subtotal.toLocaleString('en-IN')}.00</span>
-                    </div>
-                    {couponApplied && calcData?.applied_coupon && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>
-                          Coupon ({calcData.applied_coupon.code}
-                          {calcData.applied_coupon.discount_type === 'percentage'
-                            ? ` • ${calcData.applied_coupon.discount_value}% OFF`
-                            : ''})
-                        </span>
-                        <span>- ₹{Number(calcData.applied_coupon.amount_saved).toLocaleString('en-IN')}.00</span>
-                      </div>
-                    )}
-                    {paymentType === 'full_prepaid' && prepaidDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <div>
-                          <span>Prepaid Order Discount</span>
-                          <span className="text-[10px] text-emerald-600 font-normal block">₹{prepaidDiscount} off because of prepaid order</span>
-                        </div>
-                        <span>- ₹{prepaidDiscount.toLocaleString('en-IN')}.00</span>
-                      </div>
-                    )}
-                    {paymentType === 'partial' && (
-                      <div className="flex justify-between text-gray-500 text-[11px]">
-                        <span>Prepaid Online Discount</span>
-                        <span className="text-gray-400 italic">₹0 (Prepaid discount not applicable on COD)</span>
-                      </div>
-                    )}
-                    {paymentType === 'full_prepaid' && (
-                      <div className="flex justify-between gap-3 text-emerald-700">
-                        <span>Free Zircon Bracelet <span className="text-gray-500">(worth ₹399)</span></span>
-                        <span className="font-bold">FREE</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-emerald-700">
-                      <span>Shipping Fee</span>
-                      <span className="font-bold uppercase text-[10px]">
-                        {paymentType === 'cod' && finalTotal < 999 ? '₹99.00' : 'FREE'}
-                      </span>
-                    </div>
-                    {paymentType === 'partial' ? (
-                      <>
-                        <div className="flex justify-between text-gray-700 font-medium pt-1.5 border-t border-gray-100">
-                          <span>Total Order Value (after coupon)</span>
-                          <span className="font-bold text-gray-900">₹{(partialDeposit + partialBalance).toLocaleString('en-IN')}.00</span>
-                        </div>
-                        <div className="flex justify-between text-purple-700 font-semibold text-xs">
-                          <span>Balance Due on Delivery (Cash)</span>
-                          <span>₹{dueOnDelivery.toLocaleString('en-IN')}.00</span>
-                        </div>
-                        <div className="flex justify-between pt-2 border-t border-gray-200 font-extrabold text-sm text-gray-900">
-                          <span>Token Deposit Payable Now</span>
-                          <span className="text-brand-primary">₹{dueNow.toLocaleString('en-IN')}.00</span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex justify-between pt-2 border-t border-gray-200 font-extrabold text-sm text-gray-900">
-                        <span>Amount Payable Now</span>
-                        <span className="text-brand-primary">₹{dueNow.toLocaleString('en-IN')}.00</span>
-                      </div>
-                    )}
-                  </div>
+                <div className="border-t border-[#EFEBF5] px-3.5 py-3 space-y-2.5 bg-[#FCFBFE]">
+                  {cartItems.map((item) => <div key={item.key || item.id} className="flex items-center justify-between gap-3 text-xs"><span className="text-[#3C334B] font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ''}{item.variantTitle ? ` — ${item.variantTitle}` : ''}</span><span className="font-bold text-[#1F1235] shrink-0">₹{money(item.price * item.quantity)}</span></div>)}
+                  {isPrepaid && <div className="flex items-center justify-between gap-2 text-xs"><span className="text-[#72549B] font-semibold">Zircon Luxury Bracelet (Free Gift)</span><span className="font-bold text-[#137333] shrink-0">FREE <span className="line-through text-[#9B93A8] font-normal">₹399</span></span></div>}
+                  {isPrepaid && prepaidDiscount > 0 && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Prepaid Instant Discount</span><span className="font-bold">-₹{money(prepaidDiscount)}</span></div>}
+                  {couponApplied && calcData?.applied_coupon && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Coupon ({calcData.applied_coupon.code})</span><span className="font-bold">-₹{money(calcData.applied_coupon.amount_saved)}</span></div>}
+                  {paymentType === 'cod' && codTotal > finalTotal && <div className="flex items-center justify-between text-xs text-[#6E657D]"><span>COD &amp; delivery fees</span><span>₹{money(codTotal - finalTotal)}</span></div>}
+                  <div className="border-t border-[#E2DCEB] pt-2 flex items-center justify-between text-xs font-extrabold text-[#1F1235]"><span>Total Payable</span><span>₹{money(orderTotal)}</span></div>
                 </div>
               )}
-            </div>
-
+            </section>
           </div>
         )}
 
@@ -2626,52 +1732,22 @@ export default function CheckoutModal({
             Always 100% visible on Mobile & Desktop above home indicator
         ══════════════════════════════════════════════════════════════ */}
         {step === 'details_payment' && !isAddressModalOpen && (
-          <div className="shrink-0 z-40 bg-white/98 backdrop-blur-md border-t border-gray-200/90 px-4 py-3.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-2xl flex items-center justify-between">
+          <footer className="sticky bottom-0 z-30 bg-white border-t border-[#E2DCEB] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shrink-0">
             <div>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">
-                {paymentType === 'partial' ? 'ADVANCE TO PAY' : paymentType === 'cod' ? 'TO PAY NOW' : 'TO PAY'}
-              </span>
+              <div className="text-[10px] font-bold tracking-wider uppercase text-[#7E758D]">To pay</div>
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="text-base sm:text-lg font-black text-gray-900 font-mono">
-                  ₹{Math.round(dueNow).toLocaleString('en-IN')}.00
-                </span>
-                {paymentType === 'partial' && (
-                  <span className="text-[10.5px] text-purple-700 font-semibold block">
-                    (₹{Math.round(dueOnDelivery).toLocaleString('en-IN')} on delivery • Total ₹{Math.round(partialDeposit + partialBalance).toLocaleString('en-IN')})
-                  </span>
-                )}
-                {paymentType === 'full_prepaid' && (
-                  <span className="text-[10.5px] text-emerald-600 font-bold block">
-                    ₹{prepaidDiscount} off for prepaid order{couponApplied && calcData?.applied_coupon ? ` + ₹${Math.round(calcData.applied_coupon.amount_saved)} coupon` : ''}
-                  </span>
-                )}
+                <span className="text-[17px] font-extrabold text-[#1F1235]">₹{money(dueNow)}</span>
+                <span className={`text-[11px] ${isPrepaid ? 'font-semibold text-[#137333]' : 'font-medium text-[#7A7189]'}`}>{isPrepaid ? `₹${prepaidDiscount} off for prepaid order` : paymentType === 'partial' ? `now • ₹${orderTotal} total (No Free Gift)` : `₹${money(dueOnDelivery)} on delivery`}</span>
               </div>
             </div>
-
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={(e) => handlePlaceOrder(e, { method: selectedPaymentMethod, paymentType })}
-              className="py-3.5 px-6 sm:px-8 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.98] text-white text-xs font-caps tracking-widest uppercase font-bold shadow-lg transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                  <span>
-                    {paymentType === 'full_prepaid'
-                      ? `PAY ₹${Math.round(dueNow).toLocaleString('en-IN')}`
-                      : paymentType === 'partial'
-                      ? `PAY ₹${Math.round(dueNow).toLocaleString('en-IN')} ADVANCE`
-                      : `CONFIRM COD ORDER`}
-                  </span>
-                </>
-              )}
+            <button type="button" disabled={isSubmitting} onClick={(e) => handlePlaceOrder(e, { method: selectedPaymentMethod, paymentType })} className="px-5 py-3 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-extrabold tracking-wide flex items-center gap-1.5 shrink-0 transition disabled:opacity-50">
+              {isSubmitting ? <span className="w-[15px] h-[15px] border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ShieldCheck className="w-[15px] h-[15px]" strokeWidth={2.2} />}
+              <span>{paymentType === 'cod' ? 'CONFIRM COD' : `PAY ₹${Math.round(dueNow).toLocaleString('en-IN')}`}</span>
             </button>
-          </div>
+          </footer>
         )}
 
+        <div role="status" aria-live="polite" className={`pointer-events-none transition-opacity duration-200 absolute bottom-20 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#1F1235] text-white text-[11px] font-semibold text-center w-max max-w-[calc(100%-24px)] border border-[#45246B] ${checkoutToast ? 'opacity-100' : 'opacity-0'}`}>{checkoutToast}</div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════

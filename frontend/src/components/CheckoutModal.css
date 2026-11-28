@@ -1,0 +1,39 @@
+.checkout-surface {
+  --color-primary: #72549b;
+  --color-primary-hover: #5f4385;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.checkout-brand {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.24em;
+}
+
+.checkout-top-alert {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.checkout-top-alert-hidden {
+  transform: translateY(-115%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkout-surface ::-webkit-scrollbar {
+  width: 4px;
+}
+
+.checkout-surface ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.checkout-surface ::-webkit-scrollbar-thumb {
+  background: #d6cee2;
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-top-alert {
+    transition: none;
+  }
+}

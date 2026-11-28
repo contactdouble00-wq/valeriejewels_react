@@ -1,0 +1,16 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <rect width="100" height="100" fill="#EAE0D5" />
+              <circle cx="50" cy="52" r="41" fill="#F9F7F5" stroke="#E3DDD7" stroke-width="1" />
+              <path d="M40 36 C56 32, 78 36, 81 52 C83 63, 75 72, 68 74" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2.4 1.6" />
+              <circle cx="21" cy="36" r="3" fill="none" stroke="#D4AF37" stroke-width="1.4" />
+              <circle cx="31" cy="61" r="3" fill="none" stroke="#D4AF37" stroke-width="1.4" />
+              <circle cx="56" cy="73" r="3" fill="none" stroke="#D4AF37" stroke-width="1.4" />
+              <rect x="18" y="31" width="6" height="6" rx="0.8" fill="#FFFFFF" stroke="#BFA14A" stroke-width="1" />
+              <rect x="18.5" y="40" width="6" height="6" rx="0.8" fill="#F7A8C4" stroke="#BFA14A" stroke-width="1" />
+              <rect x="21" y="49" width="6.2" height="6.2" rx="0.8" fill="#58C4F6" stroke="#BFA14A" stroke-width="1" />
+              <rect x="26" y="57.5" width="6.4" height="6.4" rx="0.8" fill="#E11D48" stroke="#BFA14A" stroke-width="1" />
+              <rect x="33.5" y="64.5" width="6.2" height="6.2" rx="0.8" fill="#FACC15" stroke="#BFA14A" stroke-width="1" />
+              <rect x="42.5" y="69" width="6.4" height="6.4" rx="0.8" fill="#16A34A" stroke="#BFA14A" stroke-width="1" />
+              <rect x="53" y="69" width="6.2" height="6.2" rx="0.8" fill="#E11D48" stroke="#BFA14A" stroke-width="1" />
+              <rect x="61.5" y="65.5" width="6" height="6" rx="0.8" fill="#58C4F6" stroke="#BFA14A" stroke-width="1" />
+            </svg>
