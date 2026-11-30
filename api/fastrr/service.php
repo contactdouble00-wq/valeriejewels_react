@@ -5,7 +5,7 @@ class FastrrCheckout {
         $raw = $pdo->query("SELECT `value` FROM site_settings WHERE `key` = 'payment_settings'")->fetchColumn();
         $settings = $raw ? (json_decode($raw, true) ?: []) : [];
         foreach (['fastrr_app_id' => 'FASTRR_APP_ID', 'fastrr_secret_key' => 'FASTRR_SECRET_KEY', 'fastrr_webhook_secret' => 'FASTRR_WEBHOOK_SECRET'] as $key => $env) {
-            if (getenv($env)) $settings[$key] = getenv($env);
+            if (empty($settings[$key]) && getenv($env)) $settings[$key] = getenv($env);
         }
         return $settings;
     }

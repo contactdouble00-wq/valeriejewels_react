@@ -7,6 +7,14 @@ function rejects(callable $fn, string $message) {
     throw new RuntimeException($message);
 }
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo->exec('CREATE TABLE site_settings (`key` TEXT PRIMARY KEY, `value` TEXT)');
+$pdo->prepare('INSERT INTO site_settings VALUES (?, ?)')->execute(['payment_settings', json_encode(['fastrr_app_id' => 'saved-account'])]);
+putenv('FASTRR_APP_ID=outdated-environment');
+putenv('FASTRR_WEBHOOK_SECRET=environment-fallback');
+check(FastrrCheckout::settings($pdo)['fastrr_app_id'] === 'saved-account', 'Environment overrode saved Fastrr account');
+check(FastrrCheckout::settings($pdo)['fastrr_webhook_secret'] === 'environment-fallback', 'Environment fallback missing');
+putenv('FASTRR_APP_ID');
+putenv('FASTRR_WEBHOOK_SECRET');
 $pdo->exec("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price REAL, stock_quantity INTEGER, is_active INTEGER);
 CREATE TABLE product_variants (id INTEGER PRIMARY KEY, product_id INTEGER, title TEXT, price REAL, stock_quantity INTEGER, is_active INTEGER);
 CREATE TABLE bundles (id INTEGER PRIMARY KEY, title TEXT, bundle_price REAL, is_active INTEGER);
