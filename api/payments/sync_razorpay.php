@@ -32,8 +32,8 @@ try {
     $pdo = Database::getConnection();
 
     // 1. Fetch Razorpay live API credentials
-    $rpKeyId  = 'rzp_live_Tf7Bar4fWloC2y';
-    $rpSecret = 'u8xu0HfY01b0wkwWwiYfEBRN';
+    $rpKeyId  = (getenv('RAZORPAY_KEY_ID') ?: '');
+    $rpSecret = (getenv('RAZORPAY_KEY_SECRET') ?: '');
 
     try {
         $stmtS = $pdo->prepare("SELECT `value` FROM `site_settings` WHERE `key` = 'payment_settings' LIMIT 1");
@@ -72,7 +72,7 @@ try {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $res = curl_exec($ch);
         curl_close($ch);
         $payData = json_decode($res, true);
@@ -99,7 +99,7 @@ try {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $res = curl_exec($ch);
         curl_close($ch);
         $payData = json_decode($res, true);
@@ -114,7 +114,7 @@ try {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $res = curl_exec($ch);
         curl_close($ch);
         $listData = json_decode($res, true);
@@ -134,7 +134,7 @@ try {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $res = curl_exec($ch);
         curl_close($ch);
         $listData = json_decode($res, true);

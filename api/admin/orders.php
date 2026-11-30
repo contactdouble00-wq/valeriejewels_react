@@ -611,8 +611,8 @@ if ($action === 'sync_razorpay') {
         ApiResponse::error('Order not found', 404);
     }
 
-    $rpKeyId  = 'rzp_live_Tf7Bar4fWloC2y';
-    $rpSecret = 'u8xu0HfY01b0wkwWwiYfEBRN';
+    $rpKeyId  = (getenv('RAZORPAY_KEY_ID') ?: '');
+    $rpSecret = (getenv('RAZORPAY_KEY_SECRET') ?: '');
 
     try {
         $stmtS = $pdo->prepare("SELECT `value` FROM `site_settings` WHERE `key` = 'payment_settings' LIMIT 1");

@@ -15,11 +15,11 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $defaultSettings = [
     'gateway_mode'          => 'live', // 'sandbox' | 'live'
     'checkout_engine'       => 'razorpay_direct', // 'razorpay_direct' (native Valerie checkout with direct Razorpay & Fast2SMS) | 'shiprocket_fastrr'
-    'fastrr_app_id'         => getenv('FASTRR_APP_ID') ?: 'TAlJIqacN8rB0njv',
-    'fastrr_secret_key'     => getenv('FASTRR_SECRET_KEY') ?: 'WWlzNX4C6mHwUUVUsGlUb36LCRBR8qe0',
+    'fastrr_app_id'         => getenv('FASTRR_APP_ID') ?: '',
+    'fastrr_secret_key'     => getenv('FASTRR_SECRET_KEY') ?: '',
     'fastrr_webhook_secret' => getenv('FASTRR_WEBHOOK_SECRET') ?: '',
-    'razorpay_key_id'       => getenv('RAZORPAY_KEY_ID') ?: 'rzp_live_Tf7Bar4fWloC2y',
-    'razorpay_key_secret'   => getenv('RAZORPAY_KEY_SECRET') ?: 'u8xu0HfY01b0wkwWwiYfEBRN',
+    'razorpay_key_id'       => getenv('RAZORPAY_KEY_ID') ?: '',
+    'razorpay_key_secret'   => getenv('RAZORPAY_KEY_SECRET') ?: '',
     'sms_provider'          => 'fast2sms', // 'fast2sms' | 'fastrr' | 'twofactor' | 'twilio' | 'sandbox'
     'fast2sms_api_key'      => '',
     'fast2sms_otp_id'       => getenv('FAST2SMS_OTP_ID') ?: '',
@@ -38,7 +38,7 @@ $defaultSettings = [
     'shiprocket_auto_sync'       => true,
     'default_delivery_provider'  => getenv('DEFAULT_DELIVERY_PROVIDER') ?: 'shiprocket',
     'justshyp_base_url'          => getenv('JUSTSHYP_BASE_URL') ?: ($_ENV['JUSTSHYP_BASE_URL'] ?? 'https://backend.justshyp.com'),
-    'justshyp_access_token'      => getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? '8cf39dd6a9d4df7548fc86764cb4bd82cb4240f489215521af3540bd9a606426'),
+    'justshyp_access_token'      => getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? (getenv('JUSTSHYP_ACCESS_TOKEN') ?: '')),
     'justshyp_email'             => getenv('JUSTSHYP_EMAIL') ?: ($_ENV['JUSTSHYP_EMAIL'] ?? ''),
     'justshyp_password'          => getenv('JUSTSHYP_PASSWORD') ?: ($_ENV['JUSTSHYP_PASSWORD'] ?? ''),
     'justshyp_warehouse_id'      => getenv('JUSTSHYP_WAREHOUSE_ID') ?: ($_ENV['JUSTSHYP_WAREHOUSE_ID'] ?? '166'),
@@ -136,32 +136,23 @@ try {
             }
         }
 
-        // Active checkout_engine is razorpay_direct (direct Razorpay + Fast2SMS, bypassing Fastrr)
-        if (empty($settings['checkout_engine']) || $settings['checkout_engine'] === 'shiprocket_fastrr') {
-            $settings['checkout_engine'] = 'razorpay_direct';
-            try {
-                $upStmt = $pdo->prepare("REPLACE INTO `site_settings` (`key`, `value`) VALUES ('payment_settings', :val)");
-                $upStmt->execute([':val' => json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
-            } catch (Throwable $e) {}
-        }
-
         if (empty($settings['razorpay_key_id'])) {
-            $settings['razorpay_key_id'] = 'rzp_live_Tf7Bar4fWloC2y';
+            $settings['razorpay_key_id'] = (getenv('RAZORPAY_KEY_ID') ?: '');
         }
         if (empty($settings['razorpay_key_secret'])) {
-            $settings['razorpay_key_secret'] = 'u8xu0HfY01b0wkwWwiYfEBRN';
+            $settings['razorpay_key_secret'] = (getenv('RAZORPAY_KEY_SECRET') ?: '');
         }
         if (empty($settings['fastrr_app_id'])) {
-            $settings['fastrr_app_id'] = getenv('FASTRR_APP_ID') ?: 'TAlJIqacN8rB0njv';
+            $settings['fastrr_app_id'] = getenv('FASTRR_APP_ID') ?: '';
         }
         if (empty($settings['fastrr_secret_key'])) {
-            $settings['fastrr_secret_key'] = getenv('FASTRR_SECRET_KEY') ?: 'WWlzNX4C6mHwUUVUsGlUb36LCRBR8qe0';
+            $settings['fastrr_secret_key'] = getenv('FASTRR_SECRET_KEY') ?: '';
         }
         if (empty($settings['justshyp_warehouse_id'])) {
             $settings['justshyp_warehouse_id'] = getenv('JUSTSHYP_WAREHOUSE_ID') ?: '166';
         }
         if (empty($settings['justshyp_access_token'])) {
-            $settings['justshyp_access_token'] = getenv('JUSTSHYP_ACCESS_TOKEN') ?: '8cf39dd6a9d4df7548fc86764cb4bd82cb4240f489215521af3540bd9a606426';
+            $settings['justshyp_access_token'] = getenv('JUSTSHYP_ACCESS_TOKEN') ?: '';
         }
 
         // Check if admin token is present in Authorization header, Apache headers, X-Admin-Token, or query param
@@ -191,14 +182,15 @@ try {
             } catch (Throwable $e) {}
         }
 
-        // Mask secret keys if not admin
+        // Public checkout receives presentation and payment controls only, never provider credentials.
         if (!$isAdmin) {
-            unset($settings['fastrr_secret_key']);
-            unset($settings['fastrr_webhook_secret']);
-            unset($settings['razorpay_key_secret']);
-            unset($settings['shiprocket_password']);
-            unset($settings['justshyp_access_token']);
-            unset($settings['justshyp_password']);
+            $settings = array_intersect_key($settings, array_flip([
+                'gateway_mode', 'checkout_engine', 'razorpay_key_id', 'prepaid_discount',
+                'prepaid_gift_title', 'prepaid_gift_subtitle', 'online_payment_enabled',
+                'partial_cod_enabled', 'partial_advance', 'cod_fee', 'cod_available',
+                'checkout_banner_text', 'exit_intent_enabled', 'exit_intent_title',
+                'exit_intent_message', 'testimonial_quote', 'testimonial_author'
+            ]));
         }
 
         ApiResponse::success($settings);
@@ -251,7 +243,7 @@ try {
             'shiprocket_auto_sync'       => isset($data['shiprocket_auto_sync']) ? (bool)$data['shiprocket_auto_sync'] : ($current['shiprocket_auto_sync'] ?? true),
             'default_delivery_provider'  => in_array($data['default_delivery_provider'] ?? '', ['shiprocket', 'justshyp']) ? $data['default_delivery_provider'] : ($current['default_delivery_provider'] ?? 'shiprocket'),
             'justshyp_base_url'          => !empty($data['justshyp_base_url']) ? trim($data['justshyp_base_url']) : ($current['justshyp_base_url'] ?? 'https://backend.justshyp.com'),
-            'justshyp_access_token'      => !empty($data['justshyp_access_token']) ? trim($data['justshyp_access_token']) : (!empty($current['justshyp_access_token']) ? $current['justshyp_access_token'] : '8cf39dd6a9d4df7548fc86764cb4bd82cb4240f489215521af3540bd9a606426'),
+            'justshyp_access_token'      => !empty($data['justshyp_access_token']) ? trim($data['justshyp_access_token']) : (!empty($current['justshyp_access_token']) ? $current['justshyp_access_token'] : (getenv('JUSTSHYP_ACCESS_TOKEN') ?: '')),
             'justshyp_email'             => isset($data['justshyp_email']) ? trim($data['justshyp_email']) : ($current['justshyp_email'] ?? ''),
             'justshyp_password'          => !empty($data['justshyp_password']) ? trim($data['justshyp_password']) : ($current['justshyp_password'] ?? ''),
             'justshyp_warehouse_id'      => isset($data['justshyp_warehouse_id']) && trim($data['justshyp_warehouse_id']) !== '' ? trim($data['justshyp_warehouse_id']) : ($current['justshyp_warehouse_id'] ?? '166'),
@@ -263,6 +255,14 @@ try {
             'testimonial_quote'     => trim($data['testimonial_quote'] ?? $current['testimonial_quote']),
             'testimonial_author'    => trim($data['testimonial_author'] ?? $current['testimonial_author']),
         ]);
+
+        if ($merged['checkout_engine'] === 'shiprocket_fastrr') {
+            foreach (['fastrr_app_id' => 'FASTRR_APP_ID', 'fastrr_secret_key' => 'FASTRR_SECRET_KEY', 'fastrr_webhook_secret' => 'FASTRR_WEBHOOK_SECRET'] as $key => $env) {
+                if (trim((string)(getenv($env) ?: ($merged[$key] ?? ''))) === '') {
+                    ApiResponse::error('Configure Fastrr credentials and the webhook secret before enabling hosted checkout.', 422);
+                }
+            }
+        }
 
         $saveStmt = $pdo->prepare("
             REPLACE INTO `site_settings` (`key`, `value`)

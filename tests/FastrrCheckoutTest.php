@@ -1,0 +1,99 @@
+<?php
+require_once __DIR__ . '/../api/fastrr/service.php';
+require_once __DIR__ . '/../api/utils/checkout_otp.php';
+function check($condition, $message) { if (!$condition) throw new RuntimeException($message); }
+function rejects(callable $fn, string $message) {
+    try { $fn(); } catch (InvalidArgumentException $e) { return; }
+    throw new RuntimeException($message);
+}
+$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo->exec("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price REAL, stock_quantity INTEGER, is_active INTEGER);
+CREATE TABLE product_variants (id INTEGER PRIMARY KEY, product_id INTEGER, title TEXT, price REAL, stock_quantity INTEGER, is_active INTEGER);
+CREATE TABLE bundles (id INTEGER PRIMARY KEY, title TEXT, bundle_price REAL, is_active INTEGER);
+CREATE TABLE bundle_items (id INTEGER PRIMARY KEY, bundle_id INTEGER, product_id INTEGER, quantity INTEGER);
+CREATE TABLE coupons (id INTEGER PRIMARY KEY, code TEXT, discount_type TEXT, discount_value REAL, min_order_amount REAL, max_discount_amount REAL, usage_limit INTEGER, used_count INTEGER, valid_from TEXT, valid_until TEXT, is_active INTEGER);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, order_number TEXT UNIQUE, customer_name TEXT, customer_email TEXT, customer_phone TEXT,
+shipping_address_line1 TEXT, shipping_address_line2 TEXT, city TEXT, state TEXT, pincode TEXT,
+payment_type TEXT CHECK(payment_type IN ('full_prepaid','partial','cod')), payment_status TEXT, order_status TEXT,
+subtotal REAL, discount_amount REAL, shipping_fee REAL, total_amount REAL, amount_paid_upfront REAL, amount_due_on_delivery REAL, fastrr_order_id TEXT);
+CREATE TABLE order_tracking_events (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, title TEXT, description TEXT);
+CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, variant_id INTEGER, product_name TEXT, variant_title TEXT, quantity INTEGER, unit_price REAL, total_price REAL);
+INSERT INTO products VALUES (1,'Earrings',999,20,1),(2,'Necklace',500,20,1),(3,'Hidden',100,5,0);
+INSERT INTO product_variants VALUES (1,2,'Silver',600,8,1);
+INSERT INTO bundles VALUES (1,'Gift set',1200,1);
+INSERT INTO bundle_items VALUES (1,1,1,1),(2,1,2,1);
+INSERT INTO coupons VALUES (1,'SAVE50','fixed',50,500,NULL,100,0,NULL,NULL,1), (2,'OLD','fixed',50,0,NULL,NULL,0,NULL,'2020-01-01',1);");
+$settings = ['cod_available' => true, 'partial_cod_enabled' => true, 'partial_advance' => 49];
+$items = [['productId' => 1, 'quantity' => 2, 'price' => 1]];
+$q = FastrrCheckout::quote($pdo, $items, 'SAVE50', $settings);
+check($q['subtotal'] === 199800 && $q['total'] === 194800, 'Client price was trusted or coupon is incorrect');
+rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>3,'quantity'=>1]], '', $settings), 'Inactive product accepted');
+rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'variantId'=>1,'quantity'=>1]], '', $settings), 'Variant from another product accepted');
+rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>15],['productId'=>1,'quantity'=>15]], '', $settings), 'Aggregate stock limit bypassed');
+rejects(fn() => FastrrCheckout::quote($pdo, $items, 'OLD', $settings), 'Expired coupon accepted');
+rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>-1]], '', $settings), 'Negative quantity accepted');
+$variant = FastrrCheckout::quote($pdo, [['productId'=>2,'variantId'=>1,'quantity'=>1]], '', $settings);
+check($variant['items'][0]['catalog_id'] === 'v-1' && $q['items'][0]['catalog_id'] === 'p-1', 'Catalog IDs collide');
+$bundle = FastrrCheckout::quote($pdo, [['isBundle'=>true,'bundleId'=>1,'quantity'=>2]], '', $settings);
+check($bundle['total'] === 240000 && array_sum(array_column($bundle['items'][0]['components'], 'total')) === 240000, 'Bundle amount mismatch');
+$auth = ['fastrr_webhook_secret' => 'test-secret'];
+$sig = base64_encode(hash_hmac('sha256', 'body', 'test-secret', true));
+check(FastrrCheckout::authenticated('body', $sig, '', $auth), 'Valid signature rejected');
+check(!FastrrCheckout::authenticated('tampered', $sig, '', $auth), 'Tampered body accepted');
+check(!FastrrCheckout::authenticated('body', '', '', $auth), 'Unsigned webhook accepted');
+check(!FastrrCheckout::authenticated('body', '', '', []), 'Missing secret accepted');
+check(FastrrCheckout::authenticated('body', '', 'test-secret', $auth), 'Configured webhook header rejected');
+FastrrCheckout::ensureTable($pdo);
+function storeQuote($pdo, $id, $q) { $pdo->prepare('INSERT INTO fastrr_checkout_sessions (id, quote_json, created_at) VALUES (?, ?, ?)')->execute([$id,json_encode($q),time()]); }
+storeQuote($pdo, 'test-session', $q);
+$payload = ['order_id'=>'provider-1','status'=>'SUCCESS','payment_type'=>'PREPAID','payment_status'=>'SUCCESS',
+    'total_amount_payable'=>1948,'phone'=>'919876543210','email'=>'test@example.invalid',
+    'shipping_address'=>['first_name'=>'Test','last_name'=>'Customer','line1'=>'Test address','city'=>'Rajkot','state'=>'Gujarat','pincode'=>'360001'],
+    'cart_data'=>['custom_attributes'=>['checkout_session_id'=>'test-session'],'items'=>[['variant_id'=>'p-1','quantity'=>2]]]];
+$failed = $payload; $failed['payment_status']='FAILED';
+check(FastrrCheckout::record($pdo,$failed)['ignored'], 'Failed payment confirmed');
+$bad = $payload; unset($bad['payment_status']);
+check(FastrrCheckout::record($pdo,$bad)['ignored'], 'Missing payment status confirmed');
+$bad = $payload; $bad['total_amount_payable']=1;
+rejects(fn()=>FastrrCheckout::record($pdo,$bad), 'Amount mismatch accepted');
+$bad = $payload; $bad['cart_data']['items'][0]['quantity']=1;
+rejects(fn()=>FastrrCheckout::record($pdo,$bad), 'Item mismatch accepted');
+$bad = $payload; unset($bad['shipping_address']['city']);
+rejects(fn()=>FastrrCheckout::record($pdo,$bad), 'Missing address accepted');
+check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===0, 'Rejected webhook wrote an order');
+$result=FastrrCheckout::record($pdo,$payload);
+check($result['order_id']===1, 'Valid order not recorded');
+check($pdo->query('SELECT payment_type FROM orders')->fetchColumn()==='full_prepaid', 'Schema payment type mismatch');
+check((int)$pdo->query('SELECT stock_quantity FROM products WHERE id=1')->fetchColumn()===18, 'Stock not decremented');
+$pdo->exec("UPDATE orders SET order_status='shipped' WHERE id=1");
+check(FastrrCheckout::record($pdo,$payload)['duplicate'], 'Duplicate not detected');
+check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===1 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===1, 'Duplicate created side effects');
+check($pdo->query('SELECT order_status FROM orders')->fetchColumn()==='shipped', 'Retry regressed order state');
+storeQuote($pdo,'partial-session',$variant);
+$partial=$payload; $partial['order_id']='provider-2'; $partial['payment_type']='PARTIAL_COD'; $partial['total_amount_payable']=600;
+$partial['cart_data']=['custom_attributes'=>['checkout_session_id'=>'partial-session'],'items'=>[['variant_id'=>'v-1','quantity'=>1]]];
+rejects(fn()=>FastrrCheckout::record($pdo,$partial), 'Missing deposit proof accepted');
+$partial['amount_paid']=49;
+FastrrCheckout::record($pdo,$partial);
+check((float)$pdo->query('SELECT amount_due_on_delivery FROM orders WHERE id=2')->fetchColumn()===551.0, 'Partial balance incorrect');
+check((int)$pdo->query('SELECT stock_quantity FROM product_variants WHERE id=1')->fetchColumn()===7, 'Variant stock incorrect');
+storeQuote($pdo,'stock-session',$q);
+$pdo->exec('UPDATE products SET stock_quantity=0 WHERE id=1');
+$stock=$payload; $stock['order_id']='provider-3'; $stock['cart_data']['custom_attributes']['checkout_session_id']='stock-session';
+rejects(fn()=>FastrrCheckout::record($pdo,$stock), 'Out-of-stock order committed');
+check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===2 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===1, 'Transaction rollback failed');
+
+$deliveredCode=null;
+$id=CheckoutOtp::issue($pdo,'9876543210',function($code)use(&$deliveredCode){$deliveredCode=$code;return ['success'=>true,'is_live'=>true];});
+check(!CheckoutOtp::verify($pdo,$id,'9876543211',$deliveredCode), 'OTP used for another phone');
+check(!CheckoutOtp::verify($pdo,'unknown','9876543210','123456'), 'Universal OTP bypass remains');
+$wrong=$deliveredCode==='123456'?'654321':'123456';
+check(!CheckoutOtp::verify($pdo,$id,'9876543210',$wrong),'Wrong OTP accepted');
+check(CheckoutOtp::verify($pdo,$id,'9876543210',$deliveredCode),'Valid OTP rejected');
+check(!CheckoutOtp::verify($pdo,$id,'9876543210',$deliveredCode),'OTP replay accepted');
+$id=CheckoutOtp::issue($pdo,'9876543210',function($code)use(&$deliveredCode){$deliveredCode=$code;return ['success'=>true,'is_live'=>true];});
+for($i=0;$i<5;$i++) CheckoutOtp::verify($pdo,$id,'9876543210','000000');
+check(!CheckoutOtp::verify($pdo,$id,'9876543210',$deliveredCode),'OTP attempt limit bypassed');
+try { CheckoutOtp::issue($pdo,'9876543222',fn($code)=>['success'=>false,'is_live'=>false]); throw new LogicException('SMS failure accepted'); }
+catch(RuntimeException $e) { check($e->getCode()===503,'Unexpected SMS failure'); }
+echo "Fastrr pricing, webhook, order, stock, replay, partial-payment and OTP checks passed.\n";

@@ -13,7 +13,6 @@ import {
   FileText
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { apiService } from '../services/api';
 import googlePayIcon from '../assets/Payment_icons/google-pay.png';
 import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
 import paytmIcon from '../assets/Payment_icons/paytm.png';
@@ -36,94 +35,10 @@ export default function CartDrawer({ onProceedToCheckout }) {
     removeFromCart,
   } = useCart();
 
-  const [paySettings, setPaySettings] = useState(() => {
-    try {
-      const cached = localStorage.getItem('valerie_payment_settings_cache');
-      if (cached) return JSON.parse(cached);
-    } catch (e) {}
-    return {
-      cod_available: true,
-      partial_cod_enabled: true,
-      partial_advance: 49,
-      online_payment_enabled: true,
-      prepaid_discount: 50,
-    };
-  });
-
-  useEffect(() => {
-    let isMounted = true;
-    apiService.getPaymentSettings().then((data) => {
-      if (isMounted && data) {
-        setPaySettings((prev) => ({ ...prev, ...data }));
-      }
-    }).catch(() => {});
-
-    const onSettingsUpdate = (e) => {
-      if (e.detail) setPaySettings((prev) => ({ ...prev, ...e.detail }));
-    };
-    window.addEventListener('valerie_payment_settings_updated', onSettingsUpdate);
-    return () => {
-      isMounted = false;
-      window.removeEventListener('valerie_payment_settings_updated', onSettingsUpdate);
-    };
-  }, []);
-
-  const [isInitiatingFastrr, setIsInitiatingFastrr] = useState(false);
-
-  const handleOrderNowClick = async (e) => {
-    if (e) {
-      try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
-    }
-
-    const initialMode = 'full_prepaid';
-
-    // 1. If active engine is direct Razorpay standard (bypassing Fastrr), launch internal luxury checkout immediately
-    if (paySettings?.checkout_engine === 'razorpay_direct' || paySettings?.checkout_engine !== 'shiprocket_fastrr') {
-      closeCart();
-      if (onProceedToCheckout) {
-        onProceedToCheckout(initialMode);
-      }
-      return;
-    }
-
-    // 2. Otherwise attempt Shiprocket Fastrr 1-Click checkout
-    setIsInitiatingFastrr(true);
-    try {
-      const session = await apiService.createFastrrSession({
-        items: cartItems.map((item) => ({
-          id: item.productId || item.bundleId || item.id || 1,
-          variant_id: item.variantId || item.productId || item.bundleId || item.id || 1,
-          name: item.name || 'Valerie Fine Jewelry',
-          price: item.price || 0,
-          quantity: item.quantity || 1,
-          image: item.image || item.images?.[0] || '',
-        })),
-        couponCode: '',
-        discountAmount: 0,
-      });
-
-      if (session?.token && window.HeadlessCheckout && typeof window.HeadlessCheckout.addToCart === 'function') {
-        window.HeadlessCheckout.addToCart(e, session.token, {
-          fallbackUrl: window.location.href,
-        }, (res) => {
-          if (res?.exitCheckout) {
-            setIsInitiatingFastrr(false);
-          }
-        });
-        closeCart();
-        return;
-      }
-    } catch (err) {
-      console.warn('Fastrr official session fallback to internal modal:', err);
-    } finally {
-      setIsInitiatingFastrr(false);
-    }
-
-    // Fallback if Fastrr session could not be created or token was missing
+  const handleOrderNowClick = (e) => {
+    e?.preventDefault();
     closeCart();
-    if (onProceedToCheckout) {
-      onProceedToCheckout(initialMode);
-    }
+    onProceedToCheckout?.('full_prepaid');
   };
 
   // Lock background body scroll on mobile & desktop when drawer is open
@@ -388,12 +303,12 @@ export default function CartDrawer({ onProceedToCheckout }) {
               <button
                 type="button"
                 onClick={handleOrderNowClick}
-                disabled={isInitiatingFastrr}
+
                 aria-label="Buy Now with 1-Click Checkout"
                 className="w-full min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 px-5 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] active:scale-[0.99] text-white flex items-center justify-center gap-3 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed group select-none"
               >
                 <span className="font-bold tracking-wider text-white text-base sm:text-lg uppercase">
-                  {isInitiatingFastrr ? 'Processing...' : 'BUY NOW'}
+                  BUY NOW
                 </span>
 
                 <div className="flex items-center -space-x-1.5 sm:-space-x-2">
@@ -443,7 +358,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                 <span>•</span>
                 <span className="flex items-center space-x-1">
 
-                  <span>Fastrr 1-Click</span>
+                  <span>Secure Checkout</span>
                 </span>
               </div>
 

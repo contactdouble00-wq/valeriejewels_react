@@ -1,3 +1,4 @@
+import FastrrReturn from './components/FastrrReturn';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShoppingBag,
@@ -308,49 +309,6 @@ function StorefrontContent({
     if (!items || items.length === 0) {
       openCart();
       return;
-    }
-
-    // Direct checkout engine check (bypasses Fastrr and uses native Valerie Checkout + Fast2SMS + Razorpay)
-    try {
-      const cached = localStorage.getItem('valerie_payment_settings_cache');
-      const settings = cached ? JSON.parse(cached) : null;
-      if (!settings || settings?.checkout_engine === 'razorpay_direct' || settings?.checkout_engine !== 'shiprocket_fastrr') {
-        setIsCheckoutOpen(true);
-        return;
-      }
-    } catch (_) {
-      setIsCheckoutOpen(true);
-      return;
-    }
-
-    try {
-      const formattedItems = items.map((item) => ({
-        id: item.productId || item.bundleId || item.id || 1,
-        variant_id: item.variantId || item.productId || item.bundleId || item.id || 1,
-        name: item.name || 'Valerie Fine Jewelry',
-        price: item.price || 0,
-        quantity: item.quantity || 1,
-        image: item.image || (Array.isArray(item.images) ? (item.images[0]?.image_url || item.images[0]?.url || item.images[0]) : '') || '',
-      }));
-
-      const session = await apiService.createFastrrSession({
-        items: formattedItems,
-        couponCode: '',
-        discountAmount: 0,
-      });
-
-      if (session?.token && window.HeadlessCheckout && typeof window.HeadlessCheckout.addToCart === 'function') {
-        window.HeadlessCheckout.addToCart(event, session.token, {
-          fallbackUrl: window.location.href,
-        }, (res) => {
-          if (res?.exitCheckout) {
-            console.log('[Fastrr] Customer closed checkout popup');
-          }
-        });
-        return;
-      }
-    } catch (err) {
-      console.warn('[Fastrr] Session creation or popup launch failed, fallback to internal modal:', err);
     }
 
     setIsCheckoutOpen(true);
@@ -1317,6 +1275,8 @@ function StorefrontContent({
           }}
         />
       )}
+
+      <FastrrReturn />
 
       {/* Slide-out Cart Drawer */}
       <CartDrawer onProceedToCheckout={(initialMode = 'full_prepaid') => handleTriggerFastrr(null, null, initialMode)} />

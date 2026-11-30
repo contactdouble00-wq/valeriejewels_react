@@ -49,8 +49,8 @@ try {
     $razorpaySignature = trim($input['razorpay_signature'] ?? '');
 
     // Fetch Razorpay credentials from site_settings
-    $rpKeyId = 'rzp_live_Tf7Bar4fWloC2y';
-    $rpSecret = 'u8xu0HfY01b0wkwWwiYfEBRN';
+    $rpKeyId = (getenv('RAZORPAY_KEY_ID') ?: '');
+    $rpSecret = (getenv('RAZORPAY_KEY_SECRET') ?: '');
 
     try {
         $secretStmt = $pdo->prepare("SELECT `value` FROM `site_settings` WHERE `key` = 'payment_settings' LIMIT 1");
@@ -86,7 +86,7 @@ try {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $rpResp = curl_exec($ch);
         $rpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -114,7 +114,7 @@ try {
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
             curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             $ordResp = curl_exec($ch);
             $ordCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
@@ -142,7 +142,7 @@ try {
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_USERPWD, $rpKeyId . ':' . $rpSecret);
             curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             $recentResp = curl_exec($ch);
             $recentCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);

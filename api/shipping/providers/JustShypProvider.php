@@ -45,7 +45,7 @@ class JustShypProvider implements DeliveryProviderInterface
             $jsConfig = $allConfig['justshyp'] ?? [];
 
             $baseUrl = getenv('JUSTSHYP_BASE_URL') ?: ($_ENV['JUSTSHYP_BASE_URL'] ?? ($_SERVER['JUSTSHYP_BASE_URL'] ?? (!empty($dbSettings['justshyp_base_url']) ? $dbSettings['justshyp_base_url'] : ($jsConfig['base_url'] ?? 'https://backend.justshyp.com'))));
-            $token   = getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? ($_SERVER['JUSTSHYP_ACCESS_TOKEN'] ?? (!empty($dbSettings['justshyp_access_token']) ? $dbSettings['justshyp_access_token'] : ($jsConfig['access_token'] ?? '8cf39dd6a9d4df7548fc86764cb4bd82cb4240f489215521af3540bd9a606426'))));
+            $token   = getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? ($_SERVER['JUSTSHYP_ACCESS_TOKEN'] ?? (!empty($dbSettings['justshyp_access_token']) ? $dbSettings['justshyp_access_token'] : ($jsConfig['access_token'] ?? (getenv('JUSTSHYP_ACCESS_TOKEN') ?: '')))));
             $email   = getenv('JUSTSHYP_EMAIL') ?: ($_ENV['JUSTSHYP_EMAIL'] ?? ($_SERVER['JUSTSHYP_EMAIL'] ?? (!empty($dbSettings['justshyp_email']) ? $dbSettings['justshyp_email'] : ($jsConfig['email'] ?? ''))));
             $pass    = getenv('JUSTSHYP_PASSWORD') ?: ($_ENV['JUSTSHYP_PASSWORD'] ?? ($_SERVER['JUSTSHYP_PASSWORD'] ?? (!empty($dbSettings['justshyp_password']) ? $dbSettings['justshyp_password'] : ($jsConfig['password'] ?? ''))));
             $warehouseId = !empty($dbSettings['justshyp_warehouse_id']) 

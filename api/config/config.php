@@ -135,7 +135,7 @@ $config['fastrr']['sandbox'] = false;
 
 // JustShyp Delivery Partner
 $justshypBaseUrl = getenv('JUSTSHYP_BASE_URL') ?: ($_ENV['JUSTSHYP_BASE_URL'] ?? ($_SERVER['JUSTSHYP_BASE_URL'] ?? 'https://backend.justshyp.com'));
-$justshypAccessToken = getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? ($_SERVER['JUSTSHYP_ACCESS_TOKEN'] ?? '8cf39dd6a9d4df7548fc86764cb4bd82cb4240f489215521af3540bd9a606426'));
+$justshypAccessToken = getenv('JUSTSHYP_ACCESS_TOKEN') ?: ($_ENV['JUSTSHYP_ACCESS_TOKEN'] ?? ($_SERVER['JUSTSHYP_ACCESS_TOKEN'] ?? (getenv('JUSTSHYP_ACCESS_TOKEN') ?: '')));
 $config['justshyp'] = [
     'base_url'     => rtrim($justshypBaseUrl, '/'),
     'access_token' => $justshypAccessToken,

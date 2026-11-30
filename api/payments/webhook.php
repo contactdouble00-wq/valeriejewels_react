@@ -31,8 +31,8 @@ $fastrrSecret = getenv('FASTRR_SECRET_KEY') ?: ($config['fastrr']['secret_key'] 
 $fastrrWebhookSecret = getenv('FASTRR_WEBHOOK_SECRET') ?: ($config['fastrr']['webhook_secret'] ?? '');
 $isSandbox = !empty($config['fastrr']['sandbox']);
 
-$razorpayKeyId = 'rzp_live_Tf7Bar4fWloC2y';
-$razorpayKeySecret = 'u8xu0HfY01b0wkwWwiYfEBRN';
+$razorpayKeyId = (getenv('RAZORPAY_KEY_ID') ?: '');
+$razorpayKeySecret = (getenv('RAZORPAY_KEY_SECRET') ?: '');
 $razorpayWebhookSecret = '';
 
 try {
@@ -105,7 +105,7 @@ if ($isRazorpayWebhook) {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_USERPWD, $razorpayKeyId . ':' . $razorpayKeySecret);
         curl_setopt($ch, CURLOPT_TIMEOUT, 6);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $resp = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);

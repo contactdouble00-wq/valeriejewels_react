@@ -59,8 +59,8 @@ try {
     // Load active payment gateway config from site_settings
     $payConfig = [
         'gateway_mode'         => 'live',
-        'razorpay_key_id'      => 'rzp_live_Tf7Bar4fWloC2y',
-        'razorpay_key_secret'  => 'u8xu0HfY01b0wkwWwiYfEBRN',
+        'razorpay_key_id'      => (getenv('RAZORPAY_KEY_ID') ?: ''),
+        'razorpay_key_secret'  => (getenv('RAZORPAY_KEY_SECRET') ?: ''),
         'cod_available'        => true,
         'partial_cod_enabled'  => true,
         'partial_advance'      => 49,
@@ -139,8 +139,8 @@ try {
         $dueNow = min($adv, $totalAmount);
     }
 
-    $razorpayKeyId     = $payConfig['razorpay_key_id'] ?? 'rzp_live_Tf7Bar4fWloC2y';
-    $razorpayKeySecret = $payConfig['razorpay_key_secret'] ?? 'u8xu0HfY01b0wkwWwiYfEBRN';
+    $razorpayKeyId     = $payConfig['razorpay_key_id'] ?? (getenv('RAZORPAY_KEY_ID') ?: '');
+    $razorpayKeySecret = $payConfig['razorpay_key_secret'] ?? (getenv('RAZORPAY_KEY_SECRET') ?: '');
     $isLive            = ($payConfig['gateway_mode'] ?? 'sandbox') === 'live';
 
     $razorpayOrderId = null;
@@ -168,7 +168,7 @@ try {
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($orderPayload));
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $rpResponse = curl_exec($ch);
         $rpHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);

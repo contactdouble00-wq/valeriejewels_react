@@ -1,7 +1,7 @@
 <?php
 /**
  * VALERIE JEWELS — Multi-Provider SMS & OTP Gateway
- * Supports Fast2SMS (India), 2Factor.in (India), Twilio, and Fastrr Instant Verification Mode.
+ * Supports Fast2SMS (India), 2Factor.in (India), Twilio, with no verification bypass.
  */
 
 @error_reporting(E_ALL & ~E_DEPRECATED);
@@ -25,15 +25,8 @@ class SmsGateway {
         $gatewayMode = strtolower($settings['gateway_mode'] ?? 'live');
         $smsProvider = strtolower($settings['sms_provider'] ?? 'fastrr');
 
-        // Sandbox Mode
         if ($gatewayMode === 'sandbox' || $smsProvider === 'sandbox') {
-            return [
-                'success'  => true,
-                'is_live'  => false,
-                'provider' => 'sandbox',
-                'otp'      => '123456',
-                'message'  => "Sandbox test mode: OTP is 123456 with 1-click Auto-Fill."
-            ];
+            return ['success' => false, 'is_live' => false, 'message' => 'Live SMS is not configured.'];
         }
 
         // 1. Fast2SMS Provider (Popular Indian SMS API)
@@ -56,17 +49,7 @@ class SmsGateway {
             return self::sendViaTwilio($cleanPhone, $otp, $twilioSid, $twilioToken, $twilioFrom);
         }
 
-        // 4. Default Fastrr / Unconfigured Gateway:
-        // Shiprocket Fastrr is a 1-click checkout application, not an open SMS broadcast API.
-        // When no third-party cellular SMS provider key is entered, return instant test mode
-        // so customers and testers are never blocked from completing orders.
-        return [
-            'success'  => true,
-            'is_live'  => false,
-            'provider' => 'fastrr_instant',
-            'otp'      => '123456',
-            'message'  => "Fastrr Instant Mode: Use test OTP 123456 (or click 1-Click Auto-Fill) to continue checkout."
-        ];
+        return ['success' => false, 'is_live' => false, 'message' => 'Configure a live SMS provider or use hosted Fastrr checkout.'];
     }
 
     /**
@@ -98,7 +81,7 @@ class SmsGateway {
                 'Content-Length: ' . strlen($jsonPayload)
             ]);
             curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
@@ -135,7 +118,7 @@ class SmsGateway {
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -176,7 +159,7 @@ class SmsGateway {
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -193,11 +176,11 @@ class SmsGateway {
         }
 
         return [
-            'success'  => true,
+            'success'  => false,
             'is_live'  => false,
-            'provider' => 'twofactor_fallback',
-            'otp'      => '123456',
-            'message'  => "2Factor Error: " . ($decoded['Details'] ?? 'SMS dispatch failed. Use code 123456.'),
+            'provider' => 'twofactor',
+            'otp'      => null,
+            'message'  => "2Factor Error: " . ($decoded['Details'] ?? 'SMS dispatch failed. Please try again later.'),
             'raw'      => $decoded
         ];
     }
@@ -219,7 +202,7 @@ class SmsGateway {
         curl_setopt($ch, CURLOPT_USERPWD, "{$sid}:{$token}");
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -236,11 +219,11 @@ class SmsGateway {
         }
 
         return [
-            'success'  => true,
+            'success'  => false,
             'is_live'  => false,
-            'provider' => 'twilio_fallback',
-            'otp'      => '123456',
-            'message'  => "Twilio Error: " . ($decoded['message'] ?? 'SMS dispatch failed. Use code 123456.'),
+            'provider' => 'twilio',
+            'otp'      => null,
+            'message'  => "Twilio Error: " . ($decoded['message'] ?? 'SMS dispatch failed. Please try again later.'),
             'raw'      => $decoded
         ];
     }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './CheckoutModal.css';
+import { startFastrrCheckout } from '../utils/fastrrCheckout';
 import {
   X,
   ShieldCheck,
@@ -116,7 +117,7 @@ export default function CheckoutModal({
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpTimer, setOtpTimer] = useState(25);
   const [otpResent, setOtpResent] = useState(false);
-  const [demoOtp, setDemoOtp] = useState('123456');
+  const [otpChallengeId, setOtpChallengeId] = useState('');
   const [isLiveSms, setIsLiveSms] = useState(false);
   const [otpInfoMsg, setOtpInfoMsg] = useState(null);
   const otpInputs = useRef([]);
@@ -237,24 +238,22 @@ export default function CheckoutModal({
     }
   }, [paymentSettings.online_payment_enabled, paymentSettings.partial_cod_enabled, paymentSettings.cod_available, calcData?.payment_splits, paymentType]);
 
-  // 1. Fetch Dynamic Payment Settings
-  useEffect(() => {
-    async function loadSettings() {
-      try {
-        const s = await apiService.getPaymentSettings();
-        if (s) setPaymentSettings((prev) => ({ ...prev, ...s }));
-      } catch (err) {
-        console.warn('Using cached payment settings');
-      }
-    }
-    loadSettings();
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState('');
+  const [settingsRetry, setSettingsRetry] = useState(0);
 
-    const handleUpdate = (e) => {
-      if (e.detail) setPaymentSettings((prev) => ({ ...prev, ...e.detail }));
-    };
-    window.addEventListener('valerie_payment_settings_updated', handleUpdate);
-    return () => window.removeEventListener('valerie_payment_settings_updated', handleUpdate);
-  }, []);
+  // Choose the provider from fresh server settings on every checkout opening.
+  useEffect(() => {
+    if (!isOpen) { setSettingsLoading(true); return; }
+    let cancelled = false;
+    setSettingsLoading(true);
+    setSettingsError('');
+    apiService.getPaymentSettings({ requireFresh: true }).then((s) => {
+      if (!cancelled) setPaymentSettings((prev) => ({ ...prev, ...s }));
+    }).catch((err) => { if (!cancelled) setSettingsError(err.message); })
+      .finally(() => { if (!cancelled) setSettingsLoading(false); });
+    return () => { cancelled = true; };
+  }, [isOpen, settingsRetry]);
 
   // 2. Load Saved or Authenticated Customer Data
   useEffect(() => {
@@ -599,20 +598,13 @@ export default function CheckoutModal({
 
     try {
       const res = await apiService.sendCheckoutOtp(clean);
-      if (res?.demo_otp) {
-        setDemoOtp(res.demo_otp);
-      }
+      setOtpChallengeId(res.challenge_id);
       setIsLiveSms(Boolean(res?.is_live_delivery));
       setOtpTimer(25);
       setOtp(['', '', '', '', '', '']);
       setStep('otp');
     } catch (err) {
-      console.warn('Fast2SMS dispatch encountered an issue, transitioning to verification:', err);
-      setDemoOtp('123456');
-      setIsLiveSms(false);
-      setOtpTimer(25);
-      setOtp(['', '', '', '', '', '']);
-      setStep('otp');
+      setSubmitError(err.message || 'SMS could not be delivered. Please retry.');
     } finally {
       setIsSubmitting(false);
     }
@@ -667,15 +659,10 @@ export default function CheckoutModal({
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await apiService.verifyCheckoutOtp(phone, codeToVerify);
+      await apiService.verifyCheckoutOtp(phone, codeToVerify, otpChallengeId);
       setStep('details_payment');
     } catch (err) {
-      // Offline fallback: allow test code 123456 if backend was completely unreachable
-      if (codeToVerify === '123456' || (demoOtp && codeToVerify === demoOtp)) {
-        setStep('details_payment');
-      } else {
-        setSubmitError(err.message || 'Invalid verification code. Please check and try again.');
-      }
+      setSubmitError(err.message || 'Invalid verification code. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -688,9 +675,9 @@ export default function CheckoutModal({
     const clean = phone.replace(/\D/g, '');
     try {
       const res = await apiService.sendCheckoutOtp(clean);
-      if (res?.demo_otp) setDemoOtp(res.demo_otp);
+      setOtpChallengeId(res.challenge_id);
       setIsLiveSms(Boolean(res?.is_live_delivery));
-    } catch (e) {}
+    } catch (e) { setSubmitError(e.message || 'Unable to resend code.'); }
     setTimeout(() => setOtpResent(false), 3500);
   };
 
@@ -710,76 +697,26 @@ export default function CheckoutModal({
     });
   };
 
-  // Shiprocket Fastrr 1-Click Checkout Engine
   const handlePayWithFastrr = async (e, preferredApp = null) => {
-    if (e && e.preventDefault) {
-      try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
+    e?.preventDefault();
+    if (paymentSettings.checkout_engine !== 'shiprocket_fastrr') {
+      return handlePlaceOrder(null, { method: 'upi', paymentType: 'full_prepaid', directUpiApp: preferredApp });
     }
-
-    if (preferredApp) {
-      setSelectedUpiApp(preferredApp);
-    }
-    setSelectedPaymentMethod('upi');
-    setPaymentType('full_prepaid');
-
-    // Direct Razorpay Payment Route (default)
-    if (paymentSettings?.checkout_engine === 'razorpay_direct' || paymentSettings?.checkout_engine !== 'shiprocket_fastrr') {
-      handlePlaceOrder(null, {
-        method: 'upi',
-        paymentType: 'full_prepaid',
-        directUpiApp: preferredApp,
-      });
-      return;
-    }
-
-    // Only if explicitly configured to use shiprocket_fastrr
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError(null);
-
     try {
-      const formattedItems = cartItems.map((item) => ({
-        id: item.productId || item.bundleId || item.id || 1,
-        variant_id: item.variantId || item.productId || item.bundleId || item.id || 1,
-        name: item.name || 'Valerie Fine Jewelry',
-        price: item.price || 0,
-        quantity: item.quantity || 1,
-        image: item.image || item.images?.[0] || '',
-      }));
-
-      const session = await apiService.createFastrrSession({
-        items: formattedItems,
-        couponCode: couponApplied ? couponCode : '',
-        discountAmount: prepaidDiscount,
-      });
-
-      if (session?.token && window.HeadlessCheckout && typeof window.HeadlessCheckout.addToCart === 'function') {
-        window.HeadlessCheckout.addToCart(e, session.token, {
-          fallbackUrl: window.location.href,
-        }, (res) => {
-          if (res?.exitCheckout) {
-            setIsSubmitting(false);
-          }
-        });
-        setIsSubmitting(false);
-        return;
-      }
+      await startFastrrCheckout(cartItems, couponApplied ? couponCode : '', e);
     } catch (err) {
-      console.warn('Fastrr session failed, falling back to Razorpay standard:', err);
-    } finally {
-      setIsSubmitting(false);
-    }
-
-    // Graceful fallback to Razorpay
-    handlePlaceOrder(null, {
-      method: 'upi',
-      paymentType: 'full_prepaid',
-      directUpiApp: preferredApp,
-    });
+      setSubmitError(err.message || 'Unable to open secure checkout. Please retry.');
+    } finally { setIsSubmitting(false); }
   };
 
   // Step 3: Place Order via API & Gateway Engine
   const handlePlaceOrder = async (e, options = {}) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (settingsLoading || settingsError) return;
+    if (paymentSettings.checkout_engine === 'shiprocket_fastrr') return handlePayWithFastrr(e);
 
     const errs = validateAddress();
     if (Object.keys(errs).length > 0) {
@@ -1074,6 +1011,17 @@ export default function CheckoutModal({
   };
 
   if (!isOpen) return null;
+  if (settingsLoading || settingsError || paymentSettings.checkout_engine === 'shiprocket_fastrr') {
+    return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
+      <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
+        <h2 className="text-xl font-semibold">Secure checkout</h2>
+        <p>{settingsLoading ? 'Loading checkout…' : 'Continue to verify your phone and choose your delivery address and payment method.'}</p>
+        {(settingsError || submitError) && <p role="alert" className="text-red-700">{settingsError || submitError}</p>}
+        {!settingsLoading && <button disabled={isSubmitting} className="w-full bg-purple-800 text-white p-3 rounded-xl" onClick={settingsError ? () => setSettingsRetry(n => n + 1) : handlePayWithFastrr}>{isSubmitting ? 'Opening…' : settingsError ? 'Retry' : 'Continue to checkout'}</button>}
+        <button onClick={onClose} className="w-full p-2">Back to bag</button>
+      </div>
+    </div>;
+  }
 
   const totalItemsCount = (cartItems || []).reduce((acc, i) => acc + (Number(i?.quantity) || 1), 0);
 
@@ -1213,7 +1161,7 @@ export default function CheckoutModal({
               <span>₹{prepaidDiscount} OFF + FREE ₹399 Bracelet on prepaid order</span>
             </div>
             <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
-              1-Click Fastrr UPI (Google Pay • PhonePe • Paytm)
+              Pay by UPI (Google Pay • PhonePe • Paytm)
             </button>
             <div className="grid grid-cols-5 gap-1.5 pt-0.5">
               {UPI_APPS.map((app) => (
@@ -1328,16 +1276,7 @@ export default function CheckoutModal({
                 </button>
               </form>
 
-              {/* Fastrr Address Prefill Assurance Note */}
-              <div className="p-3.5 rounded-2xl bg-purple-50/70 border border-brand-primary/20 text-center space-y-0.5">
-                <p className="text-xs text-gray-800 font-medium">
-                  We'll fill in your saved addresses automatically.
-                </p>
-                <p className="text-[10.5px] text-gray-500 flex items-center justify-center gap-1 font-light">
-                  <span>Powered by</span>
-                  <strong className="font-bold text-brand-primary">Fastrr </strong>
-                </p>
-              </div>
+              <p className="text-xs text-center text-gray-600">Your saved address on this device can be reused at checkout.</p>
 
               {/* Customer Testimonial Quote (Social Proof) */}
               {paymentSettings.testimonial_quote && (
@@ -1401,32 +1340,7 @@ export default function CheckoutModal({
                 </div>
               </div>
 
-              {/* SMS Notification Banner */}
-              {isLiveSms ? (
-                <div className="p-2.5 bg-purple-50/80 border border-brand-primary/20 rounded-xl text-center">
-                  <p className="text-xs text-brand-primary font-semibold flex items-center justify-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-brand-primary animate-pulse"></span>
-                    <span>Verification code dispatched via SMS to your mobile</span>
-                  </p>
-                </div>
-              ) : (
-                <div className="p-3 bg-purple-50/90 border border-brand-primary/30 rounded-xl text-center space-y-1.5">
-                  <p className="text-xs text-gray-800 font-medium">
-                    Fast2SMS gateway connected. Click below to auto-verify:
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const code = demoOtp || '123456';
-                      setOtp(code.split(''));
-                      handleVerifyOtp(code);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-primary hover:bg-brand-primary-hover text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all"
-                  >
-                    <span> 1-Click Auto-Fill & Continue ({demoOtp || '123456'})</span>
-                  </button>
-                </div>
-              )}
+              {isLiveSms && <p role="status" className="text-center text-sm">A verification code was sent to your mobile.</p>}
 
               {/* 6-box OTP digits */}
               <div className="flex items-center justify-center gap-2 sm:gap-2.5 pt-2">
@@ -1647,7 +1561,7 @@ export default function CheckoutModal({
             </div>
             <div className="space-y-1">
               <h3 className="text-base sm:text-lg font-bold text-gray-900">
-                Confirming 1-Click Fastrr Order...
+                Confirming your order...
               </h3>
               <p className="text-xs text-gray-500 font-light">
                 Securing your handcrafted pieces and allocating priority delivery.
@@ -1682,7 +1596,7 @@ export default function CheckoutModal({
               <div className="flex items-center justify-between pb-2 border-b border-gray-150">
                 <span className="text-gray-500">Payment Mode:</span>
                 <span className="font-bold text-gray-900 uppercase text-[11px]">
-                  {placedOrder.payment_type === 'full_prepaid' ? '100% Prepaid (Fastrr)' : placedOrder.payment_type === 'partial' ? 'Partial COD' : 'Cash on Delivery'}
+                  {placedOrder.payment_type === 'full_prepaid' ? '100% Prepaid' : placedOrder.payment_type === 'partial' ? 'Partial COD' : 'Cash on Delivery'}
                 </span>
               </div>
 

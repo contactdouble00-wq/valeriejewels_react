@@ -691,7 +691,7 @@ export const apiService = {
   /**
    * Phase 5: Fetch active Fastrr & Payment configuration
    */
-  async getPaymentSettings() {
+  async getPaymentSettings({ requireFresh = false } = {}) {
     try {
       const response = await fetch(`${API_BASE_URL}/settings/payments.php?_t=${Date.now()}`);
       if (response.ok) {
@@ -706,6 +706,7 @@ export const apiService = {
     } catch (err) {
       console.warn('API getPaymentSettings fallback to defaults:', err);
     }
+    if (requireFresh) throw new Error('Checkout settings are unavailable. Please retry.');
     const cached = localStorage.getItem('valerie_payment_settings_cache_v2');
     if (cached) {
       try { return cleanStorefrontCopy(JSON.parse(cached)); } catch (e) {}
@@ -733,51 +734,48 @@ export const apiService = {
    * Request Checkout OTP (Handles Sandbox test code & Live SMS Gateways)
    */
   async sendCheckoutOtp(phone) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/auth/send_checkout_otp.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Failed to dispatch verification code');
-      }
-      return data.data || { mode: 'sandbox', demo_otp: '123456' };
-    } catch (err) {
-      console.warn('sendCheckoutOtp fallback:', err);
-      return { mode: 'sandbox', demo_otp: '123456', message: err.message || 'Sandbox test OTP is 123456' };
-    }
+    const response = await fetch(`${API_BASE_URL}/auth/send_checkout_otp.php`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data?.challenge_id) throw new Error(result.message || 'SMS could not be delivered.');
+    return result.data;
   },
 
   /**
    * Verify Checkout OTP
    */
-  async verifyCheckoutOtp(phone, otp) {
+  async verifyCheckoutOtp(phone, otp, challengeId) {
     const response = await fetch(`${API_BASE_URL}/auth/verify_checkout_otp.php`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, otp }),
+      body: JSON.stringify({ phone, otp, challenge_id: challengeId }),
     });
     const data = await response.json();
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Incorrect OTP code. Please enter the 6-digit code received on your phone.');
     }
-    return data.data || { verified: true };
+    if (!data.data?.verified) throw new Error('Phone verification failed.');
+    return data.data;
+  },
+
+  async getFastrrStatus(sessionId) {
+    const response = await fetch(`${API_BASE_URL}/fastrr/status.php?session_id=${encodeURIComponent(sessionId)}`);
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || 'Unable to confirm order status.');
+    return result.data;
   },
 
   /**
    * Official Shiprocket Fastrr: Create Access Token Session
    */
-  async createFastrrSession({ items, couponCode = '', discountAmount = 0 }) {
-    console.log('[Fastrr] Requesting checkout session for items:', items);
+  async createFastrrSession({ items, couponCode = '' }) {
     const response = await fetch(`${API_BASE_URL}/fastrr/create_session.php`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         items,
         coupon_code: couponCode,
-        discount_amount: discountAmount,
       }),
     });
     const result = await response.json();
@@ -785,7 +783,6 @@ export const apiService = {
       console.error('[Fastrr] Session creation failed:', result);
       throw new Error(result.message || 'Failed to initiate Fastrr Checkout session');
     }
-    console.log('[Fastrr] Session created successfully. Token:', result.data?.token);
     return result.data;
   },
 

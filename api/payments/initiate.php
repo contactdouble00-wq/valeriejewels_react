@@ -187,9 +187,9 @@ try {
         'cod_available'          => false,
         'cod_fee'                => 0.0,
         'gateway_mode'           => 'live',
-        'razorpay_key_id'        => 'rzp_live_Tf7Bar4fWloC2y',
-        'razorpay_key_secret'    => 'u8xu0HfY01b0wkwWwiYfEBRN',
-        'fastrr_app_id'          => 'TAlJIqacN8rB0njv',
+        'razorpay_key_id'        => (getenv('RAZORPAY_KEY_ID') ?: ''),
+        'razorpay_key_secret'    => (getenv('RAZORPAY_KEY_SECRET') ?: ''),
+        'fastrr_app_id'          => (getenv('FASTRR_APP_ID') ?: ''),
     ];
     try {
         $settingsStmt = $pdo->prepare("SELECT `value` FROM `site_settings` WHERE `key` = 'payment_settings' LIMIT 1");
@@ -204,10 +204,10 @@ try {
     } catch (Throwable $se) {}
 
     if (empty($payConfig['razorpay_key_id'])) {
-        $payConfig['razorpay_key_id'] = 'rzp_live_Tf7Bar4fWloC2y';
+        $payConfig['razorpay_key_id'] = (getenv('RAZORPAY_KEY_ID') ?: '');
     }
     if (empty($payConfig['razorpay_key_secret'])) {
-        $payConfig['razorpay_key_secret'] = 'u8xu0HfY01b0wkwWwiYfEBRN';
+        $payConfig['razorpay_key_secret'] = (getenv('RAZORPAY_KEY_SECRET') ?: '');
     }
 
     // Delivery / Shipping Rules:
@@ -356,7 +356,7 @@ try {
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($orderPayload));
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
         curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         $rpResponse = curl_exec($ch);
         $rpHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
