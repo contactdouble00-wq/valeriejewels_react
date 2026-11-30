@@ -63,7 +63,7 @@ try {
         if (!empty($variantsRaw)) {
             foreach ($variantsRaw as $v) {
                 $variants[] = [
-                    'id'               => 'v-' . $v['id'],
+                    'id'               => (int)$v['id'] * 3 + 1,
                     'title'            => $v['title'] ?: 'Default',
                     'price'            => number_format((float)($v['price'] ?: $r['price']), 2, '.', ''),
                     'compare_at_price' => number_format((float)($v['mrp'] ?: $r['mrp']), 2, '.', ''),
@@ -83,7 +83,7 @@ try {
             }
         } else {
             $variants[] = [
-                'id'               => 'p-' . $pId,
+                'id'               => $pId * 3,
                 'title'            => 'Standard Edition',
                 'price'            => number_format((float)$r['price'], 2, '.', ''),
                 'compare_at_price' => number_format((float)$r['mrp'], 2, '.', ''),

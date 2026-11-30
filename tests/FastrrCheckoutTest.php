@@ -41,7 +41,7 @@ rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>15],['p
 rejects(fn() => FastrrCheckout::quote($pdo, $items, 'OLD', $settings), 'Expired coupon accepted');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>-1]], '', $settings), 'Negative quantity accepted');
 $variant = FastrrCheckout::quote($pdo, [['productId'=>2,'variantId'=>1,'quantity'=>1]], '', $settings);
-check($variant['items'][0]['catalog_id'] === 'v-1' && $q['items'][0]['catalog_id'] === 'p-1', 'Catalog IDs collide');
+check($variant['items'][0]['catalog_id'] === '4' && $q['items'][0]['catalog_id'] === '3', 'Catalog IDs collide');
 $bundle = FastrrCheckout::quote($pdo, [['isBundle'=>true,'bundleId'=>1,'quantity'=>2]], '', $settings);
 check($bundle['total'] === 240000 && array_sum(array_column($bundle['items'][0]['components'], 'total')) === 240000, 'Bundle amount mismatch');
 $auth = ['fastrr_webhook_secret' => 'test-secret'];
@@ -57,7 +57,7 @@ storeQuote($pdo, 'test-session', $q);
 $payload = ['order_id'=>'provider-1','status'=>'SUCCESS','payment_type'=>'PREPAID','payment_status'=>'SUCCESS',
     'total_amount_payable'=>1948,'phone'=>'919876543210','email'=>'test@example.invalid',
     'shipping_address'=>['first_name'=>'Test','last_name'=>'Customer','line1'=>'Test address','city'=>'Rajkot','state'=>'Gujarat','pincode'=>'360001'],
-    'cart_data'=>['custom_attributes'=>['checkout_session_id'=>'test-session'],'items'=>[['variant_id'=>'p-1','quantity'=>2]]]];
+    'cart_data'=>['custom_attributes'=>['checkout_session_id'=>'test-session'],'items'=>[['variant_id'=>'3','quantity'=>2]]]];
 $failed = $payload; $failed['payment_status']='FAILED';
 check(FastrrCheckout::record($pdo,$failed)['ignored'], 'Failed payment confirmed');
 $bad = $payload; unset($bad['payment_status']);
@@ -79,7 +79,7 @@ check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===1 && (int
 check($pdo->query('SELECT order_status FROM orders')->fetchColumn()==='shipped', 'Retry regressed order state');
 storeQuote($pdo,'partial-session',$variant);
 $partial=$payload; $partial['order_id']='provider-2'; $partial['payment_type']='PARTIAL_COD'; $partial['total_amount_payable']=600;
-$partial['cart_data']=['custom_attributes'=>['checkout_session_id'=>'partial-session'],'items'=>[['variant_id'=>'v-1','quantity'=>1]]];
+$partial['cart_data']=['custom_attributes'=>['checkout_session_id'=>'partial-session'],'items'=>[['variant_id'=>'4','quantity'=>1]]];
 rejects(fn()=>FastrrCheckout::record($pdo,$partial), 'Missing deposit proof accepted');
 $partial['amount_paid']=49;
 FastrrCheckout::record($pdo,$partial);

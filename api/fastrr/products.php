@@ -55,7 +55,7 @@ try {
                 $vPrice = number_format((float)($v['price'] ?: $r['price']), 2, '.', '');
                 $vMrp = number_format((float)($v['mrp'] ?: $r['mrp']), 2, '.', '');
                 $variants[] = [
-                    'id'               => 'v-' . $v['id'],
+                    'id'               => (int)$v['id'] * 3 + 1,
                     'title'            => $v['title'] ?: 'Default',
                     'price'            => $vPrice,
                     'compare_at_price' => $vMrp,
@@ -78,7 +78,7 @@ try {
             $price = number_format((float)$r['price'], 2, '.', '');
             $mrp = number_format((float)$r['mrp'], 2, '.', '');
             $variants[] = [
-                'id'               => 'p-' . $pId,
+                'id'               => $pId * 3,
                 'title'            => 'Standard Edition',
                 'price'            => $price,
                 'compare_at_price' => $mrp,

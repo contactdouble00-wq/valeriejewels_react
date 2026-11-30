@@ -66,7 +66,7 @@ class FastrrCheckout {
                 $stmt = $pdo->prepare('SELECT title, bundle_price FROM bundles WHERE id = ? AND is_active = 1');
                 $stmt->execute([$id]); $b = $stmt->fetch(PDO::FETCH_ASSOC);
                 if (!$b) throw new InvalidArgumentException('Bundle is unavailable.');
-                $price = self::money($b['bundle_price']); $name = $b['title']; $catalogId = 'b-' . $id;
+                $price = self::money($b['bundle_price']); $name = $b['title']; $catalogId = (string)($id * 3 + 2);
                 $stmt = $pdo->prepare('SELECT product_id, quantity FROM bundle_items WHERE bundle_id = ? ORDER BY id');
                 $stmt->execute([$id]); $parts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 if (!$parts) throw new InvalidArgumentException('Bundle has no products.');
@@ -83,7 +83,8 @@ class FastrrCheckout {
                 $variantId = !empty($item['variantId']) ? (int)$item['variantId'] : null;
                 $p = self::product($pdo, $id, $variantId);
                 $price = self::money($p['price']); $name = $p['name'];
-                $catalogId = $variantId ? 'v-' . $variantId : 'p-' . $id;
+                // Fastrr requires numeric IDs: reserve remainders 0/1/2 for products/variants/bundles.
+                $catalogId = (string)($variantId ? $variantId * 3 + 1 : $id * 3);
                 $components[] = self::component($p, $qty, $price * $qty);
             }
             if ($price <= 0) throw new InvalidArgumentException('Product price is invalid.');
