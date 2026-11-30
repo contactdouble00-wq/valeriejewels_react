@@ -299,6 +299,20 @@ function StorefrontContent({
   // Initial payment mode preference for checkout ('full_prepaid' | 'partial' | 'cod')
   const [checkoutInitialPaymentType, setCheckoutInitialPaymentType] = useState('full_prepaid');
 
+  // Shared order confirmation redirect handler for both Razorpay & Fastrr checkouts
+  const handleOrderConfirmedNavigation = (orderNum) => {
+    setIsCheckoutOpen(false);
+    setActivePdpSlug(null);
+    setActivePdpProduct(null);
+    window.history.replaceState(null, '', `/order-confirmation/${orderNum}`);
+    if (typeof onNavigateOrderConfirmation === 'function') {
+      onNavigateOrderConfirmation(orderNum);
+    } else {
+      window.dispatchEvent(new Event('popstate'));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Official Shiprocket Fastrr 1-Click Checkout Trigger
   const handleTriggerFastrr = async (itemsOverride = null, event = null, paymentTypePreference = 'full_prepaid') => {
     setCheckoutInitialPaymentType(paymentTypePreference || 'full_prepaid');
@@ -1276,7 +1290,7 @@ function StorefrontContent({
         />
       )}
 
-      <FastrrReturn />
+      <FastrrReturn onOrderConfirmed={handleOrderConfirmedNavigation} />
 
       {/* Slide-out Cart Drawer */}
       <CartDrawer onProceedToCheckout={(initialMode = 'full_prepaid') => handleTriggerFastrr(null, null, initialMode)} />
@@ -1321,18 +1335,7 @@ function StorefrontContent({
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
           onTrackOrder={(orderNum) => openTracking(orderNum)}
-          onOrderConfirmed={(orderNum) => {
-            setIsCheckoutOpen(false);
-            setActivePdpSlug(null);
-            setActivePdpProduct(null);
-            window.history.replaceState(null, '', `/order-confirmation/${orderNum}`);
-            if (typeof onNavigateOrderConfirmation === 'function') {
-              onNavigateOrderConfirmation(orderNum);
-            } else {
-              window.dispatchEvent(new Event('popstate'));
-            }
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onOrderConfirmed={handleOrderConfirmedNavigation}
           onOrderFailed={(orderNum, reason) => {
             setIsCheckoutOpen(false);
             setActivePdpSlug(null);

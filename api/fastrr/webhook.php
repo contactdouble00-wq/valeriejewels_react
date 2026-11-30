@@ -23,6 +23,15 @@ try {
             require_once dirname(__DIR__) . '/utils/meta_capi.php';
             MetaCapiService::sendPurchaseEvent($result['order_id']);
         } catch (Throwable $e) { error_log('[Fastrr] Purchase event failed for order ' . $result['order_id']); }
+        // Only auto-sync externally when JustShyp is the default courier; Shiprocket is already connected via Fastrr.
+        try {
+            require_once dirname(__DIR__) . '/shipping/DeliveryProviderFactory.php';
+            $provider = DeliveryProviderFactory::getDefaultProvider();
+            $fastrrSettings = FastrrCheckout::settings($pdo);
+            if ($provider->getName() === 'justshyp' && ($fastrrSettings['justshyp_auto_sync'] ?? true)) {
+                $provider->createShipment((int)$result['order_id']);
+            }
+        } catch (Throwable $e) { error_log('[Fastrr] Fulfillment sync failed for order ' . $result['order_id'] . ': ' . $e->getMessage()); }
     }
     ApiResponse::success($result);
 } catch (InvalidArgumentException $e) {

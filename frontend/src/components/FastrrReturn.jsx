@@ -3,7 +3,7 @@ import { apiService } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { checkoutItems } from '../utils/fastrrCheckout';
 
-export default function FastrrReturn() {
+export default function FastrrReturn({ onOrderConfirmed }) {
   const [sessionId, setSessionId] = useState(() => new URLSearchParams(window.location.search).get('fastrr_return'));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -32,7 +32,13 @@ export default function FastrrReturn() {
       if (localStorage.getItem(key) === JSON.stringify(checkoutItems(cartItems))) clearCart();
       localStorage.removeItem(key);
     } catch (_) {}
-  }, [result, sessionId, cartItems, clearCart]);
+    if (result.order_number && typeof onOrderConfirmed === 'function') {
+      const url = new URL(window.location.href); url.searchParams.delete('fastrr_return');
+      window.history.replaceState(null, '', url);
+      setSessionId(null);
+      onOrderConfirmed(result.order_number);
+    }
+  }, [result, sessionId, cartItems, clearCart, onOrderConfirmed]);
   if (!sessionId || !/^[a-f0-9]{64}$/.test(sessionId)) return null;
   const close = () => {
     const url = new URL(window.location.href); url.searchParams.delete('fastrr_return');

@@ -70,6 +70,7 @@ class FastrrCheckout {
                 $stmt = $pdo->prepare('SELECT product_id, quantity FROM bundle_items WHERE bundle_id = ? ORDER BY id');
                 $stmt->execute([$id]); $parts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 if (!$parts) throw new InvalidArgumentException('Bundle has no products.');
+                $lineImage = self::productImage($pdo, (int)$parts[0]['product_id']);
                 $remaining = $price * $qty;
                 foreach ($parts as $i => $part) {
                     $p = self::product($pdo, (int)$part['product_id'], null);
@@ -85,6 +86,7 @@ class FastrrCheckout {
                 $price = self::money($p['price']); $name = $p['name'];
                 // Fastrr requires numeric IDs: reserve remainders 0/1/2 for products/variants/bundles.
                 $catalogId = (string)($variantId ? $variantId * 3 + 1 : $id * 3);
+                $lineImage = self::productImage($pdo, $id);
                 $components[] = self::component($p, $qty, $price * $qty);
             }
             if ($price <= 0) throw new InvalidArgumentException('Product price is invalid.');
@@ -94,7 +96,7 @@ class FastrrCheckout {
                 if ($stock[$key] > $c['stock_quantity']) throw new InvalidArgumentException('Insufficient stock. Please update your bag.');
             }
             $subtotal += $price * $qty;
-            $lines[] = ['catalog_id' => $catalogId, 'name' => $name, 'price' => $price, 'quantity' => $qty, 'components' => $components];
+            $lines[] = ['catalog_id' => $catalogId, 'name' => $name, 'price' => $price, 'quantity' => $qty, 'image_url' => $lineImage, 'components' => $components];
         }
         $discount = 0; $couponId = null;
         $couponCode = strtoupper(trim($couponCode));
@@ -111,10 +113,22 @@ class FastrrCheckout {
             $couponId = (int)$c['id'];
         }
         return ['items' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $subtotal - $discount,
+            'prepaid_discount' => min(max(0, ($subtotal - $discount) - 100), self::money($settings['prepaid_discount'] ?? 0)),
             'coupon_code' => $couponCode, 'coupon_id' => $couponId,
             'partial_enabled' => (bool)($settings['partial_cod_enabled'] ?? true),
             'cod_enabled' => (bool)($settings['cod_available'] ?? false),
             'partial_advance' => min($subtotal - $discount, self::money($settings['partial_advance'] ?? 49) * $quantity)];
+    }
+
+    private static function productImage(PDO $pdo, int $productId): ?string {
+        try {
+            $stmt = $pdo->prepare('SELECT image_url FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, display_order ASC LIMIT 1');
+            $stmt->execute([$productId]);
+            $img = $stmt->fetchColumn();
+            return is_string($img) && trim($img) !== '' ? trim($img) : null;
+        } catch (Throwable $e) {
+            return null;
+        }
     }
 
     private static function component(array $p, int $quantity, int $total): array {
@@ -150,7 +164,18 @@ class FastrrCheckout {
             if ($type === 'cod' && !$q['cod_enabled']) throw new InvalidArgumentException('COD is disabled.');
             if ($type === 'partial' && (!$q['partial_enabled'] || $q['partial_advance'] <= 0)) throw new InvalidArgumentException('Partial COD is disabled.');
             $total = self::money($payload['total_amount_payable'] ?? null);
-            if ($total !== $q['total'] || self::money($payload['shipping_charges'] ?? 0) !== 0) throw new InvalidArgumentException('Order amount does not match checkout quote.');
+            $shippingFee = self::money($payload['shipping_charges'] ?? 0);
+            $reportedDiscount = self::money($payload['prepaid_discount'] ?? $payload['coupon_discount'] ?? $payload['total_discount'] ?? 0);
+            $extraDiscount = 0;
+            if ($total === $q['total'] + $shippingFee) {
+                $extraDiscount = 0;
+            } elseif ($type === 'full_prepaid' && ($prepaidDisc = (int)($q['prepaid_discount'] ?? 0)) > 0 && $total === max(100, $q['total'] - $prepaidDisc + $shippingFee)) {
+                $extraDiscount = $q['total'] + $shippingFee - $total;
+            } elseif ($reportedDiscount > 0 && (int)($q['discount'] ?? 0) === 0 && $total === max(100, $q['total'] - $reportedDiscount + $shippingFee)) {
+                $extraDiscount = $q['total'] + $shippingFee - $total;
+            } else {
+                throw new InvalidArgumentException('Order amount does not match checkout quote.');
+            }
             $expected = [];
             foreach ($q['items'] as $line) $expected[$line['catalog_id']] = ($expected[$line['catalog_id']] ?? 0) + $line['quantity'];
             $received = [];
@@ -164,13 +189,20 @@ class FastrrCheckout {
             if ($expected !== $received) throw new InvalidArgumentException('Order items do not match checkout quote.');
             $paid = $type === 'cod' ? 0 : ($type === 'partial' ? $q['partial_advance'] : $total);
             // Partial deposits must report the actual captured amount; never infer a successful deposit.
-            if ($type === 'partial' && self::money($payload['amount_paid'] ?? null) !== $paid) throw new InvalidArgumentException('Partial payment amount mismatch.');
+            $paidRaw = $payload['amount_paid'] ?? $payload['partial_cod_amount'] ?? null;
+            if ($type === 'partial' && self::money($paidRaw) !== $paid) throw new InvalidArgumentException('Partial payment amount mismatch.');
             $shipping = $payload['shipping_address'] ?? [];
             $name = trim(($shipping['first_name'] ?? '') . ' ' . ($shipping['last_name'] ?? ''));
-            $phone = preg_replace('/\D/', '', (string)($payload['phone'] ?? ''));
+            if ($name === '') $name = trim((string)($shipping['name'] ?? ($payload['customer_name'] ?? '')));
+            $phone = preg_replace('/\D/', '', (string)($payload['phone'] ?? $shipping['phone'] ?? ''));
             if (strlen($phone) === 12 && str_starts_with($phone, '91')) $phone = substr($phone, 2);
-            foreach (['line1', 'city', 'state', 'pincode'] as $key) if (empty($shipping[$key])) throw new InvalidArgumentException('Incomplete shipping address.');
-            if ($name === '' || !preg_match('/^[6-9][0-9]{9}$/', $phone) || !preg_match('/^[1-9][0-9]{5}$/', (string)$shipping['pincode'])) throw new InvalidArgumentException('Invalid contact or address.');
+            $line1 = trim((string)($shipping['line1'] ?? $shipping['address1'] ?? $shipping['address_line1'] ?? ''));
+            $line2 = trim((string)($shipping['line2'] ?? $shipping['address2'] ?? $shipping['address_line2'] ?? ''));
+            $city = trim((string)($shipping['city'] ?? ''));
+            $state = trim((string)($shipping['state'] ?? ''));
+            $pincode = trim((string)($shipping['pincode'] ?? $shipping['zip'] ?? $shipping['pin_code'] ?? ''));
+            foreach ([$line1, $city, $state, $pincode] as $reqField) if ($reqField === '') throw new InvalidArgumentException('Incomplete shipping address.');
+            if ($name === '' || !preg_match('/^[6-9][0-9]{9}$/', $phone) || !preg_match('/^[1-9][0-9]{5}$/', $pincode)) throw new InvalidArgumentException('Invalid contact or address.');
             if ($q['coupon_id']) {
                 $stmt = $pdo->prepare('UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND is_active = 1 AND (usage_limit IS NULL OR usage_limit <= 0 OR used_count < usage_limit)');
                 $stmt->execute([$q['coupon_id']]);
@@ -180,11 +212,11 @@ class FastrrCheckout {
             $stmt = $pdo->prepare("INSERT INTO orders (order_number, customer_name, customer_email, customer_phone,
                 shipping_address_line1, shipping_address_line2, city, state, pincode, payment_type, payment_status,
                 order_status, subtotal, discount_amount, shipping_fee, total_amount, amount_paid_upfront,
-                amount_due_on_delivery, fastrr_order_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, 0, ?, ?, ?, ?)");
-            $stmt->execute([$number, $name, (string)($payload['email'] ?? ''), $phone, $shipping['line1'], $shipping['line2'] ?? '',
-                $shipping['city'], $shipping['state'], $shipping['pincode'], $type,
+                amount_due_on_delivery, fastrr_order_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$number, $name, (string)($payload['email'] ?? ''), $phone, $line1, $line2,
+                $city, $state, $pincode, $type,
                 $type === 'cod' ? 'pending' : ($type === 'partial' ? 'partial_paid' : 'paid'),
-                $q['subtotal'] / 100, $q['discount'] / 100, $total / 100, $paid / 100, ($total - $paid) / 100, $providerId]);
+                $q['subtotal'] / 100, ($q['discount'] + $extraDiscount) / 100, $shippingFee / 100, $total / 100, $paid / 100, ($total - $paid) / 100, $providerId]);
             $orderId = (int)$pdo->lastInsertId();
             $insert = $pdo->prepare('INSERT INTO order_items (order_id, product_id, variant_id, product_name, variant_title, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($q['items'] as $line) foreach ($line['components'] as $c) {

@@ -46,9 +46,12 @@ function loadSdk() {
 }
 
 export async function startFastrrCheckout(items, couponCode = '', event = null) {
-  await loadSdk();
-  const session = await apiService.createFastrrSession({ items: checkoutItems(items), couponCode });
+  const normalizedItems = checkoutItems(items);
+  const [, session] = await Promise.all([
+    loadSdk(),
+    apiService.createFastrrSession({ items: normalizedItems, couponCode }),
+  ]);
   if (!session?.token) throw new Error('Checkout did not return a session. Please retry.');
-  try { localStorage.setItem(`fastrr_cart_${session.session_id}`, JSON.stringify(checkoutItems(items))); } catch (_) {}
+  try { localStorage.setItem(`fastrr_cart_${session.session_id}`, JSON.stringify(normalizedItems)); } catch (_) {}
   window.HeadlessCheckout.addToCart(event, session.token, { fallbackUrl: window.location.href }, () => {});
 }

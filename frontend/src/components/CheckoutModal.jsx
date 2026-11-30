@@ -1011,17 +1011,6 @@ export default function CheckoutModal({
   };
 
   if (!isOpen) return null;
-  if (settingsLoading || settingsError || paymentSettings.checkout_engine === 'shiprocket_fastrr') {
-    return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
-      <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
-        <h2 className="text-xl font-semibold">Secure checkout</h2>
-        <p>{settingsLoading ? 'Loading checkout…' : 'Continue to verify your phone and choose your delivery address and payment method.'}</p>
-        {(settingsError || submitError) && <p role="alert" className="text-red-700">{settingsError || submitError}</p>}
-        {!settingsLoading && <button disabled={isSubmitting} className="w-full bg-purple-800 text-white p-3 rounded-xl" onClick={settingsError ? () => setSettingsRetry(n => n + 1) : handlePayWithFastrr}>{isSubmitting ? 'Opening…' : settingsError ? 'Retry' : 'Continue to checkout'}</button>}
-        <button onClick={onClose} className="w-full p-2">Back to bag</button>
-      </div>
-    </div>;
-  }
 
   const totalItemsCount = (cartItems || []).reduce((acc, i) => acc + (Number(i?.quantity) || 1), 0);
 
@@ -1098,6 +1087,112 @@ export default function CheckoutModal({
   const summaryItemCount = totalItemsCount + (isPrepaid ? 1 : 0);
   const money = (amount) => Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const onlineEnabled = paymentSettings.online_payment_enabled !== false && prepaidSplit?.enabled !== false;
+
+  const renderCouponSection = () => (
+    <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
+          <span className="text-[#137333] font-bold text-sm">%</span>
+          <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${activePromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
+        </div>
+        <button type="button" onClick={() => couponApplied ? handleRemoveCoupon() : handleApplyCoupon(couponInput.trim() || couponCode || activePromoCode)} className="h-10 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-bold transition">{couponApplied ? 'Remove' : 'Apply'}</button>
+      </div>
+      {couponError && <p role="alert" className="text-[11px] text-[#D93025]">{couponError}</p>}
+      {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
+      {availableCoupons.length > 0 && (
+        <>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
+            <Tag className="w-3.5 h-3.5 text-[#72549B]" />
+            <span>Available Offers &amp; Coupons</span>
+            <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
+            {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
+          </div>
+          {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
+            const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
+            const minOrder = Number(coupon.min_order_amount) || 0;
+            const applicable = subtotal >= minOrder;
+            let saving = Number(coupon.potential_savings) || (coupon.discount_type === 'percentage' ? subtotal * Number(coupon.discount_value) / 100 : Number(coupon.discount_value));
+            if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) saving = Math.min(saving, Number(coupon.max_discount_amount));
+            saving = Math.min(subtotal, Math.round(saving));
+            return (
+              <div key={coupon.code || coupon.id} className="border border-dashed border-[#D3C8E4] rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FCFAFF]">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2 py-0.5 rounded bg-[#EFE7FA] border border-[#DDD0F2] text-[#72549B] text-[11px] font-extrabold tracking-wide">{coupon.code}</span>
+                    <span className="text-xs font-bold text-[#1F1235]">{coupon.title || (coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} FLAT OFF`)}</span>
+                  </div>
+                  <p className="text-[11px] text-[#736A82]">{coupon.description || (coupon.discount_type === 'percentage' ? `Get ${coupon.discount_value}% off on your order` : `Flat ₹${coupon.discount_value} discount on your order`)}</p>
+                  <p className={`text-[11px] font-semibold ${applicable ? 'text-[#137333]' : 'text-amber-700'}`}>{applicable ? `Save ₹${saving} on this order` : `Add ₹${Math.ceil(minOrder - subtotal)} more to unlock (Min order ₹${minOrder})`}</p>
+                </div>
+                <button type="button" disabled={!applicable && !applied} onClick={() => applied ? handleRemoveCoupon() : handleApplyCoupon(coupon.code)} aria-label={applied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`} className={`shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-bold transition disabled:opacity-50 ${applied ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'border-[#E2DCEB] bg-white hover:bg-[#F7F5FA] text-[#72549B]'}`}>{applied ? 'Applied ✓' : 'Apply'}</button>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </section>
+  );
+
+  if (settingsLoading || settingsError) {
+    return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
+      <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
+        <h2 className="text-xl font-semibold">Secure checkout</h2>
+        <p>{settingsLoading ? 'Loading checkout…' : 'Checkout settings could not be loaded.'}</p>
+        {settingsError && <p role="alert" className="text-red-700">{settingsError}</p>}
+        {!settingsLoading && <button className="w-full bg-purple-800 text-white p-3 rounded-xl" onClick={() => setSettingsRetry(n => n + 1)}>Retry</button>}
+        <button onClick={onClose} className="w-full p-2">Back to bag</button>
+      </div>
+    </div>;
+  }
+
+  if (paymentSettings.checkout_engine === 'shiprocket_fastrr') {
+    return (
+      <div role="dialog" aria-modal="true" aria-label="Secure 1-Click Fastrr Checkout" className="checkout-surface fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans text-[#1A1623]">
+        <div className="bg-[#F7F5FA] border border-[#E2DCEB] rounded-3xl max-w-[412px] w-full max-h-[90dvh] overflow-y-auto shadow-2xl flex flex-col">
+          <div className="bg-white border-b border-[#E2DCEB] px-4 py-3 flex items-center justify-between sticky top-0 z-10">
+            <div className="checkout-brand text-[20px] font-normal text-[#72549B] select-none">VALERIE</div>
+            <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-[#7E768A] hover:bg-[#F7F5FA]"><X className="w-5 h-5" /></button>
+          </div>
+          {prepaidDiscount > 0 && (
+            <div className="bg-[#1F1235] text-white text-center px-3 py-2 text-[10.5px] font-bold tracking-[0.04em] uppercase">
+              Prepaid orders = ₹{prepaidDiscount} off + Free luxury gift + Priority shipping
+            </div>
+          )}
+          <div className="p-4 space-y-3">
+            {renderCouponSection()}
+            <div className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2 text-xs">
+              <div className="flex justify-between text-[#6E657D]">
+                <span>Bag Total ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})</span>
+                <span className="font-bold text-[#1F1235]">₹{money(subtotal)}</span>
+              </div>
+              {couponApplied && calcData?.applied_coupon && (
+                <div className="flex justify-between text-[#137333] font-semibold">
+                  <span>Coupon ({calcData.applied_coupon.code})</span>
+                  <span>-₹{money(calcData.applied_coupon.amount_saved)}</span>
+                </div>
+              )}
+              <div className="border-t border-[#EFEBF5] pt-2 flex justify-between items-baseline">
+                <span className="font-bold text-[#1F1235]">Payable before prepaid offer</span>
+                <span className="text-base font-extrabold text-[#72549B]">₹{money(finalTotal)}</span>
+              </div>
+              <p className="text-[11px] text-[#6E657D]">Next step: Verify mobile OTP &amp; choose saved address and UPI/Partial COD inside Fastrr.</p>
+            </div>
+            {submitError && <p role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{submitError}</p>}
+            <button
+              type="button"
+              disabled={isSubmitting || isCalculating}
+              onClick={handlePayWithFastrr}
+              className="w-full py-3.5 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.99] text-white text-xs font-extrabold tracking-wide uppercase flex items-center justify-center gap-2 transition disabled:opacity-50"
+            >
+              {isSubmitting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+              <span>{isSubmitting ? 'Opening Secure OTP Checkout…' : `Verify OTP & Pay • ₹${money(finalTotal)}`}</span>
+            </button>
+            <button type="button" onClick={onClose} className="w-full py-2 text-xs text-[#6E657D] hover:text-[#1F1235]">Back to bag</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const UPI_APPS = [
     { id: 'google_pay', name: 'Google Pay', icon: <span className="text-sm font-extrabold text-[#4285F4]">G</span> },
     { id: 'phonepe', name: 'PhonePe', icon: <span className="w-5 h-5 rounded-full bg-[#5F259F] text-white text-[10px] font-bold flex items-center justify-center">पे</span> },
@@ -1437,48 +1532,7 @@ export default function CheckoutModal({
               <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
-            <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
-                  <span className="text-[#137333] font-bold text-sm">%</span>
-                  <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${activePromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
-                </div>
-                <button type="button" onClick={() => couponApplied ? handleRemoveCoupon() : handleApplyCoupon(couponInput.trim() || couponCode || activePromoCode)} className="h-10 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-bold transition">{couponApplied ? 'Remove' : 'Apply'}</button>
-              </div>
-              {couponError && <p role="alert" className="text-[11px] text-[#D93025]">{couponError}</p>}
-              {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
-              {availableCoupons.length > 0 && (
-                <>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
-                    <Tag className="w-3.5 h-3.5 text-[#72549B]" />
-                    <span>Available Offers &amp; Coupons</span>
-                    <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
-                    {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
-                  </div>
-                  {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
-                    const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
-                    const minOrder = Number(coupon.min_order_amount) || 0;
-                    const applicable = subtotal >= minOrder;
-                    let saving = Number(coupon.potential_savings) || (coupon.discount_type === 'percentage' ? subtotal * Number(coupon.discount_value) / 100 : Number(coupon.discount_value));
-                    if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) saving = Math.min(saving, Number(coupon.max_discount_amount));
-                    saving = Math.min(subtotal, Math.round(saving));
-                    return (
-                      <div key={coupon.code || coupon.id} className="border border-dashed border-[#D3C8E4] rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FCFAFF]">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2 py-0.5 rounded bg-[#EFE7FA] border border-[#DDD0F2] text-[#72549B] text-[11px] font-extrabold tracking-wide">{coupon.code}</span>
-                            <span className="text-xs font-bold text-[#1F1235]">{coupon.title || (coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} FLAT OFF`)}</span>
-                          </div>
-                          <p className="text-[11px] text-[#736A82]">{coupon.description || (coupon.discount_type === 'percentage' ? `Get ${coupon.discount_value}% off on your order` : `Flat ₹${coupon.discount_value} discount on your order`)}</p>
-                          <p className={`text-[11px] font-semibold ${applicable ? 'text-[#137333]' : 'text-amber-700'}`}>{applicable ? `Save ₹${saving} on this order` : `Add ₹${Math.ceil(minOrder - subtotal)} more to unlock (Min order ₹${minOrder})`}</p>
-                        </div>
-                        <button type="button" disabled={!applicable && !applied} onClick={() => applied ? handleRemoveCoupon() : handleApplyCoupon(coupon.code)} aria-label={applied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`} className={`shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-bold transition disabled:opacity-50 ${applied ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'border-[#E2DCEB] bg-white hover:bg-[#F7F5FA] text-[#72549B]'}`}>{applied ? 'Applied ✓' : 'Apply'}</button>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            </section>
+            {renderCouponSection()}
 
             <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">

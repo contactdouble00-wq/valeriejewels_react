@@ -31,10 +31,10 @@ INSERT INTO product_variants VALUES (1,2,'Silver',600,8,1);
 INSERT INTO bundles VALUES (1,'Gift set',1200,1);
 INSERT INTO bundle_items VALUES (1,1,1,1),(2,1,2,1);
 INSERT INTO coupons VALUES (1,'SAVE50','fixed',50,500,NULL,100,0,NULL,NULL,1), (2,'OLD','fixed',50,0,NULL,NULL,0,NULL,'2020-01-01',1);");
-$settings = ['cod_available' => true, 'partial_cod_enabled' => true, 'partial_advance' => 49];
+$settings = ['cod_available' => true, 'partial_cod_enabled' => true, 'partial_advance' => 49, 'prepaid_discount' => 50];
 $items = [['productId' => 1, 'quantity' => 2, 'price' => 1]];
 $q = FastrrCheckout::quote($pdo, $items, 'SAVE50', $settings);
-check($q['subtotal'] === 199800 && $q['total'] === 194800, 'Client price was trusted or coupon is incorrect');
+check($q['subtotal'] === 199800 && $q['total'] === 194800 && $q['prepaid_discount'] === 5000, 'Client price was trusted or coupon/prepaid allowance is incorrect');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>3,'quantity'=>1]], '', $settings), 'Inactive product accepted');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'variantId'=>1,'quantity'=>1]], '', $settings), 'Variant from another product accepted');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>15],['productId'=>1,'quantity'=>15]], '', $settings), 'Aggregate stock limit bypassed');
@@ -90,6 +90,32 @@ $pdo->exec('UPDATE products SET stock_quantity=0 WHERE id=1');
 $stock=$payload; $stock['order_id']='provider-3'; $stock['cart_data']['custom_attributes']['checkout_session_id']='stock-session';
 rejects(fn()=>FastrrCheckout::record($pdo,$stock), 'Out-of-stock order committed');
 check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===2 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===1, 'Transaction rollback failed');
+
+// Test Fastrr prepaid discount deduction + alternate address field names
+$pdo->exec('UPDATE products SET stock_quantity=10 WHERE id=1');
+storeQuote($pdo, 'prepaid-disc-session', $q);
+$prepaidWithDisc = [
+    'order_id' => 'provider-4',
+    'status' => 'SUCCESS',
+    'payment_type' => 'PREPAID',
+    'payment_status' => 'SUCCESS',
+    'total_amount_payable' => 1898, // 1948 after 50 prepaid discount
+    'phone' => '919876543210',
+    'email' => 'buyer@example.invalid',
+    'shipping_address' => ['name' => 'Buyer Two', 'address1' => 'Lane 4', 'city' => 'Rajkot', 'state' => 'Gujarat', 'zip' => '360001'],
+    'cart_data' => ['custom_attributes' => ['checkout_session_id' => 'prepaid-disc-session'], 'items' => [['variant_id' => '3', 'quantity' => 2]]],
+];
+$resPrepaid = FastrrCheckout::record($pdo, $prepaidWithDisc);
+check($resPrepaid['order_id'] === 3, 'Prepaid discount order not recorded');
+check((float)$pdo->query('SELECT discount_amount FROM orders WHERE id=3')->fetchColumn() === 100.0, 'Prepaid discount not added to discount_amount');
+
+// Arbitrary unverified discount (e.g. 500 instead of 50) must still be rejected
+storeQuote($pdo, 'prepaid-bad-disc', $q);
+$badDisc = $prepaidWithDisc;
+$badDisc['order_id'] = 'provider-5';
+$badDisc['total_amount_payable'] = 1448;
+$badDisc['cart_data']['custom_attributes']['checkout_session_id'] = 'prepaid-bad-disc';
+rejects(fn()=>FastrrCheckout::record($pdo, $badDisc), 'Arbitrary unverified prepaid discount accepted');
 
 $deliveredCode=null;
 $id=CheckoutOtp::issue($pdo,'9876543210',function($code)use(&$deliveredCode){$deliveredCode=$code;return ['success'=>true,'is_live'=>true];});

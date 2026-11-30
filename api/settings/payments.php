@@ -124,6 +124,52 @@ try {
             return;
         }
 
+        if (isset($_GET['action']) && $_GET['action'] === 'test_fastrr') {
+            require_once dirname(__DIR__) . '/utils/admin_auth.php';
+            AdminAuth::authenticate(['admin', 'staff']);
+            require_once dirname(__DIR__) . '/fastrr/service.php';
+            $config = require dirname(__DIR__) . '/config/config.php';
+            $saved = FastrrCheckout::settings($pdo);
+            $appId = trim($_GET['app_id'] ?? '') ?: trim($saved['fastrr_app_id'] ?? '');
+            $secretKey = trim($_GET['secret_key'] ?? '') ?: trim($saved['fastrr_secret_key'] ?? '');
+            $webhookSecret = trim($_GET['webhook_secret'] ?? '') ?: trim($saved['fastrr_webhook_secret'] ?? '');
+
+            if ($appId === '' || $secretKey === '') {
+                ApiResponse::success(['success' => false, 'message' => 'Fastrr App ID or Secret Key is missing.']);
+                return;
+            }
+            $baseUrl = rtrim($config['app']['url'] ?? 'https://valeriejewels.in', '/');
+            $probe = [
+                'cart_data' => [
+                    'items' => [['variant_id' => '3', 'quantity' => 1, 'catalog_data' => ['price' => 999, 'name' => 'Valerie Diagnostic Probe', 'image_url' => $baseUrl . '/logo.png']]],
+                    'mobile_app' => false,
+                ],
+                'redirect_url' => $baseUrl . '/',
+                'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            ];
+            $json = json_encode($probe, JSON_UNESCAPED_SLASHES);
+            $ch = curl_init('https://checkout-api.shiprocket.com/api/v1/access-token/checkout');
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 12,
+                CURLOPT_SSL_VERIFYPEER => ($config['app']['env'] ?? 'production') === 'production',
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Api-Key: ' . $appId, 'X-Api-HMAC-SHA256: ' . base64_encode(hash_hmac('sha256', $json, $secretKey, true))],
+            ]);
+            $resp = curl_exec($ch); $http = curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch);
+            curl_close($ch);
+            $dec = is_string($resp) ? json_decode($resp, true) : null;
+            $ok = ($http === 200 && !empty($dec['ok']) && !empty($dec['result']['token']));
+            ApiResponse::success([
+                'success' => $ok,
+                'has_webhook_secret' => $webhookSecret !== '',
+                'webhook_url' => $baseUrl . '/api/fastrr/webhook.php',
+                'message' => $ok
+                    ? ($webhookSecret !== '' ? 'Fastrr API credentials verified (HTTP 200) and webhook secret is configured.' : 'Fastrr API credentials verified (HTTP 200), but Fastrr Webhook Secret is empty.')
+                    : ($dec['error']['message'] ?? $dec['message'] ?? ($err ?: "Fastrr API returned HTTP {$http}.")),
+            ]);
+            return;
+        }
+
         $stmt = $pdo->prepare("SELECT `value` FROM `site_settings` WHERE `key` = 'payment_settings' LIMIT 1");
         $stmt->execute();
         $raw = $stmt->fetchColumn();
@@ -147,6 +193,9 @@ try {
         }
         if (empty($settings['fastrr_secret_key'])) {
             $settings['fastrr_secret_key'] = getenv('FASTRR_SECRET_KEY') ?: '';
+        }
+        if (empty($settings['fastrr_webhook_secret'])) {
+            $settings['fastrr_webhook_secret'] = getenv('FASTRR_WEBHOOK_SECRET') ?: '';
         }
         if (empty($settings['justshyp_warehouse_id'])) {
             $settings['justshyp_warehouse_id'] = getenv('JUSTSHYP_WAREHOUSE_ID') ?: '166';

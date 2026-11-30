@@ -772,6 +772,12 @@ export const adminApi = {
     return res.data;
   },
 
+  async testFastrrConnection(params = {}) {
+    const qs = new URLSearchParams({ action: 'test_fastrr', ...params }).toString();
+    const res = await request(`/settings/payments.php?${qs}`);
+    return res.data;
+  },
+
   // ─────────────────────────────────────────────────────────────────────────────
   // Reviews & Rating Management
   // ─────────────────────────────────────────────────────────────────────────────

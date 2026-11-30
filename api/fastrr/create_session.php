@@ -25,12 +25,23 @@ try {
     $config = require dirname(__DIR__) . '/config/config.php';
     $baseUrl = rtrim($config['app']['url'] ?? '', '/');
     if (!str_starts_with($baseUrl, 'https://')) ApiResponse::error('A secure public store URL is required for Fastrr.', 503);
-    $items = array_map(fn($line) => [
-        'variant_id' => $line['catalog_id'], 'quantity' => $line['quantity'],
-        'catalog_data' => ['price' => $line['price'] / 100, 'name' => $line['name'], 'image_url' => $baseUrl . '/logo.png']
-    ], $quote['items']);
+    $items = array_map(function ($line) use ($baseUrl) {
+        $img = (string)($line['image_url'] ?? '');
+        if ($img === '') {
+            $img = $baseUrl . '/logo.png';
+        } elseif (str_starts_with($img, '/')) {
+            $img = $baseUrl . $img;
+        }
+        return [
+            'variant_id' => $line['catalog_id'], 'quantity' => $line['quantity'],
+            'catalog_data' => ['price' => $line['price'] / 100, 'name' => $line['name'], 'image_url' => $img]
+        ];
+    }, $quote['items']);
     $cart = ['items' => $items, 'mobile_app' => false,
-        'custom_attributes' => ['checkout_session_id' => $reference],
+        'custom_attributes' => [
+            'checkout_session_id' => $reference,
+            'prepaid_discount' => ($quote['prepaid_discount'] ?? 0) / 100,
+        ],
         'partial_cod_enabled' => $quote['partial_enabled'], 'partial_advance' => $quote['partial_advance'] / 100,
         'cod_available' => $quote['cod_enabled']];
     if ($quote['discount'] > 0) $cart['cart_discount'] = ['coupon_code' => $quote['coupon_code'], 'amount' => $quote['discount'] / 100];
