@@ -31,6 +31,27 @@ class FastrrCheckout {
         return (int)round((float)$value * 100);
     }
 
+    private static function capturedAmount(array $payload): ?int {
+        foreach (['amount_paid', 'partial_cod_amount'] as $key) {
+            if (array_key_exists($key, $payload)) return self::money($payload[$key]);
+        }
+        if (!isset($payload['payments']) || !is_array($payload['payments'])) return null;
+        $total = 0;
+        $found = false;
+        foreach ($payload['payments'] as $payment) {
+            if (!is_array($payment)) continue;
+            $status = strtoupper((string)($payment['status'] ?? $payment['payment_status'] ?? ''));
+            if ($status !== '' && !in_array($status, ['SUCCESS', 'CAPTURED', 'PAID'], true)) continue;
+            foreach (['amount_received', 'amount_paid', 'amount'] as $key) {
+                if (!array_key_exists($key, $payment)) continue;
+                $total += self::money($payment[$key]);
+                $found = true;
+                break;
+            }
+        }
+        return $found ? $total : null;
+    }
+
     private static function product(PDO $pdo, int $id, ?int $variantId): array {
         $stmt = $pdo->prepare('SELECT id, name, price, stock_quantity FROM products WHERE id = ? AND is_active = 1');
         $stmt->execute([$id]);
@@ -143,13 +164,16 @@ class FastrrCheckout {
         $status = strtoupper((string)($payload['status'] ?? ''));
         if (!in_array($status, ['SUCCESS', 'CONFIRMED', 'COMPLETED'], true)) return ['ignored' => true];
         $rawType = strtoupper((string)($payload['payment_type'] ?? ''));
+        $paymentStatus = strtoupper((string)($payload['payment_status'] ?? ''));
+        $captured = self::capturedAmount($payload);
         $type = match ($rawType) {
-            'COD', 'CASH_ON_DELIVERY' => 'cod',
+            // Fastrr reports Partial COD as CASH_ON_DELIVERY with a successful advance payment.
+            'COD', 'CASH_ON_DELIVERY' => $paymentStatus === 'SUCCESS' && ($captured ?? 0) > 0 ? 'partial' : 'cod',
             'PARTIAL', 'PARTIAL_COD' => 'partial',
             'PREPAID', 'FULL_PREPAID', 'ONLINE' => 'full_prepaid',
             default => throw new InvalidArgumentException('Unknown payment type.')
         };
-        if ($type !== 'cod' && strtoupper((string)($payload['payment_status'] ?? '')) !== 'SUCCESS') return ['ignored' => true];
+        if ($type !== 'cod' && $paymentStatus !== 'SUCCESS') return ['ignored' => true];
         self::ensureTable($pdo);
         $pdo->beginTransaction();
         try {
@@ -189,8 +213,7 @@ class FastrrCheckout {
             if ($expected !== $received) throw new InvalidArgumentException('Order items do not match checkout quote.');
             $paid = $type === 'cod' ? 0 : ($type === 'partial' ? $q['partial_advance'] : $total);
             // Partial deposits must report the actual captured amount; never infer a successful deposit.
-            $paidRaw = $payload['amount_paid'] ?? $payload['partial_cod_amount'] ?? null;
-            if ($type === 'partial' && self::money($paidRaw) !== $paid) throw new InvalidArgumentException('Partial payment amount mismatch.');
+            if ($type === 'partial' && $captured !== $paid) throw new InvalidArgumentException('Partial payment amount mismatch.');
             $shipping = $payload['shipping_address'] ?? [];
             $name = trim(($shipping['first_name'] ?? '') . ' ' . ($shipping['last_name'] ?? ''));
             if ($name === '') $name = trim((string)($shipping['name'] ?? ($payload['customer_name'] ?? '')));
