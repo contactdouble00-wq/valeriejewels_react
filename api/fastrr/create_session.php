@@ -43,7 +43,9 @@ try {
             'prepaid_discount' => ($quote['prepaid_discount'] ?? 0) / 100,
         ],
         'partial_cod_enabled' => $quote['partial_enabled'], 'partial_advance' => $quote['partial_advance'] / 100,
-        'cod_available' => $quote['cod_enabled']];
+        // Fastrr's Partial COD uses the COD payment rail. Keep that rail available
+        // when partial payment is enabled; the dashboard rule hides full COD.
+        'cod_available' => $quote['cod_enabled'] || $quote['partial_enabled']];
     if ($quote['discount'] > 0) $cart['cart_discount'] = ['coupon_code' => $quote['coupon_code'], 'amount' => $quote['discount'] / 100];
     $json = json_encode(['cart_data' => $cart, 'redirect_url' => $baseUrl . '/?fastrr_return=' . $reference,
         'timestamp' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
