@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/utils/jwt.php';
 require_once dirname(__DIR__) . '/utils/rate_limiter.php';
+require_once dirname(__DIR__) . '/utils/mailer.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 handleCors();
@@ -95,12 +96,30 @@ if ($action === 'send_otp') {
     $pdo->prepare("INSERT INTO admin_otp_tokens (user_id, otp_hash, expires_at) VALUES (?, ?, ?)")
         ->execute([$user['id'], $hash, $expiresAt]);
 
+    $safeName = htmlspecialchars((string)$user['name'], ENT_QUOTES, 'UTF-8');
+    $mail = MailerService::sendDirect(
+        $user['email'],
+        $user['name'],
+        'Your VALERIÉ admin sign-in code',
+        '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#181818">'
+            . '<h2 style="margin:0 0 18px">VALERIÉ Admin Verification</h2>'
+            . '<p>Hello ' . $safeName . ',</p>'
+            . '<p>Use this one-time code to enter the admin portal:</p>'
+            . '<p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:24px 0">' . $otp . '</p>'
+            . '<p>This code expires in 10 minutes. If you did not request it, do not share it with anyone.</p>'
+            . '</div>',
+        'admin_login_otp'
+    );
+    if (empty($mail['success'])) {
+        $pdo->prepare("DELETE FROM admin_otp_tokens WHERE user_id = ?")->execute([$user['id']]);
+        ApiResponse::error('The sign-in code could not be delivered. Please try again shortly.', 503);
+    }
+
     ApiResponse::success([
         'pending_user_id'    => (int)$user['id'],
         'email'              => $user['email'],
-        'dev_otp'            => $otp, // Always returned for effortless local testing
         'expires_in_seconds' => 600,
-    ], 'OTP generated. Enter the code to verify your login.');
+    ], 'OTP sent. Enter the code to verify your login.');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
