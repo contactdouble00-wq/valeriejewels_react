@@ -13,13 +13,13 @@ function loadSdk() {
   if (!document.getElementById('fastrr-styles')) {
     const styles = document.createElement('link');
     styles.id = 'fastrr-styles'; styles.rel = 'stylesheet';
-    styles.href = 'https://fastrr-boost-ui.pickrr.com/assets/styles/shopify.css';
+    styles.href = 'https://checkout-ui.shiprocket.com/assets/styles/shopify.css';
     document.head.appendChild(styles);
   }
   if (typeof window.HeadlessCheckout?.addToCart === 'function') return Promise.resolve();
   if (sdkPromise) return sdkPromise;
   sdkPromise = new Promise((resolve, reject) => {
-    window.checkoutBuyer = 'https://fastrr-boost-ui.pickrr.com/';
+    window.checkoutBuyer = 'https://checkout-ui.shiprocket.com/';
     let domain = document.getElementById('sellerDomain');
     if (!domain) {
       domain = document.createElement('input');
@@ -28,7 +28,7 @@ function loadSdk() {
     }
     domain.value = import.meta.env.VITE_FASTRR_SELLER_DOMAIN || 'valeriejewels.in';
     const script = document.createElement('script');
-    script.src = import.meta.env.VITE_FASTRR_SDK_URL || 'https://fastrr-boost-ui.pickrr.com/assets/js/channels/shopify.js';
+    script.src = import.meta.env.VITE_FASTRR_SDK_URL || 'https://checkout-ui.shiprocket.com/assets/js/channels/shopify.js';
     script.async = true;
     const fail = () => {
       clearTimeout(timer); script.remove(); sdkPromise = null;
