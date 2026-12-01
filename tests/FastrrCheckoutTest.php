@@ -34,7 +34,7 @@ INSERT INTO coupons VALUES (1,'SAVE50','fixed',50,500,NULL,100,0,NULL,NULL,1), (
 $settings = ['cod_available' => true, 'partial_cod_enabled' => true, 'partial_advance' => 49, 'prepaid_discount' => 50];
 $items = [['productId' => 1, 'quantity' => 2, 'price' => 1]];
 $q = FastrrCheckout::quote($pdo, $items, 'SAVE50', $settings);
-check($q['subtotal'] === 199800 && $q['total'] === 194800 && $q['prepaid_discount'] === 5000, 'Client price was trusted or coupon/prepaid allowance is incorrect');
+check($q['subtotal'] === 199800 && $q['total'] === 194800 && $q['prepaid_discount'] === 5000 && $q['partial_advance'] === 9800 && $q['partial_unit_advance'] === 4900, 'Client price was trusted or coupon/prepaid/partial allowance is incorrect');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>3,'quantity'=>1]], '', $settings), 'Inactive product accepted');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'variantId'=>1,'quantity'=>1]], '', $settings), 'Variant from another product accepted');
 rejects(fn() => FastrrCheckout::quote($pdo, [['productId'=>1,'quantity'=>15],['productId'=>1,'quantity'=>15]], '', $settings), 'Aggregate stock limit bypassed');
@@ -118,6 +118,36 @@ $badDisc['order_id'] = 'provider-5';
 $badDisc['total_amount_payable'] = 1448;
 $badDisc['cart_data']['custom_attributes']['checkout_session_id'] = 'prepaid-bad-disc';
 rejects(fn()=>FastrrCheckout::record($pdo, $badDisc), 'Arbitrary unverified prepaid discount accepted');
+
+// Dynamic multi-item partial COD (2 items => ₹98) + per-order fallback (₹49) + below-minimum rejection
+$multiQ = FastrrCheckout::quote($pdo, [['productId' => 1, 'quantity' => 2]], '', $settings);
+check($multiQ['partial_advance'] === 9800, 'Multi-item dynamic partial advance expected 9800 paise');
+storeQuote($pdo, 'multi-partial-dyn', $multiQ);
+$multiDyn = $payload;
+$multiDyn['order_id'] = 'provider-6';
+$multiDyn['payment_type'] = 'CASH_ON_DELIVERY';
+$multiDyn['total_amount_payable'] = 1998;
+$multiDyn['payments'] = [['status' => 'SUCCESS', 'amount_received' => 98]];
+$multiDyn['cart_data'] = ['custom_attributes' => ['checkout_session_id' => 'multi-partial-dyn'], 'items' => [['variant_id' => '3', 'quantity' => 2]]];
+$resMultiDyn = FastrrCheckout::record($pdo, $multiDyn);
+check((float)$pdo->query('SELECT amount_paid_upfront FROM orders WHERE id=' . $resMultiDyn['order_id'])->fetchColumn() === 98.0, 'Dynamic 2-item partial advance mismatch');
+check((float)$pdo->query('SELECT amount_due_on_delivery FROM orders WHERE id=' . $resMultiDyn['order_id'])->fetchColumn() === 1900.0, 'Dynamic 2-item balance mismatch');
+
+storeQuote($pdo, 'multi-partial-flat', $multiQ);
+$multiFlat = $multiDyn;
+$multiFlat['order_id'] = 'provider-7';
+$multiFlat['payments'] = [['status' => 'SUCCESS', 'amount_received' => 49]];
+$multiFlat['cart_data']['custom_attributes']['checkout_session_id'] = 'multi-partial-flat';
+$resMultiFlat = FastrrCheckout::record($pdo, $multiFlat);
+check((float)$pdo->query('SELECT amount_paid_upfront FROM orders WHERE id=' . $resMultiFlat['order_id'])->fetchColumn() === 49.0, 'Fallback per-order partial advance mismatch');
+check((float)$pdo->query('SELECT amount_due_on_delivery FROM orders WHERE id=' . $resMultiFlat['order_id'])->fetchColumn() === 1949.0, 'Fallback per-order partial balance mismatch');
+
+storeQuote($pdo, 'multi-partial-low', $multiQ);
+$multiLow = $multiDyn;
+$multiLow['order_id'] = 'provider-8';
+$multiLow['payments'] = [['status' => 'SUCCESS', 'amount_received' => 1]];
+$multiLow['cart_data']['custom_attributes']['checkout_session_id'] = 'multi-partial-low';
+rejects(fn()=>FastrrCheckout::record($pdo, $multiLow), 'Below-minimum partial COD deposit accepted');
 
 $deliveredCode=null;
 $id=CheckoutOtp::issue($pdo,'9876543210',function($code)use(&$deliveredCode){$deliveredCode=$code;return ['success'=>true,'is_live'=>true];});

@@ -128,7 +128,7 @@ export default function CheckoutModal({
   const [showExitIntent, setShowExitIntent] = useState(false);
   const [showPrepaidReminder, setShowPrepaidReminder] = useState(false);
   const [checkoutToast, setCheckoutToast] = useState('');
-  const [couponCode, setCouponCode] = useState(activePromoCode || 'VALERIE10');
+  const [couponCode, setCouponCode] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponError, setCouponError] = useState('');
@@ -196,13 +196,6 @@ export default function CheckoutModal({
       setAvailableCoupons(calcData.available_coupons);
     }
   }, [calcData?.available_coupons]);
-
-  // Keep couponCode in sync if activePromoCode loads dynamically and user hasn't typed anything
-  useEffect(() => {
-    if (!couponApplied && !couponInput.trim() && activePromoCode) {
-      setCouponCode(activePromoCode);
-    }
-  }, [activePromoCode, couponApplied, couponInput]);
 
   // Sync initialPaymentType whenever modal opens or initialPaymentType prop changes
   useEffect(() => {
@@ -706,7 +699,7 @@ export default function CheckoutModal({
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await startFastrrCheckout(cartItems, couponApplied ? couponCode : '', e);
+      await startFastrrCheckout(cartItems, couponApplied && !couponError ? couponCode : '', e);
     } catch (err) {
       setSubmitError(err.message || 'Unable to open secure checkout. Please retry.');
     } finally { setIsSubmitting(false); }
@@ -1088,50 +1081,67 @@ export default function CheckoutModal({
   const money = (amount) => Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const onlineEnabled = paymentSettings.online_payment_enabled !== false && prepaidSplit?.enabled !== false;
 
-  const renderCouponSection = () => (
-    <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
-          <span className="text-[#137333] font-bold text-sm">%</span>
-          <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${activePromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
-        </div>
-        <button type="button" onClick={() => couponApplied ? handleRemoveCoupon() : handleApplyCoupon(couponInput.trim() || couponCode || activePromoCode)} className="h-10 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-bold transition">{couponApplied ? 'Remove' : 'Apply'}</button>
-      </div>
-      {couponError && <p role="alert" className="text-[11px] text-[#D93025]">{couponError}</p>}
-      {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
-      {availableCoupons.length > 0 && (
-        <>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
-            <Tag className="w-3.5 h-3.5 text-[#72549B]" />
-            <span>Available Offers &amp; Coupons</span>
-            <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
-            {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
+  const renderCouponSection = () => {
+    const firstApplicableCoupon = availableCoupons.find(
+      (c) => c?.is_applicable !== false && subtotal >= (Number(c?.min_order_amount) || 0)
+    );
+    const suggestedPromoCode = firstApplicableCoupon?.code || availableCoupons[0]?.code || activePromoCode;
+    return (
+      <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
+            <span className="text-[#137333] font-bold text-sm">%</span>
+            <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${suggestedPromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
           </div>
-          {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
-            const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
-            const minOrder = Number(coupon.min_order_amount) || 0;
-            const applicable = subtotal >= minOrder;
-            let saving = Number(coupon.potential_savings) || (coupon.discount_type === 'percentage' ? subtotal * Number(coupon.discount_value) / 100 : Number(coupon.discount_value));
-            if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) saving = Math.min(saving, Number(coupon.max_discount_amount));
-            saving = Math.min(subtotal, Math.round(saving));
-            return (
-              <div key={coupon.code || coupon.id} className="border border-dashed border-[#D3C8E4] rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FCFAFF]">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-[#EFE7FA] border border-[#DDD0F2] text-[#72549B] text-[11px] font-extrabold tracking-wide">{coupon.code}</span>
-                    <span className="text-xs font-bold text-[#1F1235]">{coupon.title || (coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} FLAT OFF`)}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (couponApplied) return handleRemoveCoupon();
+              const targetCode = couponInput.trim() || firstApplicableCoupon?.code || '';
+              if (!targetCode) { setCouponError('Please enter a coupon code.'); return; }
+              handleApplyCoupon(targetCode);
+            }}
+            className="h-10 px-4 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-xs font-bold transition"
+          >
+            {couponApplied ? 'Remove' : 'Apply'}
+          </button>
+        </div>
+        {couponError && <p role="alert" className="text-[11px] text-[#D93025]">{couponError}</p>}
+        {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
+        {availableCoupons.length > 0 && (
+          <>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
+              <Tag className="w-3.5 h-3.5 text-[#72549B]" />
+              <span>Available Offers &amp; Coupons</span>
+              <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
+              {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
+            </div>
+            {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
+              const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
+              const minOrder = Number(coupon.min_order_amount) || 0;
+              const applicable = subtotal >= minOrder;
+              let saving = Number(coupon.potential_savings) || (coupon.discount_type === 'percentage' ? subtotal * Number(coupon.discount_value) / 100 : Number(coupon.discount_value));
+              if (coupon.discount_type === 'percentage' && coupon.max_discount_amount) saving = Math.min(saving, Number(coupon.max_discount_amount));
+              saving = Math.min(subtotal, Math.round(saving));
+              return (
+                <div key={coupon.code || coupon.id} className="border border-dashed border-[#D3C8E4] rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FCFAFF]">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded bg-[#EFE7FA] border border-[#DDD0F2] text-[#72549B] text-[11px] font-extrabold tracking-wide">{coupon.code}</span>
+                      <span className="text-xs font-bold text-[#1F1235]">{coupon.title || (coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} FLAT OFF`)}</span>
+                    </div>
+                    <p className="text-[11px] text-[#736A82]">{coupon.description || (coupon.discount_type === 'percentage' ? `Get ${coupon.discount_value}% off on your order` : `Flat ₹${coupon.discount_value} discount on your order`)}</p>
+                    <p className={`text-[11px] font-semibold ${applicable ? 'text-[#137333]' : 'text-amber-700'}`}>{applicable ? `Save ₹${saving} on this order` : `Add ₹${Math.ceil(minOrder - subtotal)} more to unlock (Min order ₹${minOrder})`}</p>
                   </div>
-                  <p className="text-[11px] text-[#736A82]">{coupon.description || (coupon.discount_type === 'percentage' ? `Get ${coupon.discount_value}% off on your order` : `Flat ₹${coupon.discount_value} discount on your order`)}</p>
-                  <p className={`text-[11px] font-semibold ${applicable ? 'text-[#137333]' : 'text-amber-700'}`}>{applicable ? `Save ₹${saving} on this order` : `Add ₹${Math.ceil(minOrder - subtotal)} more to unlock (Min order ₹${minOrder})`}</p>
+                  <button type="button" disabled={!applicable && !applied} onClick={() => applied ? handleRemoveCoupon() : handleApplyCoupon(coupon.code)} aria-label={applied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`} className={`shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-bold transition disabled:opacity-50 ${applied ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'border-[#E2DCEB] bg-white hover:bg-[#F7F5FA] text-[#72549B]'}`}>{applied ? 'Applied ✓' : 'Apply'}</button>
                 </div>
-                <button type="button" disabled={!applicable && !applied} onClick={() => applied ? handleRemoveCoupon() : handleApplyCoupon(coupon.code)} aria-label={applied ? `Remove coupon ${coupon.code}` : `Apply coupon ${coupon.code}`} className={`shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-bold transition disabled:opacity-50 ${applied ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'border-[#E2DCEB] bg-white hover:bg-[#F7F5FA] text-[#72549B]'}`}>{applied ? 'Applied ✓' : 'Apply'}</button>
-              </div>
-            );
-          })}
-        </>
-      )}
-    </section>
-  );
+              );
+            })}
+          </>
+        )}
+      </section>
+    );
+  };
 
   if (settingsLoading || settingsError) {
     return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
@@ -1174,6 +1184,20 @@ export default function CheckoutModal({
               <div className="border-t border-[#EFEBF5] pt-2 flex justify-between items-baseline">
                 <span className="font-bold text-[#1F1235]">Payable before prepaid offer</span>
                 <span className="text-base font-extrabold text-[#72549B]">₹{money(finalTotal)}</span>
+              </div>
+              <div className="pt-1 space-y-1.5">
+                {onlineEnabled && (
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#E6F4EA] text-[#137333] font-semibold text-[11px]">
+                    <span>UPI / Prepaid (1st Choice){prepaidDiscount > 0 ? ` • ₹${prepaidDiscount} OFF` : ''}</span>
+                    <span>₹{money(prepaidAmountDue)}</span>
+                  </div>
+                )}
+                {paymentSettings.partial_cod_enabled && (
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#F7F5FA] border border-[#E2DCEB] text-[#3C334B] text-[11px]">
+                    <span>Partial COD ({totalItemsCount > 1 ? `₹${advancePerItem} × ${totalItemsCount} items` : 'Advance'})</span>
+                    <span className="font-bold">₹{money(partialDeposit)} now • ₹{money(partialBalance)} COD</span>
+                  </div>
+                )}
               </div>
               <p className="text-[11px] text-[#6E657D]">Next step: Verify mobile OTP &amp; choose saved address and UPI/Partial COD inside Fastrr.</p>
             </div>

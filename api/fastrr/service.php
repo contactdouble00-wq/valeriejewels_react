@@ -133,12 +133,15 @@ class FastrrCheckout {
             $discount = max(0, min($discount, $subtotal - 100));
             $couponId = (int)$c['id'];
         }
+        $unitAdvance = self::money($settings['partial_advance'] ?? 49);
         return ['items' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $subtotal - $discount,
             'prepaid_discount' => min(max(0, ($subtotal - $discount) - 100), self::money($settings['prepaid_discount'] ?? 0)),
             'coupon_code' => $couponCode, 'coupon_id' => $couponId,
+            'quantity' => $quantity,
             'partial_enabled' => (bool)($settings['partial_cod_enabled'] ?? true),
             'cod_enabled' => (bool)($settings['cod_available'] ?? false),
-            'partial_advance' => min($subtotal - $discount, self::money($settings['partial_advance'] ?? 49) * $quantity)];
+            'partial_unit_advance' => $unitAdvance,
+            'partial_advance' => min($subtotal - $discount, $unitAdvance * $quantity)];
     }
 
     private static function productImage(PDO $pdo, int $productId): ?string {
@@ -188,7 +191,7 @@ class FastrrCheckout {
             if ($type === 'cod' && !$q['cod_enabled']) throw new InvalidArgumentException('COD is disabled.');
             if ($type === 'partial' && (!$q['partial_enabled'] || $q['partial_advance'] <= 0)) throw new InvalidArgumentException('Partial COD is disabled.');
             $total = self::money($payload['total_amount_payable'] ?? null);
-            $shippingFee = self::money($payload['shipping_charges'] ?? 0);
+            $shippingFee = self::money($payload['shipping_charges'] ?? 0) + self::money($payload['cod_charges'] ?? 0);
             $reportedDiscount = self::money($payload['prepaid_discount'] ?? $payload['coupon_discount'] ?? $payload['total_discount'] ?? 0);
             $extraDiscount = 0;
             if ($total === $q['total'] + $shippingFee) {
@@ -211,9 +214,16 @@ class FastrrCheckout {
             }
             ksort($expected); ksort($received);
             if ($expected !== $received) throw new InvalidArgumentException('Order items do not match checkout quote.');
-            $paid = $type === 'cod' ? 0 : ($type === 'partial' ? $q['partial_advance'] : $total);
-            // Partial deposits must report the actual captured amount; never infer a successful deposit.
-            if ($type === 'partial' && $captured !== $paid) throw new InvalidArgumentException('Partial payment amount mismatch.');
+            if ($type === 'partial') {
+                // Accept dynamic multi-item advance (advance * qty) or Fastrr per-order fallback, never below 1-item minimum.
+                $minAdvance = min($total, (int)($q['partial_unit_advance'] ?? $q['partial_advance']), (int)$q['partial_advance']);
+                if ($captured === null || $captured < $minAdvance || $captured > $total) {
+                    throw new InvalidArgumentException('Partial payment amount mismatch.');
+                }
+                $paid = $captured;
+            } else {
+                $paid = $type === 'cod' ? 0 : $total;
+            }
             $shipping = $payload['shipping_address'] ?? [];
             $name = trim(($shipping['first_name'] ?? '') . ' ' . ($shipping['last_name'] ?? ''));
             if ($name === '') $name = trim((string)($shipping['name'] ?? ($payload['customer_name'] ?? '')));
