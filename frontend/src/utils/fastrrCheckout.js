@@ -19,7 +19,8 @@ function loadSdk() {
   if (typeof window.HeadlessCheckout?.addToCart === 'function') return Promise.resolve();
   if (sdkPromise) return sdkPromise;
   sdkPromise = new Promise((resolve, reject) => {
-    window.checkoutBuyer = 'https://checkout-ui.shiprocket.com/';
+    // Shiprocket's checkout SDK still serves custom checkout sessions from this host.
+    window.checkoutBuyer = 'https://fastrr-boost-ui.pickrr.com/';
     let domain = document.getElementById('sellerDomain');
     if (!domain) {
       domain = document.createElement('input');
