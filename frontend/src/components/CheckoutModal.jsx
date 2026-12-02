@@ -849,7 +849,7 @@ export default function CheckoutModal({
             ...(targetMethod === 'card' ? { method: 'card' } : {}),
             ...(targetMethod === 'netbanking' ? { method: 'netbanking' } : {}),
             ...(targetMethod === 'wallet' ? { method: 'wallet' } : {}),
-            ...(targetMethod === 'upi' ? (upiIdInput.trim() ? { method: 'upi', vpa: upiIdInput.trim() } : { method: 'upi' }) : {}),
+            ...((targetMethod === 'upi' || targetPaymentType === 'partial') ? (upiIdInput.trim() ? { method: 'upi', vpa: upiIdInput.trim() } : { method: 'upi' }) : {}),
           },
           notes: {
             order_number: finalOrderNumber,
