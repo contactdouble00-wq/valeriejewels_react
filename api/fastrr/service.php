@@ -144,6 +144,189 @@ class FastrrCheckout {
             'partial_advance' => min($subtotal - $discount, $unitAdvance * $quantity)];
     }
 
+    public static function catalogUrl(?string $img, string $baseUrl): string {
+        $img = trim((string)$img);
+        if ($img === '') return $baseUrl . '/hero-jewelry-model.jpg';
+        return str_starts_with($img, '/') ? ($baseUrl . $img) : $img;
+    }
+
+    /** Formats a DB product row + variants for Fastrr Catalog APIs using JSON integer (long) IDs. */
+    public static function catalogProduct(PDO $pdo, array $r, string $baseUrl): array {
+        $pId = (int)$r['id'];
+        $primaryImg = self::catalogUrl(self::productImage($pdo, $pId), $baseUrl);
+        $varStmt = $pdo->prepare('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY id ASC');
+        $varStmt->execute([$pId]);
+        $variantsRaw = $varStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $variants = [];
+        $optionMap = [];
+        $createdAt = date('c', strtotime($r['created_at'] ?? 'now'));
+        $updatedAt = date('c', strtotime($r['updated_at'] ?? $r['created_at'] ?? 'now'));
+        if (!empty($variantsRaw)) {
+            foreach ($variantsRaw as $v) {
+                $optName = trim((string)($v['option1_name'] ?? '')) ?: 'Option';
+                $optVal = trim((string)($v['option1_value'] ?? '')) ?: 'Standard';
+                $optionMap[$optName][$optVal] = true;
+                $vCreated = date('c', strtotime($v['created_at'] ?? 'now'));
+                $vUpdated = date('c', strtotime($v['updated_at'] ?? $v['created_at'] ?? 'now'));
+                $variants[] = [
+                    'id'               => (int)$v['id'] * 3 + 1,
+                    'title'            => ($v['title'] ?? '') ?: 'Default',
+                    'price'            => number_format((float)(($v['price'] ?? 0) ?: $r['price']), 2, '.', ''),
+                    'compare_at_price' => number_format((float)(($v['mrp'] ?? 0) ?: ($r['mrp'] ?? $r['price'])), 2, '.', ''),
+                    'sku'              => ($v['sku'] ?? '') ?: (($r['sku'] ?? ('VJ-PRD-' . $pId)) . '-' . $v['id']),
+                    'created_at'       => $vCreated,
+                    'updated_at'       => $vUpdated,
+                    'quantity'         => max(0, (int)($v['stock_quantity'] ?? $r['stock_quantity'] ?? 50)),
+                    'taxable'          => true,
+                    'grams'            => 50,
+                    'image'            => ['src' => $primaryImg],
+                    'weight'           => 0.05,
+                    'weight_unit'      => 'kg',
+                    'option_values'    => [$optName => $optVal],
+                ];
+            }
+        } else {
+            $mat = trim((string)($r['material'] ?? ''));
+            $matVal = ($mat !== '' && stripos($mat, '18') === false) ? $mat : 'Oxidized Jewellery';
+            $optionMap['Material'][$matVal] = true;
+            $variants[] = [
+                'id'               => $pId * 3,
+                'title'            => 'Standard Edition',
+                'price'            => number_format((float)$r['price'], 2, '.', ''),
+                'compare_at_price' => number_format((float)($r['mrp'] ?? $r['price']), 2, '.', ''),
+                'sku'              => ($r['sku'] ?? '') ?: ('VJ-PRD-' . $pId),
+                'created_at'       => $createdAt,
+                'updated_at'       => $updatedAt,
+                'quantity'         => max(0, (int)($r['stock_quantity'] ?? 50)),
+                'taxable'          => true,
+                'grams'            => 50,
+                'image'            => ['src' => $primaryImg],
+                'weight'           => 0.05,
+                'weight_unit'      => 'kg',
+                'option_values'    => ['Material' => $matVal],
+            ];
+        }
+        $options = [];
+        foreach ($optionMap as $name => $vals) {
+            $options[] = ['name' => $name, 'values' => array_keys($vals)];
+        }
+        return [
+            'id'           => $pId,
+            'title'        => $r['name'],
+            'body_html'    => '<p>' . htmlspecialchars(($r['description'] ?? '') ?: ($r['short_description'] ?? '') ?: $r['name']) . '</p>',
+            'vendor'       => 'VALERIÉ',
+            'product_type' => ($r['category_name'] ?? '') ?: 'Jewelry',
+            'created_at'   => $createdAt,
+            'handle'       => ($r['slug'] ?? '') ?: ('product-' . $pId),
+            'updated_at'   => $updatedAt,
+            'tags'         => 'Jewelry, Oxidized, Anti-Tarnish, Waterproof',
+            'status'       => 'active',
+            'variants'     => $variants,
+            'image'        => ['src' => $primaryImg],
+            'options'      => $options,
+        ];
+    }
+
+    /** Formats a DB bundle row for Fastrr Catalog APIs using non-colliding integer (long) IDs. */
+    public static function catalogBundle(PDO $pdo, array $b, string $baseUrl): array {
+        $bId = (int)$b['id'];
+        $imgQ = $pdo->prepare('SELECT pi.image_url FROM bundle_items bi JOIN product_images pi ON pi.product_id = bi.product_id WHERE bi.bundle_id = ? ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1');
+        $imgQ->execute([$bId]);
+        $bImg = self::catalogUrl($imgQ->fetchColumn() ?: null, $baseUrl);
+        $bCreated = date('c', strtotime($b['created_at'] ?? 'now'));
+        $badge = ($b['badge_text'] ?? '') ?: 'Combo Set';
+        return [
+            'id'           => 100000 + $bId,
+            'title'        => $b['title'],
+            'body_html'    => '<p>' . htmlspecialchars(($b['description'] ?? '') ?: $b['title']) . '</p>',
+            'vendor'       => 'VALERIÉ',
+            'product_type' => ($b['badge_text'] ?? '') ?: 'Curated Combo Set',
+            'created_at'   => $bCreated,
+            'handle'       => ($b['slug'] ?? '') ?: ('bundle-' . $bId),
+            'updated_at'   => $bCreated,
+            'tags'         => 'Jewelry, Bundle, Combo, Gift Set',
+            'status'       => 'active',
+            'variants'     => [[
+                'id'               => $bId * 3 + 2,
+                'title'            => $badge,
+                'price'            => number_format((float)$b['bundle_price'], 2, '.', ''),
+                'compare_at_price' => number_format((float)($b['compare_price'] ?? $b['bundle_price']), 2, '.', ''),
+                'sku'              => 'VJ-BND-' . $bId,
+                'created_at'       => $bCreated,
+                'updated_at'       => $bCreated,
+                'quantity'         => 50,
+                'taxable'          => true,
+                'grams'            => 100,
+                'image'            => ['src' => $bImg],
+                'weight'           => 0.1,
+                'weight_unit'      => 'kg',
+                'option_values'    => ['Set' => $badge],
+            ]],
+            'image'        => ['src' => $bImg],
+            'options'      => [['name' => 'Set', 'values' => [$badge]]],
+        ];
+    }
+
+    public static function postSignedJson(string $url, string $json, string $apiKey, string $secretKey): array {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json',
+                'X-Api-Key: ' . $apiKey,
+                'X-Api-HMAC-SHA256: ' . base64_encode(hash_hmac('sha256', $json, $secretKey, true)),
+            ],
+        ]);
+        $response = curl_exec($ch);
+        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $decoded = is_string($response) ? json_decode($response, true) : null;
+        return ['http' => $http, 'decoded' => is_array($decoded) ? $decoded : null];
+    }
+
+    /** Dispatches email, Meta CAPI, and JustShyp shipment sync once per newly recorded order. */
+    public static function afterRecorded(PDO $pdo, array $result, array $settings): void {
+        if (empty($result['order_id']) || !empty($result['duplicate'])) return;
+        $orderId = (int)$result['order_id'];
+        try {
+            require_once dirname(__DIR__) . '/utils/mailer.php';
+            MailerService::sendOrderConfirmation($orderId);
+        } catch (Throwable $e) { error_log('[Fastrr] Confirmation email failed for order ' . $orderId); }
+        try {
+            require_once dirname(__DIR__) . '/utils/meta_capi.php';
+            MetaCapiService::sendPurchaseEvent($orderId);
+        } catch (Throwable $e) { error_log('[Fastrr] Purchase event failed for order ' . $orderId); }
+        // Only auto-sync externally when JustShyp is the default courier; Shiprocket is already connected via Fastrr.
+        try {
+            require_once dirname(__DIR__) . '/shipping/DeliveryProviderFactory.php';
+            $provider = DeliveryProviderFactory::getDefaultProvider();
+            if ($provider->getName() === 'justshyp' && ($settings['justshyp_auto_sync'] ?? true)) {
+                $provider->createShipment($orderId);
+            }
+        } catch (Throwable $e) { error_log('[Fastrr] Fulfillment sync failed for order ' . $orderId . ': ' . $e->getMessage()); }
+    }
+
+    /** Failsafe Order/Details poll per Shiprocket Custom Integration spec if webhook arrival lags. */
+    public static function syncSession(PDO $pdo, string $providerOrderId, array $settings, ?callable $transport = null): ?array {
+        $apiKey = trim($settings['fastrr_app_id'] ?? '');
+        $secretKey = trim($settings['fastrr_secret_key'] ?? '');
+        $providerOrderId = trim($providerOrderId);
+        if ($apiKey === '' || $secretKey === '' || $providerOrderId === '') return null;
+        $json = json_encode(['order_id' => $providerOrderId, 'timestamp' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $url = 'https://checkout-api.shiprocket.com/api/v1/custom-platform-order/details';
+        $res = $transport ? $transport($url, $json, $apiKey, $secretKey) : self::postSignedJson($url, $json, $apiKey, $secretKey);
+        if (($res['http'] ?? 0) !== 200 || empty($res['decoded']['ok']) || !is_array($res['decoded']['result'] ?? null)) return null;
+        try {
+            $recorded = self::record($pdo, $res['decoded']['result']);
+            return !empty($recorded['ignored']) ? null : $recorded;
+        } catch (InvalidArgumentException $e) {
+            error_log('[Fastrr] Order details sync skipped: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     private static function productImage(PDO $pdo, int $productId): ?string {
         try {
             $stmt = $pdo->prepare('SELECT image_url FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, display_order ASC LIMIT 1');
@@ -192,7 +375,11 @@ class FastrrCheckout {
             if ($type === 'partial' && (!$q['partial_enabled'] || $q['partial_advance'] <= 0)) throw new InvalidArgumentException('Partial COD is disabled.');
             $total = self::money($payload['total_amount_payable'] ?? null);
             $shippingFee = self::money($payload['shipping_charges'] ?? 0) + self::money($payload['cod_charges'] ?? 0);
-            $reportedDiscount = self::money($payload['prepaid_discount'] ?? $payload['coupon_discount'] ?? $payload['total_discount'] ?? 0);
+            $reportedDiscount = self::money(
+                (float)($payload['prepaid_discount'] ?? 0) > 0 ? $payload['prepaid_discount']
+                : ((float)($payload['total_discount'] ?? 0) > 0 ? $payload['total_discount']
+                : ($payload['coupon_discount'] ?? 0))
+            );
             $extraDiscount = 0;
             if ($total === $q['total'] + $shippingFee) {
                 $extraDiscount = 0;

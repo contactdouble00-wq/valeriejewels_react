@@ -13,6 +13,11 @@ Options -Indexes
     RewriteEngine On
     RewriteCond %{HTTP:Authorization} ^(.*)
     RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+    # Shiprocket Fastrr clean Custom Catalog API aliases
+    RewriteRule ^sr/seller/products/?$ fastrr/products.php [QSA,L,NC]
+    RewriteRule ^sr/seller/collections/?$ fastrr/collections.php [QSA,L,NC]
+    RewriteRule ^sr/seller/(?:collection[-_]?products|products[-_]?by[-_]?collection)/?$ fastrr/collection_products.php [QSA,L,NC]
 </IfModule>
 <IfModule mod_setenvif.c>
     SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1

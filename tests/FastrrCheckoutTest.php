@@ -162,4 +162,29 @@ for($i=0;$i<5;$i++) CheckoutOtp::verify($pdo,$id,'9876543210','000000');
 check(!CheckoutOtp::verify($pdo,$id,'9876543210',$deliveredCode),'OTP attempt limit bypassed');
 try { CheckoutOtp::issue($pdo,'9876543222',fn($code)=>['success'=>false,'is_live'=>false]); throw new LogicException('SMS failure accepted'); }
 catch(RuntimeException $e) { check($e->getCode()===503,'Unexpected SMS failure'); }
-echo "Fastrr pricing, webhook, order, stock, replay, partial-payment and OTP checks passed.\n";
+
+// Catalog serializer ("long" integer IDs) and Order/Details failsafe sync checks
+$pdo->exec('CREATE TABLE product_images (id INTEGER PRIMARY KEY, product_id INTEGER, image_url TEXT, display_order INTEGER DEFAULT 0, is_primary INTEGER DEFAULT 0);');
+$pdo->exec("INSERT INTO product_images VALUES (1, 1, '/uploads/earrings.jpg', 0, 1);");
+$catProd = FastrrCheckout::catalogProduct($pdo, ['id' => '1', 'name' => 'Earrings', 'price' => 999, 'mrp' => 1299, 'stock_quantity' => 15, 'sku' => 'VJ-1', 'category_name' => 'Jhumkha'], 'https://valeriejewels.in');
+check(is_int($catProd['id']) && $catProd['id'] === 1, 'Catalog product ID must be integer long');
+check(is_int($catProd['variants'][0]['id']) && $catProd['variants'][0]['id'] === 3, 'Catalog variant ID must be integer long');
+check($catProd['variants'][0]['image']['src'] === 'https://valeriejewels.in/uploads/earrings.jpg', 'Catalog image normalization failed');
+$catBun = FastrrCheckout::catalogBundle($pdo, ['id' => '1', 'title' => 'Gift set', 'bundle_price' => 1200, 'compare_price' => 1500], 'https://valeriejewels.in');
+check(is_int($catBun['id']) && $catBun['id'] === 100001 && is_int($catBun['variants'][0]['id']) && $catBun['variants'][0]['id'] === 5, 'Bundle catalog IDs must be integer long');
+
+storeQuote($pdo, 'sync-session-1', $q);
+$pdo->prepare("UPDATE fastrr_checkout_sessions SET provider_order_id = 'sr-sync-1' WHERE id = 'sync-session-1'")->execute();
+$syncCreds = ['fastrr_app_id' => 'k1', 'fastrr_secret_key' => 'sec1'];
+check(FastrrCheckout::syncSession($pdo, 'sr-sync-1', $syncCreds, fn() => ['http' => 200, 'decoded' => ['ok' => true, 'result' => ['order_id' => 'sr-sync-1', 'status' => 'INITIATED']]]) === null, 'INITIATED order sync should stay pending');
+$syncSuccess = $payload; $syncSuccess['order_id'] = 'sr-sync-1'; $syncSuccess['cart_data']['custom_attributes']['checkout_session_id'] = 'sync-session-1';
+$syncRes = FastrrCheckout::syncSession($pdo, 'sr-sync-1', $syncCreds, function ($url, $json, $key, $sec) use ($syncSuccess) {
+    check(str_ends_with($url, '/api/v1/custom-platform-order/details'), 'Wrong Order/Details sync URL');
+    check($key === 'k1' && $sec === 'sec1', 'Missing Fastrr API credentials');
+    return ['http' => 200, 'decoded' => ['ok' => true, 'result' => $syncSuccess]];
+});
+check(!empty($syncRes['order_id']), 'SUCCESS Order/Details sync failed to record order');
+$syncDup = FastrrCheckout::syncSession($pdo, 'sr-sync-1', $syncCreds, fn() => ['http' => 200, 'decoded' => ['ok' => true, 'result' => $syncSuccess]]);
+check(!empty($syncDup['duplicate']), 'Duplicate Order/Details sync was not idempotent');
+
+echo "Fastrr pricing, webhook, order, stock, replay, partial-payment, catalog and OTP checks passed.\n";

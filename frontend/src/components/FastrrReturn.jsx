@@ -4,7 +4,10 @@ import { useCart } from '../context/CartContext';
 import { checkoutItems } from '../utils/fastrrCheckout';
 
 export default function FastrrReturn({ onOrderConfirmed }) {
-  const [sessionId, setSessionId] = useState(() => new URLSearchParams(window.location.search).get('fastrr_return'));
+  const [sessionId, setSessionId] = useState(() => {
+    const raw = new URLSearchParams(window.location.search).get('fastrr_return') || '';
+    return raw.match(/^([a-f0-9]{64})/)?.[1] || null;
+  });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -33,7 +36,8 @@ export default function FastrrReturn({ onOrderConfirmed }) {
       localStorage.removeItem(key);
     } catch (_) {}
     if (result.order_number && typeof onOrderConfirmed === 'function') {
-      const url = new URL(window.location.href); url.searchParams.delete('fastrr_return');
+      const url = new URL(window.location.href);
+      ['fastrr_return', 'oid', 'ost'].forEach(p => url.searchParams.delete(p));
       window.history.replaceState(null, '', url);
       setSessionId(null);
       onOrderConfirmed(result.order_number);
@@ -41,7 +45,8 @@ export default function FastrrReturn({ onOrderConfirmed }) {
   }, [result, sessionId, cartItems, clearCart, onOrderConfirmed]);
   if (!sessionId || !/^[a-f0-9]{64}$/.test(sessionId)) return null;
   const close = () => {
-    const url = new URL(window.location.href); url.searchParams.delete('fastrr_return');
+    const url = new URL(window.location.href);
+    ['fastrr_return', 'oid', 'ost'].forEach(p => url.searchParams.delete(p));
     window.history.replaceState(null, '', url); setSessionId(null);
   };
   return <div role="dialog" aria-modal="true" aria-label="Order confirmation" className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-5">

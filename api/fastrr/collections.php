@@ -6,15 +6,19 @@
 
 require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/config/database.php';
+require_once __DIR__ . '/service.php';
 
 handleCors();
 
 $page = max(1, (int)($_GET['page'] ?? 1));
 $limit = min(250, max(1, (int)($_GET['limit'] ?? 100)));
 $offset = ($page - 1) * $limit;
+$config = require dirname(__DIR__) . '/config/config.php';
+$baseUrl = rtrim(($config['app']['url'] ?? '') ?: 'https://valeriejewels.in', '/');
 
 try {
     $pdo = Database::getConnection();
+    $total = (int)$pdo->query('SELECT COUNT(*) FROM categories WHERE is_active = 1')->fetchColumn();
 
     $stmt = $pdo->prepare("
         SELECT * FROM categories
@@ -30,18 +34,14 @@ try {
     $collections = [];
     foreach ($rows as $r) {
         $cId = (int)$r['id'];
-        $img = !empty($r['image_url']) ? $r['image_url'] : 'https://valeriejewels.in/hero-jewelry-model.jpg';
-        if (str_starts_with($img, '/')) {
-            $img = 'https://valeriejewels.in' . $img;
-        }
-
+        $img = FastrrCheckout::catalogUrl($r['image_url'] ?? null, $baseUrl);
         $createdAt = date('c', strtotime($r['created_at'] ?? 'now'));
 
         $collections[] = [
             'id'         => $cId,
             'updated_at' => $createdAt,
-            'body_html'  => '<p>' . htmlspecialchars($r['description'] ?: $r['name']) . '</p>',
-            'handle'     => $r['slug'] ?: ('collection-' . $cId),
+            'body_html'  => '<p>' . htmlspecialchars(($r['description'] ?? '') ?: $r['name']) . '</p>',
+            'handle'     => ($r['slug'] ?? '') ?: ('collection-' . $cId),
             'image'      => ['src' => $img],
             'title'      => $r['name'],
             'created_at' => $createdAt
@@ -49,7 +49,7 @@ try {
     }
 
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['collections' => $collections], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    echo json_encode(['data' => ['total' => $total, 'collections' => $collections]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $e) {
     http_response_code(500);

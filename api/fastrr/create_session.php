@@ -49,14 +49,8 @@ try {
     if ($quote['discount'] > 0) $cart['cart_discount'] = ['coupon_code' => $quote['coupon_code'], 'amount' => $quote['discount'] / 100];
     $json = json_encode(['cart_data' => $cart, 'redirect_url' => $baseUrl . '/?fastrr_return=' . $reference,
         'timestamp' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    $ch = curl_init('https://checkout-api.shiprocket.com/api/v1/access-token/checkout');
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Api-Key: ' . $apiKey,
-            'X-Api-HMAC-SHA256: ' . base64_encode(hash_hmac('sha256', $json, $secretKey, true))]]);
-    $response = curl_exec($ch); $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    $decoded = is_string($response) ? json_decode($response, true) : null;
+    $res = FastrrCheckout::postSignedJson('https://checkout-api.shiprocket.com/api/v1/access-token/checkout', $json, $apiKey, $secretKey);
+    $http = $res['http']; $decoded = $res['decoded'];
     if ($http !== 200 || empty($decoded['ok']) || empty($decoded['result']['token'])) {
         error_log('[Fastrr] Token request failed with HTTP ' . $http);
         ApiResponse::error('Hosted checkout is unavailable. Please try again.', 502);
