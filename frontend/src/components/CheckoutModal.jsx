@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './CheckoutModal.css';
+import googlePayIcon from '../../../assets/Payment_icons/google-pay-icon.png';
+import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
+import paytmIcon from '../assets/Payment_icons/paytm.png';
 import { startFastrrCheckout } from '../utils/fastrrCheckout';
 import {
   X,
@@ -75,7 +78,7 @@ export default function CheckoutModal({
   const [paymentSettings, setPaymentSettings] = useState({
     gateway_mode: 'live',
     prepaid_discount: 50,
-    prepaid_gift_title: 'Free Zircon Bracelet',
+    prepaid_gift_title: 'Mystery Gift',
     prepaid_gift_subtitle: 'Included complimentary with all prepaid orders',
     online_payment_enabled: true,
     partial_cod_enabled: true,
@@ -1079,7 +1082,7 @@ export default function CheckoutModal({
       : 0
   ) || 0;
 
-  const isPrepaidReminderVisible = showPrepaidReminder && paymentType === 'partial' && step === 'details_payment';
+
 
   const isPrepaid = paymentType === 'full_prepaid';
   const orderTotal = dueNow + dueOnDelivery;
@@ -1229,9 +1232,9 @@ export default function CheckoutModal({
     );
   }
   const UPI_APPS = [
-    { id: 'google_pay', name: 'Google Pay', icon: <span className="text-sm font-extrabold text-[#4285F4]">G</span> },
-    { id: 'phonepe', name: 'PhonePe', icon: <span className="w-5 h-5 rounded-full bg-[#5F259F] text-white text-[10px] font-bold flex items-center justify-center">पे</span> },
-    { id: 'paytm', name: 'Paytm', icon: <span className="text-[10px] font-extrabold text-[#002970] leading-5">Paytm</span> },
+    { id: 'google_pay', name: 'Google Pay', icon: <img src={googlePayIcon} alt="" className="w-10 h-10 object-contain" /> },
+    { id: 'phonepe', name: 'PhonePe', icon: <img src={phonePeIcon} alt="" className="w-10 h-10 object-contain" /> },
+    { id: 'paytm', name: 'Paytm', icon: <img src={paytmIcon} alt="" className="w-10 h-10 object-contain" /> },
     { id: 'bhim', name: 'BHIM', icon: <span className="text-[10px] font-extrabold text-[#F37021] leading-5">BHIM</span> },
     { id: 'others', name: 'Others', icon: <span className="text-[10px] font-bold text-[#72549B] leading-5">+10</span> },
   ];
@@ -1258,23 +1261,23 @@ export default function CheckoutModal({
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[13px] font-bold text-[#1F1235]">{label}</span>
+                <span className="text-[15px] font-bold text-[#1F1235]">{label}</span>
                 {isUpi && selected && <span className="px-1.5 py-0.5 rounded bg-[#EFE7FA] text-[#72549B] text-[9.5px] font-extrabold tracking-wide uppercase">Selected</span>}
                 {isPartial && <span className="px-1.5 py-0.5 rounded bg-[#F1ECFA] border border-[#E1D7F2] text-[#72549B] text-[9.5px] font-bold">₹{partialDeposit} Advance</span>}
               </div>
               {isUpi ? (
-                <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order + Free Bracelet</p>
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order + Mystery Gift</p>
               ) : isPartial ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Pay ₹{money(partialDeposit)} Token Deposit Now • Balance ₹{money(partialBalance)} on Delivery</p>
               ) : isFullCod ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Pay on delivery{finalTotal < 999 ? ' • ₹99 delivery fee' : ' • Free delivery'}</p>
               ) : (
-                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">% ₹{prepaidDiscount} off + Free Bracelet</span>
+                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">% ₹{prepaidDiscount} off + Mystery Gift</span>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <div className="text-right">
+            <div className="text-right flex flex-col">
               {!isPartial && !isFullCod && <><span className="text-[11px] text-[#9B93A8] line-through mr-1">₹{money(totalMrp)}</span>{' '}</>}
               <span className="text-[13px] font-extrabold text-[#1F1235]">₹{money(isPartial ? partialDeposit : isFullCod ? codTotal : prepaidAmountDue)}</span>
               {isPartial && <div className="text-[9px] font-bold tracking-wider text-[#8B8299] uppercase">To pay</div>}
@@ -1284,21 +1287,27 @@ export default function CheckoutModal({
             </span>
           </div>
         </button>
+        {isPartial && selected && (
+          <details open={showPrepaidReminder} onToggle={(e) => setShowPrepaidReminder(e.currentTarget.open)} className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-amber-900">You’re losing a mystery gift worth ₹399</summary>
+            <p className="mt-2 text-xs leading-relaxed text-amber-900">Your surprise gift is included only with full prepaid payment. Switch back to keep it and save ₹{prepaidDiscount}.</p>
+            <button type="button" onClick={() => selectPaymentMethod('upi')} className="mt-3 rounded-lg bg-[#72549B] px-4 py-2 text-xs font-bold text-white">Switch to prepaid</button>
+          </details>
+        )}
         {isUpi && selected && (
           <div className="mt-3 space-y-2.5">
             <div className="bg-[#E6F4EA] border border-[#C6E7CF] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#137333]">
               <span className="w-4 h-4 rounded-full bg-[#137333] text-white text-[10px] font-bold flex items-center justify-center shrink-0">%</span>
-              <span>₹{prepaidDiscount} OFF + FREE ₹399 Bracelet on prepaid order</span>
+              <span>₹{prepaidDiscount} OFF + FREE ₹399 Mystery Gift on prepaid order</span>
             </div>
             <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
               Pay by UPI (Google Pay • PhonePe • Paytm)
             </button>
-            <div className="grid grid-cols-5 gap-1.5 pt-0.5">
+            <div className="grid grid-cols-5 gap-2 pt-1">
               {UPI_APPS.map((app) => (
-                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="relative flex flex-col items-center justify-center py-2 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
-                  {app.id === 'paytm' && <span className="absolute -top-2 px-1 rounded bg-[#E6F4EA] border border-[#C6E7CF] text-[#137333] text-[7.5px] font-extrabold uppercase">Cashback</span>}
+                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="relative flex flex-col items-center justify-center min-h-[82px] py-3 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
                   {isSubmitting && selectedUpiApp === app.id ? <span className="w-5 h-5 rounded-full border-2 border-[#137333] border-t-transparent animate-spin" /> : app.icon}
-                  <span className="text-[9.5px] font-medium text-[#4A4256] mt-1 truncate w-full text-center">{app.name}</span>
+                  <span className="text-[10px] font-medium text-[#4A4256] mt-2 w-full text-center">{app.name}</span>
                 </button>
               ))}
             </div>
@@ -1322,24 +1331,7 @@ export default function CheckoutModal({
   return (
     <div className="checkout-surface fixed inset-0 z-50 bg-[#EFECEF] flex flex-col items-center sm:py-6 font-sans text-[#1A1623]">
       <div id="checkout-app-shell" className="relative w-full max-w-[412px] h-[100dvh] sm:h-[min(844px,calc(100dvh-48px))] bg-[#F7F5FA] sm:rounded-[28px] sm:border sm:border-[#E2DCEB] overflow-hidden flex flex-col">
-        <aside
-          aria-label="Prepaid offer reminder"
-          aria-hidden={!isPrepaidReminderVisible}
-          inert={!isPrepaidReminderVisible}
-          className={`checkout-top-alert fixed sm:absolute top-0 left-0 right-0 z-[9999] px-2.5 pt-2.5 pointer-events-none ${isPrepaidReminderVisible ? '' : 'checkout-top-alert-hidden'}`}
-        >
-          <div className="w-full max-w-[412px] mx-auto bg-[#FFF4F4] border border-[#F2C6C6] rounded-2xl p-2.5 flex items-center gap-2.5 pointer-events-auto">
-            <img src="/images/checkout-bracelet.svg" alt="Multicolor Zircon Gold Chain Bracelet on Marble Coaster" width="48" height="48" className="w-12 h-12 rounded-xl border border-[#E2DCEB] bg-[#F6EFE6] object-cover shrink-0" />
-            <div className="flex-1 min-w-0 pr-0.5" role="status" aria-live="polite" aria-atomic="true">
-              <p className="text-[12.5px] leading-[1.3] font-extrabold text-[#1F1235] whitespace-normal break-words">You're losing the free bracelet worth ₹399!</p>
-              <p className="text-[11px] leading-[1.35] font-medium text-[#6B3A3A] mt-0.5 whitespace-normal">Pay online (Prepaid) to keep it free + ₹50 instant off</p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <button type="button" onClick={() => { selectPaymentMethod('upi'); setCheckoutToast(`Restored Prepaid: ₹${prepaidDiscount} OFF + Free Zircon Bracelet!`); }} className="px-2.5 py-2 rounded-xl bg-[#72549B] hover:bg-[#5F4385] active:scale-[0.98] text-white text-[11.5px] font-extrabold tracking-wide transition">Switch</button>
-              <button type="button" onClick={() => setShowPrepaidReminder(false)} aria-label="Dismiss prepaid offer reminder" className="w-6 h-6 rounded-lg text-[#8C5B5B] hover:bg-[#FBE4E4] flex items-center justify-center transition"><X className="w-3.5 h-3.5" strokeWidth={2.2} /></button>
-            </div>
-          </div>
-        </aside>
+
 
         <header className="sticky top-0 z-30 bg-white border-b border-[#E2DCEB] shrink-0">
           <div className="flex items-center justify-between px-4 py-3">
@@ -1554,10 +1546,10 @@ export default function CheckoutModal({
           <div className="px-3.5 pt-3.5 pb-6 space-y-3">
             <div id="checkout-gift-status" className={`border rounded-xl px-3.5 py-2.5 flex items-center justify-between transition-colors duration-200 ${isPrepaid ? 'bg-[#F3EEFA] border-[#DDD1F0]' : 'bg-[#FFF4F4] border-[#F2C6C6]'}`}>
               <div className="flex items-center gap-2.5">
-                <img src="/images/checkout-gift-bracelet.svg" alt="Zircon bracelet" width="40" height="40" className="w-10 h-10 rounded-lg bg-[#F6EFE6] border border-[#E2DCEB] object-cover shrink-0" />
+                <span className="w-10 h-10 rounded-lg bg-[#EFE7FA] text-[#72549B] grid place-items-center shrink-0" aria-hidden="true"><Gift className="w-6 h-6" /></span>
                 <div>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`text-xs font-bold ${isPrepaid ? 'text-[#1F1235]' : 'text-[#7A5A5A] line-through'}`}>FREE Zircon Bracelet {isPrepaid ? 'Added' : 'Removed'}</span>
+                    <span className={`text-xs font-bold ${isPrepaid ? 'text-[#1F1235]' : 'text-[#7A5A5A] line-through'}`}>FREE Mystery Gift {isPrepaid ? 'Added' : 'Removed'}</span>
                     <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${isPrepaid ? 'bg-[#E6F4EA] text-[#137333] border-[#C6E7CF]' : 'bg-white text-[#D93025] border-[#F2C6C6]'}`}>{isPrepaid ? 'Worth ₹399' : 'Prepaid Only'}</span>
                   </div>
                   <p className="text-[11px] text-[#665B78] mt-0.5">{isPrepaid ? 'Unlocked with Prepaid Order' : 'Switch back to Prepaid to claim free gift'}</p>
@@ -1620,7 +1612,7 @@ export default function CheckoutModal({
               {orderSummaryOpen && (
                 <div className="border-t border-[#EFEBF5] px-3.5 py-3 space-y-2.5 bg-[#FCFBFE]">
                   {cartItems.map((item) => <div key={item.key || item.id} className="flex items-center justify-between gap-3 text-xs"><span className="text-[#3C334B] font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ''}{item.variantTitle ? ` — ${item.variantTitle}` : ''}</span><span className="font-bold text-[#1F1235] shrink-0">₹{money(item.price * item.quantity)}</span></div>)}
-                  {isPrepaid && <div className="flex items-center justify-between gap-2 text-xs"><span className="text-[#72549B] font-semibold">Zircon Luxury Bracelet (Free Gift)</span><span className="font-bold text-[#137333] shrink-0">FREE <span className="line-through text-[#9B93A8] font-normal">₹399</span></span></div>}
+                  {isPrepaid && <div className="flex items-center justify-between gap-2 text-xs"><span className="text-[#72549B] font-semibold">Mystery Gift</span><span className="font-bold text-[#137333] shrink-0">FREE <span className="line-through text-[#9B93A8] font-normal">₹399</span></span></div>}
                   {isPrepaid && prepaidDiscount > 0 && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Prepaid Instant Discount</span><span className="font-bold">-₹{money(prepaidDiscount)}</span></div>}
                   {couponApplied && calcData?.applied_coupon && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Coupon ({calcData.applied_coupon.code})</span><span className="font-bold">-₹{money(calcData.applied_coupon.amount_saved)}</span></div>}
                   {paymentType === 'cod' && codTotal > finalTotal && <div className="flex items-center justify-between text-xs text-[#6E657D]"><span>COD &amp; delivery fees</span><span>₹{money(codTotal - finalTotal)}</span></div>}
@@ -2044,7 +2036,7 @@ export default function CheckoutModal({
 
             {paymentType === 'full_prepaid' && <div className="p-3 rounded-2xl bg-gradient-to-r from-purple-50 to-pink-50 border border-brand-primary/20 text-xs">
               <span className="font-bold text-brand-primary block">
-                 Free Zircon Bracelet Reserved
+                 Mystery Gift Reserved
               </span>
               <span className="text-[11px] text-gray-700">
                 Order within the next 10 minutes to claim your gift!
