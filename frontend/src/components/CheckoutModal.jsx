@@ -1119,7 +1119,10 @@ export default function CheckoutModal({
               <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
               <ChevronRight aria-hidden="true" className={`ml-auto w-4 h-4 transition-transform motion-reduce:transition-none ${showAllCoupons ? 'rotate-90' : ''}`} />
             </button>
-            {showAllCoupons && availableCoupons.map((coupon) => {
+            <div className={`checkout-option-expand ${showAllCoupons ? 'is-expanded' : ''}`} inert={!showAllCoupons} aria-hidden={!showAllCoupons}>
+              <div className="checkout-option-expand-inner">
+                <div className="space-y-3">
+            {availableCoupons.map((coupon) => {
               const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
               const minOrder = Number(coupon.min_order_amount) || 0;
               const applicable = subtotal >= minOrder;
@@ -1140,6 +1143,9 @@ export default function CheckoutModal({
                 </div>
               );
             })}
+                </div>
+              </div>
+            </div>
           </>
         )}
       </section>
