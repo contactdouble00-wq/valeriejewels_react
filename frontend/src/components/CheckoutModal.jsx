@@ -1266,13 +1266,13 @@ export default function CheckoutModal({
                 {isPartial && <span className="px-1.5 py-0.5 rounded bg-[#F1ECFA] border border-[#E1D7F2] text-[#72549B] text-[9.5px] font-bold">₹{partialDeposit} Advance</span>}
               </div>
               {isUpi ? (
-                <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order + Mystery Gift</p>
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order</p>
               ) : isPartial ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Pay ₹{money(partialDeposit)} Token Deposit Now • Balance ₹{money(partialBalance)} on Delivery</p>
               ) : isFullCod ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Pay on delivery{finalTotal < 999 ? ' • ₹99 delivery fee' : ' • Free delivery'}</p>
               ) : (
-                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">% ₹{prepaidDiscount} off + Mystery Gift</span>
+                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">% ₹{prepaidDiscount} off</span>
               )}
             </div>
           </div>
@@ -1298,7 +1298,7 @@ export default function CheckoutModal({
           <div className="mt-3 space-y-2.5">
             <div className="bg-[#E6F4EA] border border-[#C6E7CF] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#137333]">
               <span className="w-4 h-4 rounded-full bg-[#137333] text-white text-[10px] font-bold flex items-center justify-center shrink-0">%</span>
-              <span>₹{prepaidDiscount} OFF + FREE ₹399 Mystery Gift on prepaid order</span>
+              <span>₹{prepaidDiscount} OFF on prepaid order</span>
             </div>
             <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
               Pay by UPI (Google Pay • PhonePe • Paytm)
