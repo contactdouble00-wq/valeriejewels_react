@@ -1153,18 +1153,17 @@ export default function CheckoutModal({
   };
 
   if (settingsLoading || settingsError) {
-    return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
-      <div className="checkout-loading-card bg-white rounded-2xl p-8 max-w-sm w-full space-y-5 text-center">
-        <div className="checkout-brand text-3xl text-[#72549B]">VALERIÉ</div>
-        {settingsLoading && <div className="checkout-loading-emblem" aria-hidden="true"><ShieldCheck className="w-8 h-8" /></div>}
-        <div role="status" aria-live="polite">
-          <h2 className="text-lg font-semibold text-[#1F1235]">{settingsLoading ? 'Preparing your checkout' : 'Unable to open checkout'}</h2>
-          <p className="mt-2 text-sm text-[#736A82]">{settingsLoading ? 'Getting everything ready for your order…' : 'Checkout settings could not be loaded.'}</p>
-        </div>
+    return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="checkout-loading-overlay fixed inset-0 z-50 flex items-center justify-center p-6">
+      <button type="button" onClick={onClose} aria-label="Close checkout" className="absolute right-5 top-5 p-3 text-[#726A7E] hover:text-[#26153D] rounded-full focus-visible:outline focus-visible:outline-2"><X className="w-5 h-5" /></button>
+      <div className="checkout-loading-content w-full max-w-xs text-center">
+        <div className="checkout-brand text-2xl font-normal text-[#473553]">VALERIÉ</div>
         {settingsLoading && <div className="checkout-loading-track" aria-hidden="true"><span /></div>}
-        {settingsError && <p role="alert" className="text-red-700">{settingsError}</p>}
-        {!settingsLoading && <button className="w-full bg-purple-800 text-white p-3 rounded-xl" onClick={() => setSettingsRetry(n => n + 1)}>Retry</button>}
-        <button onClick={onClose} className="w-full p-2">Back to bag</button>
+        <div role="status" aria-live="polite">
+          <h2 className="mt-6 text-xs font-normal tracking-wide text-[#665A70]">{settingsLoading ? 'Opening your checkout' : 'Unable to open checkout'}</h2>
+        </div>
+        {settingsError && <p role="alert" className="mt-4 text-sm text-red-700">{settingsError}</p>}
+        {!settingsLoading && <button className="mt-5 bg-[#72549B] text-white px-8 py-3 rounded-lg" onClick={() => setSettingsRetry(n => n + 1)}>Retry</button>}
+        <button type="button" onClick={onClose} className="mt-8 p-2 text-[11px] text-[#726A7E] underline underline-offset-4 hover:text-[#26153D]">Back to bag</button>
       </div>
     </div>;
   }
