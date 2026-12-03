@@ -19,11 +19,9 @@ import googlePayIcon from '../assets/Payment_icons/google-pay.png';
 import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
 import paytmIcon from '../assets/Payment_icons/paytm.png';
 
-function OrderNowButtonContent() {
+function PaymentAppLogos() {
   return (
-    <>
-      <span className="font-bold tracking-wider text-white text-xs sm:text-lg uppercase whitespace-nowrap">ORDER NOW</span>
-      <span className="flex items-center -space-x-1.5 sm:-space-x-2" aria-hidden="true">
+      <span className="flex items-center -space-x-1.5 sm:-space-x-2 shrink-0" aria-hidden="true">
         <span className="relative z-10 w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0">
           <img src={googlePayIcon} alt="" className="w-full h-full object-cover" />
         </span>
@@ -34,6 +32,14 @@ function OrderNowButtonContent() {
           <img src={paytmIcon} alt="" className="w-full h-full object-cover" />
         </span>
       </span>
+  );
+}
+
+function OrderNowButtonContent() {
+  return (
+    <>
+      <span className="font-bold tracking-wider text-white text-xs sm:text-lg uppercase whitespace-nowrap">ORDER NOW</span>
+      <PaymentAppLogos />
       <ChevronRight aria-hidden="true" className="w-4 h-4 sm:w-6 sm:h-6 text-white group-hover:translate-x-0.5 transition-transform shrink-0" strokeWidth={3} />
     </>
   );
@@ -1277,7 +1283,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-7 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors">Buy now</button>
+            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
           </div>
         )}
       </div>
@@ -2026,7 +2032,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-7 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors">Buy now</button>
+            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
           </div>
         )}
 
