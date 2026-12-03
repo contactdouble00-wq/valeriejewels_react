@@ -87,7 +87,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
                 <Heart className="w-4 h-4 fill-brand-primary" />
               </div>
               <div>
-                <h2 className="font-editorial text-lg sm:text-xl font-bold text-brand-tertiary">
+                <h2 className="type-subheading font-editorial text-brand-tertiary">
                   Saved Pieces
                 </h2>
                 <p className="text-[11px] text-brand-muted font-light">

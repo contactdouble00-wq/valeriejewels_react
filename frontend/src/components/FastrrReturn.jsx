@@ -51,7 +51,7 @@ export default function FastrrReturn({ onOrderConfirmed }) {
   };
   return <div role="dialog" aria-modal="true" aria-label="Order confirmation" className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-5">
     <div className="bg-white rounded-2xl p-6 max-w-sm space-y-4">
-      <h2 className="text-xl font-semibold">{result?.confirmed ? 'Order confirmed' : 'Confirming your order'}</h2>
+      <h2 className="type-section ">{result?.confirmed ? 'Order confirmed' : 'Confirming your order'}</h2>
       <p role="status">{result?.confirmed ? `Your order number is ${result.order_number}.` : error || 'Waiting for secure confirmation. Please do not pay again.'}</p>
       {error && <button onClick={() => setRetry(n => n + 1)} className="p-3 bg-purple-800 text-white rounded-xl">Check again</button>}
       <button onClick={close} className="p-3">Close</button>

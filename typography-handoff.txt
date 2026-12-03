@@ -1,0 +1,46 @@
+Typography redesign
+
+Supreme 400/500/700 is loaded through the official Fontshare API with swap.
+Arial/sans-serif is the fallback. Removed Playfair Display, Plus Jakarta Sans
+and Tenor Sans requests. Cinzel 400 remains only for the existing wordmark.
+Reusable responsive typography styles cover headings, product names/prices,
+announcements and footer. Compact drawers retain smaller headings, and product
+cards reserve two title lines to keep prices aligned. No dependencies added.
+
+Validation: production build and git diff --check passed. No lint/test scripts
+exist in frontend/package.json. Browser preview connections timed out, so the
+requested six viewport checks, rupee glyph rendering and layout-shift checks
+remain unverified. Official API weights were verified; self-host licensing was
+not confirmed, so no font files were redistributed. No deployment performed.
+Only presentation files changed; payment/authentication/API logic is unchanged.
+
+Modified files (relative to repository root):
+frontend/index.html
+frontend/tailwind.config.js
+frontend/src/index.css
+frontend/src/App.jsx
+frontend/src/components/AnnouncementBanner.jsx
+frontend/src/components/AuthModal.jsx
+frontend/src/components/BundleSection.jsx
+frontend/src/components/CartDrawer.jsx
+frontend/src/components/ContactPage.jsx
+frontend/src/components/FaqPage.jsx
+frontend/src/components/FaqSection.jsx
+frontend/src/components/FastrrReturn.jsx
+frontend/src/components/FestivalOfferSection.jsx
+frontend/src/components/Footer.jsx
+frontend/src/components/JhumkaBoxHeroSection.jsx
+frontend/src/components/MobileHeroSlider.jsx
+frontend/src/components/NotFoundPage.jsx
+frontend/src/components/OrderConfirmationPage.jsx
+frontend/src/components/OrderTrackingModal.jsx
+frontend/src/components/PolicyPage.jsx
+frontend/src/components/ProductCard.jsx
+frontend/src/components/ProductDetailModal.jsx
+frontend/src/components/ProductReviewsSection.jsx
+frontend/src/components/WishlistDrawer.jsx
+typography-handoff.txt
+
+Rollback: commit these typography changes separately, then git revert that
+commit if needed. Before committing, use the editor's diff view to discard only
+these typography hunks. Do not reset the entire repository or discard later work.

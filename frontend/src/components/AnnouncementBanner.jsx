@@ -71,7 +71,7 @@ export default function AnnouncementBanner({ previewBanner = null, isPreview = f
       />
 
       <div className="relative max-w-7xl mx-auto flex items-center justify-center text-center">
-        <div className="flex items-center justify-center space-x-2 text-[11px] sm:text-xs md:text-[13px] font-medium tracking-wide pr-6 sm:pr-8">
+        <div className="type-announcement flex items-center justify-center space-x-2 pr-6 sm:pr-8">
           <span
             className="shrink-0 text-sm sm:text-base leading-none animate-diya select-none"
             role="img"

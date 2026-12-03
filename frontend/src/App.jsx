@@ -969,7 +969,7 @@ function StorefrontContent({
                   )}
 
                   {(Boolean(content?.heroBanner?.headline?.trim()) || Boolean(content?.heroBanner?.accentText?.trim())) && (
-                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-cormorant font-medium leading-[1.08] text-brand-tertiary tracking-tight">
+                    <h1 className="type-hero font-cormorant text-brand-tertiary">
                       {Boolean(content?.heroBanner?.headline?.trim()) && (
                         <>{content.heroBanner.headline.trim()} </>
                       )}
@@ -1141,7 +1141,7 @@ function StorefrontContent({
                     <span className="text-xs font-caps uppercase tracking-[0.2em] text-brand-primary font-bold">
                       {content?.catalogHeader?.eyebrow || 'Curated Catalog'}
                     </span>
-                    <h2 className="text-2xl sm:text-4xl font-editorial font-bold text-brand-tertiary mt-1">
+                    <h2 className="type-section font-editorial text-brand-tertiary mt-1">
                       {content?.catalogHeader?.title || 'Discover Everyday Fine Jewelry'}
                     </h2>
                   </div>

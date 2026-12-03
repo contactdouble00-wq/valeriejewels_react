@@ -123,7 +123,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
 
               {/* Heading */}
               {hasTitle && (
-                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-editorial font-bold text-brand-tertiary tracking-tight leading-[1.12]">
+                <h2 className="type-section font-editorial text-brand-tertiary">
                   {hasTitle1 && <span>{jHero.titleLine1.trim()}</span>}
                   {hasTitle1 && hasTitle2 && (
                     <>

@@ -294,7 +294,7 @@ export default function OrderTrackingModal({ isOpen, onClose, initialOrderNumber
                   <Search className="w-5 h-5 text-brand-primary" />
                 </div>
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-gray-900 font-editorial">
+                  <h2 className="type-section text-gray-900 font-editorial">
                     Track Your Order
                   </h2>
                   <p className="text-xs text-gray-500 font-light">

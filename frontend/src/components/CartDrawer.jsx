@@ -73,7 +73,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
           <div className="p-4 sm:p-5 border-b border-brand-border flex items-center justify-between bg-[#FAF7FC] shrink-0">
             <div className="flex items-center space-x-2">
               <ShoppingBag className="w-5 h-5 text-brand-primary" />
-              <h2 className="font-editorial text-lg sm:text-xl font-bold text-brand-tertiary">
+              <h2 className="type-subheading font-editorial text-brand-tertiary">
                 Your Shopping Bag
               </h2>
               <span className="text-xs font-bold text-brand-primary bg-brand-primary-light px-2 py-0.5 rounded-full">

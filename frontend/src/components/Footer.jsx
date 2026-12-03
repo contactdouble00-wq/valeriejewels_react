@@ -129,10 +129,10 @@ export default function Footer({
 
           {/* Column 2: SHOP */}
           <div className="md:col-span-2">
-            <h3 className="text-xs font-bold tracking-wider text-neutral-900 uppercase mb-4">
+            <h3 className="type-footer-heading text-neutral-900 uppercase mb-4">
               SHOP
             </h3>
-            <ul className="space-y-2.5 text-xs text-neutral-600 font-normal">
+            <ul className="space-y-2.5 type-footer-link text-neutral-600 font-normal">
               <li>
                 <a
                   href="/jhumka-boxes"
@@ -174,10 +174,10 @@ export default function Footer({
 
           {/* Column 3: HELP & SUPPORT */}
           <div className="md:col-span-2">
-            <h3 className="text-xs font-bold tracking-wider text-neutral-900 uppercase mb-4">
+            <h3 className="type-footer-heading text-neutral-900 uppercase mb-4">
               HELP &amp; SUPPORT
             </h3>
-            <ul className="space-y-2.5 text-xs text-neutral-600 font-normal">
+            <ul className="space-y-2.5 type-footer-link text-neutral-600 font-normal">
               <li>
                 <a
                   href="/shipping-policy"
@@ -243,10 +243,10 @@ export default function Footer({
 
           {/* Column 4: INFORMATION */}
           <div className="md:col-span-2">
-            <h3 className="text-xs font-bold tracking-wider text-neutral-900 uppercase mb-4">
+            <h3 className="type-footer-heading text-neutral-900 uppercase mb-4">
               INFORMATION
             </h3>
-            <ul className="space-y-2.5 text-xs text-neutral-600 font-normal">
+            <ul className="space-y-2.5 type-footer-link text-neutral-600 font-normal">
               <li>
                 <a
                   href="/about"
@@ -289,7 +289,7 @@ export default function Footer({
 
           {/* Column 5: SHOP ON */}
           <div className="md:col-span-2 lg:col-span-2.5">
-            <h3 className="text-xs font-bold tracking-wider text-neutral-900 uppercase mb-4">
+            <h3 className="type-footer-heading text-neutral-900 uppercase mb-4">
               SHOP ON
             </h3>
             <a
@@ -337,7 +337,7 @@ export default function Footer({
             <button
               type="button"
               onClick={() => toggleAccordion('shop')}
-              className="w-full flex items-center justify-between py-3.5 text-xs font-bold tracking-wider text-neutral-900 uppercase cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between py-3.5 type-footer-heading text-neutral-900 uppercase cursor-pointer select-none text-left"
             >
               <span>SHOP</span>
               <ChevronDown
@@ -347,7 +347,7 @@ export default function Footer({
               />
             </button>
             {accordions.shop && (
-              <ul className="pb-3.5 space-y-2.5 text-xs text-neutral-600 animate-in fade-in duration-150">
+              <ul className="pb-3.5 space-y-2.5 type-footer-link text-neutral-600 animate-in fade-in duration-150">
                 <li>
                   <a href="/jhumka-boxes" onClick={handleJhumkaBoxes} className="block hover:text-brand-primary">
                     Jhumka Boxes
@@ -377,7 +377,7 @@ export default function Footer({
             <button
               type="button"
               onClick={() => toggleAccordion('help')}
-              className="w-full flex items-center justify-between py-3.5 text-xs font-bold tracking-wider text-neutral-900 uppercase cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between py-3.5 type-footer-heading text-neutral-900 uppercase cursor-pointer select-none text-left"
             >
               <span>HELP &amp; SUPPORT</span>
               <ChevronDown
@@ -387,7 +387,7 @@ export default function Footer({
               />
             </button>
             {accordions.help && (
-              <ul className="pb-3.5 space-y-2.5 text-xs text-neutral-600 animate-in fade-in duration-150">
+              <ul className="pb-3.5 space-y-2.5 type-footer-link text-neutral-600 animate-in fade-in duration-150">
                 <li>
                   <a
                     href="/shipping-policy"
@@ -457,7 +457,7 @@ export default function Footer({
             <button
               type="button"
               onClick={() => toggleAccordion('info')}
-              className="w-full flex items-center justify-between py-3.5 text-xs font-bold tracking-wider text-neutral-900 uppercase cursor-pointer select-none text-left"
+              className="w-full flex items-center justify-between py-3.5 type-footer-heading text-neutral-900 uppercase cursor-pointer select-none text-left"
             >
               <span>INFORMATION</span>
               <ChevronDown
@@ -467,7 +467,7 @@ export default function Footer({
               />
             </button>
             {accordions.info && (
-              <ul className="pb-3.5 space-y-2.5 text-xs text-neutral-600 animate-in fade-in duration-150">
+              <ul className="pb-3.5 space-y-2.5 type-footer-link text-neutral-600 animate-in fade-in duration-150">
                 <li>
                   <a
                     href="/about"
@@ -511,7 +511,7 @@ export default function Footer({
 
           {/* 4. SHOP ON */}
           <div className="pt-5 pb-6 border-b border-neutral-200">
-            <h3 className="text-xs font-bold tracking-wider text-neutral-900 uppercase mb-3">
+            <h3 className="type-footer-heading text-neutral-900 uppercase mb-3">
               SHOP ON
             </h3>
             <a

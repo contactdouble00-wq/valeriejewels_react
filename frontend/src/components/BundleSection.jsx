@@ -15,7 +15,7 @@ export default function BundleSection({ bundles = [], onSelectBundle }) {
           <span className="text-xs font-caps uppercase tracking-[0.2em] text-brand-primary font-bold">
             {cHead.eyebrow || 'Curated Pairings'}
           </span>
-          <h2 className="text-2xl sm:text-3xl font-editorial font-bold text-brand-tertiary mt-1">
+          <h2 className="type-section font-editorial text-brand-tertiary mt-1">
             {cHead.title || 'Jewelry Combo Sets & Duos'}
           </h2>
           <p className="text-sm text-brand-muted mt-1 font-light">

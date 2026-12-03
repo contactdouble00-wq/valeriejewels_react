@@ -114,7 +114,7 @@ export default function FaqSection({ limit = 5, onOpenFaqs }) {
         <span className="text-xs font-caps uppercase tracking-[0.2em] text-brand-primary font-bold">
           Customer Questions
         </span>
-        <h2 className="text-2xl sm:text-3xl font-editorial font-bold text-brand-tertiary">
+        <h2 className="type-section font-editorial text-brand-tertiary">
           Frequently Asked Questions
         </h2>
         <p className="text-xs sm:text-sm text-brand-muted font-light">

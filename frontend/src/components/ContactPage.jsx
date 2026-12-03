@@ -190,7 +190,7 @@ export default function ContactPage({ onReturnToStore, onOpenTracking, onOpenFaq
 
             <span>Customer Concierge & Support</span>
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-bold text-brand-tertiary tracking-tight">
+          <h1 className="type-page font-editorial text-brand-tertiary">
             We are Here to Assist You
           </h1>
           <p className="text-xs sm:text-sm text-brand-muted max-w-xl mx-auto font-light leading-relaxed">
@@ -305,7 +305,7 @@ export default function ContactPage({ onReturnToStore, onOpenTracking, onOpenFaq
           {/* Inquiry Form (7 cols) */}
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-brand-border shadow-sm space-y-6">
             <div className="space-y-1">
-              <h2 className="font-editorial text-2xl font-bold text-brand-tertiary">
+              <h2 className="type-section font-editorial text-brand-tertiary">
                 Send an Atelier Message
               </h2>
               <p className="text-xs text-brand-muted font-light">

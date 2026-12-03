@@ -184,7 +184,7 @@ export default function FaqPage({ onReturnToStore, onNavigatePolicy }) {
             <span>Valerié Customer Concierge &amp; Knowledge Base</span>
           </div>
 
-          <h1 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-tertiary tracking-tight">
+          <h1 className="type-page font-editorial text-brand-tertiary">
             Frequently Asked Questions
           </h1>
 

@@ -23,11 +23,13 @@ export default {
         },
       },
       fontFamily: {
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
-        caps: ['"Tenor Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        serif: ['Supreme', 'Arial', 'sans-serif'],
+        display: ['Supreme', 'Arial', 'sans-serif'],
+        editorial: ['Supreme', 'Arial', 'sans-serif'],
+        caps: ['Supreme', 'Arial', 'sans-serif'],
+        sans: ['Supreme', 'Arial', 'sans-serif'],
       },
+      fontWeight: { light: '400', normal: '400', medium: '500', semibold: '500', bold: '500', extrabold: '700', black: '700' },
       boxShadow: {
         'luxury': '0 10px 30px -10px rgba(38, 21, 61, 0.15)',
         'luxury-hover': '0 20px 40px -15px rgba(131, 102, 176, 0.25)',

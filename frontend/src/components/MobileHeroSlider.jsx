@@ -145,7 +145,7 @@ export default function MobileHeroSlider({
                       </p>
                     )}
                     {slide.title && (
-                      <h3 className="text-lg sm:text-2xl font-editorial font-bold leading-tight text-white">
+                      <h3 className="type-subheading font-editorial text-white">
                         {slide.title}
                       </h3>
                     )}

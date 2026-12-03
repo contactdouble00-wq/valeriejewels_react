@@ -1002,7 +1002,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
               </div>
 
               {/* Title */}
-              <h1 className="font-sans text-xl font-bold text-brand-tertiary leading-snug capitalize">
+              <h1 className="type-product font-sans text-brand-tertiary capitalize">
                 {formatProductTitle(product.name)}
               </h1>
 
@@ -1667,7 +1667,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 </div>
 
                 {/* Title */}
-                <h1 className="font-editorial text-3xl font-bold text-brand-tertiary leading-tight capitalize">
+                <h1 className="type-product font-editorial text-brand-tertiary capitalize">
                   {formatProductTitle(product.name)}
                 </h1>
 

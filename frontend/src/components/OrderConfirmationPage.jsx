@@ -422,7 +422,7 @@ export default function OrderConfirmationPage({
             <span className="px-3 py-1 rounded-full text-[11px] font-caps tracking-widest uppercase font-bold bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
               {isFailedRoute ? 'Order Details' : 'Verifying Payment'}
             </span>
-            <h2 className="text-xl sm:text-2xl font-editorial font-bold text-brand-tertiary">
+            <h2 className="type-section font-editorial text-brand-tertiary">
               {isFailedRoute ? 'Loading Order Details...' : 'Confirming Your Order...'}
             </h2>
             <p className="text-xs sm:text-sm text-brand-muted font-light leading-relaxed">
@@ -475,7 +475,7 @@ export default function OrderConfirmationPage({
             <span className="inline-block px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-caps tracking-widest uppercase font-bold bg-rose-50 text-rose-700 border border-rose-200">
               Payment Incomplete
             </span>
-            <h2 className="text-2xl sm:text-3xl font-editorial font-bold text-brand-tertiary">
+            <h2 className="type-section font-editorial text-brand-tertiary">
               Payment Could Not Be Completed
             </h2>
             <p className="text-xs sm:text-sm text-brand-muted max-w-md mx-auto leading-relaxed">
@@ -582,7 +582,7 @@ export default function OrderConfirmationPage({
             <span className="px-3 py-0.5 rounded-full text-[10px] font-caps tracking-wider uppercase font-bold bg-amber-50 text-amber-800 border border-amber-200">
               Order Reference Notice
             </span>
-            <h2 className="text-xl sm:text-2xl font-editorial font-bold text-brand-tertiary">
+            <h2 className="type-section font-editorial text-brand-tertiary">
               {error?.message || 'Order Awaiting Confirmation'}
             </h2>
             <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
@@ -644,7 +644,7 @@ export default function OrderConfirmationPage({
             <span>Payment Verified & Order Confirmed</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-editorial font-bold text-brand-tertiary">
+          <h1 className="type-page font-editorial text-brand-tertiary">
             Thank you, {customerFirstName}! Your order is confirmed.
           </h1>
 
@@ -756,7 +756,7 @@ export default function OrderConfirmationPage({
           <div className="flex items-center justify-between pb-3 border-b border-brand-border">
             <div className="flex items-center space-x-2">
               <ShoppingBag className="w-4 h-4 text-brand-primary" />
-              <h2 className="text-sm font-caps uppercase tracking-wider font-bold text-brand-tertiary">
+              <h2 className="text-sm font-caps uppercase font-medium text-brand-tertiary">
                 Order Items ({items.length})
               </h2>
             </div>

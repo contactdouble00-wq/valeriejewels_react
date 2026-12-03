@@ -127,7 +127,7 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
           })()}
 
           {/* Product Name */}
-          <h3 className="font-sans text-xs sm:text-sm font-semibold text-brand-tertiary group-hover:text-brand-primary transition-colors cursor-pointer line-clamp-1 leading-snug capitalize">
+          <h3 className="type-card-title min-h-[2.8em] font-sans text-brand-tertiary group-hover:text-brand-primary transition-colors cursor-pointer line-clamp-2 capitalize">
             <a
               href={productHref}
               onClick={handleStageClick}
@@ -147,7 +147,7 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
             {hasMultiVariants && (
               <span className="text-[11px] text-brand-muted font-medium mr-0.5">From</span>
             )}
-            <span className="text-sm sm:text-lg font-bold text-brand-tertiary">
+            <span className="type-price text-brand-tertiary">
               ₹{Math.round(displayPrice).toLocaleString('en-IN')}
             </span>
             {displayMrp > displayPrice && (

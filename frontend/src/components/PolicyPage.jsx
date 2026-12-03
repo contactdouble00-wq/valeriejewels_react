@@ -280,7 +280,7 @@ export default function PolicyPage({
             <span>Official Atelier Commitments</span>
           </div>
 
-          <h1 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-tertiary tracking-tight">
+          <h1 className="type-page font-editorial text-brand-tertiary">
             {currentPolicy.title || 'Legal & Customer Policies'}
           </h1>
 
@@ -439,7 +439,7 @@ export default function PolicyPage({
                   id={sec.id || `section-${i}`}
                   className="p-6 sm:p-7 rounded-2xl bg-white border border-brand-border shadow-xs space-y-3 scroll-mt-32"
                 >
-                  <h2 className="font-sans text-base sm:text-lg font-bold text-brand-tertiary">
+                  <h2 className="type-section font-sans text-brand-tertiary">
                     {sec.heading}
                   </h2>
                   <div className="text-xs sm:text-sm text-brand-muted/90 font-light leading-relaxed">

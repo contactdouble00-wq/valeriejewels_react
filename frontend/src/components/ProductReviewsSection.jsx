@@ -191,7 +191,7 @@ export default function ProductReviewsSection({
               {avgRatingNumber.toFixed(1)} ★ Rated
             </span>
           </div>
-          <h2 className="font-serif text-lg sm:text-xl font-bold text-brand-tertiary mt-0.5">
+          <h2 className="type-section font-serif text-brand-tertiary mt-0.5">
             Verified Customer Reviews
           </h2>
         </div>

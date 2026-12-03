@@ -88,7 +88,7 @@ export default function AuthModal({ onOpenTracking }) {
               <div className="w-16 h-16 mx-auto rounded-full bg-brand-primary-light flex items-center justify-center text-brand-primary text-xl font-bold font-editorial border border-brand-primary/20 shadow-inner">
                 {user.name ? user.name.charAt(0).toUpperCase() : 'V'}
               </div>
-              <h2 className="font-editorial text-2xl font-bold text-brand-tertiary">
+              <h2 className="type-section font-editorial text-brand-tertiary">
                 {user.name}
               </h2>
               <p className="text-xs text-brand-muted font-light">{user.email}</p>

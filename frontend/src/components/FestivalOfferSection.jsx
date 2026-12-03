@@ -103,7 +103,7 @@ export default function FestivalOfferSection({
               <span>{badgeText}</span>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-editorial font-bold text-white tracking-wide">
+            <h2 className="type-section font-editorial text-white">
               {headline}
             </h2>
 

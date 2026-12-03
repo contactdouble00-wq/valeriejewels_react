@@ -86,7 +86,7 @@ export default function NotFoundPage({ onNavigateHome, onSelectCategory, onSearc
             <span>Error 404 • Destination Unreachable</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-editorial font-bold text-brand-tertiary tracking-tight leading-tight">
+          <h1 className="type-page font-editorial text-brand-tertiary">
             This Piece Seems to Have <br />
             <span className="italic font-normal text-brand-primary">Wandered Out of Sight</span>
           </h1>
