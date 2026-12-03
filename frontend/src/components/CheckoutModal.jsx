@@ -239,13 +239,21 @@ export default function CheckoutModal({
   useEffect(() => {
     if (!isOpen) { setSettingsLoading(true); return; }
     let cancelled = false;
+    let loadingTimer;
+    const loadingStarted = performance.now();
     setSettingsLoading(true);
     setSettingsError('');
     apiService.getPaymentSettings({ requireFresh: true }).then((s) => {
       if (!cancelled) setPaymentSettings((prev) => ({ ...prev, ...s }));
     }).catch((err) => { if (!cancelled) setSettingsError(err.message); })
-      .finally(() => { if (!cancelled) setSettingsLoading(false); });
-    return () => { cancelled = true; };
+      .finally(() => {
+        if (cancelled) return;
+        // Keep the branded introduction readable without delaying slower requests further.
+        loadingTimer = window.setTimeout(() => {
+          if (!cancelled) setSettingsLoading(false);
+        }, Math.max(0, 1200 - (performance.now() - loadingStarted)));
+      });
+    return () => { cancelled = true; window.clearTimeout(loadingTimer); };
   }, [isOpen, settingsRetry]);
 
   // 2. Load Saved or Authenticated Customer Data
@@ -1071,8 +1079,6 @@ export default function CheckoutModal({
       : 0
   ) || 0;
 
-  // Dynamic calculation for green savings banner (e.g. ₹900.00 saved so far)
-  const totalSavings = Math.max(0, totalMrp - dueNow - dueOnDelivery);
   const isPrepaidReminderVisible = showPrepaidReminder && paymentType === 'partial' && step === 'details_payment';
 
   const isPrepaid = paymentType === 'full_prepaid';
@@ -1110,13 +1116,13 @@ export default function CheckoutModal({
         {couponApplied && calcData?.applied_coupon && <p role="status" className="text-[11px] text-[#137333]">Coupon {calcData.applied_coupon.code} applied: ₹{money(calcData.applied_coupon.amount_saved)} off</p>}
         {availableCoupons.length > 0 && (
           <>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
+            <button type="button" aria-expanded={showAllCoupons} onClick={() => setShowAllCoupons(open => !open)} className="w-full flex items-center gap-1.5 text-xs font-semibold text-[#3C334B]">
               <Tag className="w-3.5 h-3.5 text-[#72549B]" />
               <span>Available Offers &amp; Coupons</span>
               <span className="text-[#8D849B] font-medium">{availableCoupons.length}</span>
-              {availableCoupons.length > 2 && <button type="button" onClick={() => setShowAllCoupons(!showAllCoupons)} className="ml-auto text-[11px] text-[#72549B]">{showAllCoupons ? 'Show less' : 'View all'}</button>}
-            </div>
-            {(showAllCoupons ? availableCoupons : availableCoupons.slice(0, 2)).map((coupon) => {
+              <ChevronRight aria-hidden="true" className={`ml-auto w-4 h-4 transition-transform motion-reduce:transition-none ${showAllCoupons ? 'rotate-90' : ''}`} />
+            </button>
+            {showAllCoupons && availableCoupons.map((coupon) => {
               const applied = couponApplied && (calcData?.applied_coupon?.code === coupon.code || couponCode === coupon.code);
               const minOrder = Number(coupon.min_order_amount) || 0;
               const applicable = subtotal >= minOrder;
@@ -1342,7 +1348,6 @@ export default function CheckoutModal({
             {step !== 'confirmed' ? <button type="button" onClick={handleAttemptClose} aria-label="Close" className="p-1.5 rounded-lg text-[#7E768A] hover:bg-[#F7F5FA] active:scale-95 transition"><X className="w-[19px] h-[19px]" strokeWidth={1.9} /></button> : <span className="w-[31px]" />}
           </div>
           <div className="bg-[#1F1235] text-white text-center px-3 py-2 text-[10.5px] font-bold tracking-[0.04em] uppercase">Prepaid orders = ₹{prepaidDiscount} off + Free luxury gift + Priority shipping</div>
-          <div id="checkout-savings-banner" className="bg-[#E6F4EA] border-b border-[#C6E7CF] text-[#137333] text-center px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200">Yay! You've saved ₹{money(totalSavings)} so far</div>
         </header>
         {submitError && <div role="alert" className="m-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 shrink-0"><AlertCircle className="w-4 h-4 shrink-0" /><span>{submitError}</span></div>}
 
@@ -1576,23 +1581,16 @@ export default function CheckoutModal({
                   {email && <p>{email}</p>}
                 </div>
               ) : (
-                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-[#72549B] text-xs font-semibold flex items-center justify-center gap-1.5 transition"><MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={2.1} /><span>+ Add Mobile Number &amp; Delivery Address</span></button>
+                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="w-full p-3 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-left text-xs transition">
+                  <span className="flex items-center gap-1.5 font-semibold text-[#72549B]"><MapPin className="w-3.5 h-3.5 shrink-0" />Your delivery address</span>
+                  <span className="block mt-2 text-[#736A82]">Full name · Mobile number</span>
+                  <span className="block mt-1 text-[#736A82]">House / flat, street, locality</span>
+                  <span className="block mt-1 text-[#736A82]">City, state, PIN code</span>
+                  <span className="block mt-2 font-semibold text-[#72549B]">Tap to add your details before payment</span>
+                </button>
               )}
             </section>
 
-            <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded border border-[#E2DCEB] text-[10px] font-extrabold text-[#002970]">Paytm</span>
-                  <span className="w-5 h-5 rounded-full bg-[#5F259F] text-white text-[10px] font-bold flex items-center justify-center">पे</span>
-                </div>
-                <button type="button" onClick={() => { setShowAllCoupons(true); document.getElementById('checkout-coupon-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="text-[11px] font-semibold text-[#6E647D] flex items-center gap-0.5 hover:text-[#72549B]"><span>View all offers</span><ChevronRight className="w-3 h-3" strokeWidth={2.2} /></button>
-              </div>
-              <div className="border border-[#E2DCEB] rounded-xl p-2.5 flex items-center gap-3 bg-[#FCFBFE]">
-                <div className="w-9 h-9 rounded-lg border border-[#E2DCEB] bg-white flex items-center justify-center shrink-0"><span className="text-[10px] font-extrabold text-[#00BAF2]">Pay<span className="text-[#002970]">tm</span></span></div>
-                <div><p className="text-xs font-bold text-[#1F1235]">Get up to ₹200 Cashback</p><p className="text-[11px] text-[#7A7189]">Use PAYTM App and win cashback as per spend.</p></div>
-              </div>
-            </section>
 
             <section className="pt-1 space-y-2">
               <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
