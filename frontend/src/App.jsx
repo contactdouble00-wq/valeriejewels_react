@@ -1,5 +1,5 @@
 import FastrrReturn from './components/FastrrReturn';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ShoppingBag,
   Heart,
@@ -104,6 +104,10 @@ function StorefrontContent({
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [activeTrackingOrderNumber, setActiveTrackingOrderNumber] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchInputRef = useRef(null);
+  useEffect(() => {
+    if (isSearchOpen) searchInputRef.current?.focus();
+  }, [isSearchOpen]);
 
   // Helper to extract order reference from query parameters, hash, or path
   const parseTrackingOrderFromUrl = () => {
@@ -876,11 +880,13 @@ function StorefrontContent({
         </nav>
 
         {/* Search Input Bar (Dropdown toggle) */}
-        {isSearchOpen && (
-          <div className="border-t border-brand-border bg-white px-4 py-3 shadow-md animate-in slide-in-from-top-1 duration-200">
+        <div className={`grid overflow-hidden bg-white transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${isSearchOpen ? 'grid-rows-[1fr] opacity-100 border-t border-brand-border shadow-md' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`} aria-hidden={!isSearchOpen} inert={!isSearchOpen}>
+          <div className="min-h-0 overflow-hidden px-4">
+          <div className="py-3">
             <div className="max-w-2xl mx-auto flex items-center space-x-3">
               <Search className="w-4 h-4 text-brand-primary shrink-0" />
               <input
+                ref={searchInputRef}
                 type="text"
                 placeholder="Search jhumka boxes, necklaces, anti-tarnish jewelry..."
                 value={searchQuery}
@@ -891,7 +897,6 @@ function StorefrontContent({
                     if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth' });
                   }
                 }}
-                autoFocus
                 className="w-full text-xs sm:text-sm bg-transparent border-none outline-none text-brand-tertiary placeholder:text-brand-tertiary/40"
               />
               {searchQuery && (
@@ -911,7 +916,8 @@ function StorefrontContent({
               </button>
             </div>
           </div>
-        )}
+          </div>
+        </div>
 
       </header>
 

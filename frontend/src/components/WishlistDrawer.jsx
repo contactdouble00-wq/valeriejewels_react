@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Heart,
@@ -23,6 +23,15 @@ export default function WishlistDrawer({ onSelectProduct }) {
 
   const { addToCart, setIsCartOpen } = useCart();
   const [movingId, setMovingId] = React.useState(null);
+  const [rendered, setRendered] = useState(isWishlistOpen);
+  useEffect(() => {
+    if (isWishlistOpen) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [isWishlistOpen]);
 
   // Close on Escape key
   useEffect(() => {
@@ -37,7 +46,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
 
   // Prevent background body scroll when drawer is open
   useEffect(() => {
-    if (isWishlistOpen) {
+    if (rendered) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -45,9 +54,9 @@ export default function WishlistDrawer({ onSelectProduct }) {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isWishlistOpen]);
+  }, [rendered]);
 
-  if (!isWishlistOpen) return null;
+  if (!rendered) return null;
 
   const handleMoveToBag = (item) => {
     setMovingId(item.id);
@@ -70,15 +79,15 @@ export default function WishlistDrawer({ onSelectProduct }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className={`fixed inset-0 z-50 overflow-hidden ${isWishlistOpen ? '' : 'pointer-events-none'}`}>
       {/* Backdrop */}
       <div
         onClick={closeWishlist}
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
+        className={`absolute inset-0 bg-black/50 backdrop-blur-sm ${isWishlistOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col transform transition-transform duration-300 ease-out">
+        <div className={`w-screen max-w-md bg-white shadow-2xl flex flex-col ${isWishlistOpen ? 'wishlist-panel-in' : 'wishlist-panel-out'}`}>
 
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-brand-border flex items-center justify-between bg-brand-surface/70 backdrop-blur">

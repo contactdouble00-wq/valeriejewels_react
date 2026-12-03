@@ -1306,9 +1306,6 @@ export default function CheckoutModal({
               <span className="w-4 h-4 rounded-full bg-[#137333] text-white text-[10px] font-bold flex items-center justify-center shrink-0">%</span>
               <span>₹{prepaidDiscount} OFF on prepaid order</span>
             </div>
-            <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
-              Pay by UPI (Google Pay • PhonePe • Paytm)
-            </button>
             <div className="grid grid-cols-5 gap-2 pt-1">
               {UPI_APPS.map((app) => (
                 <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="checkout-upi-app relative flex flex-col items-center justify-center h-[64px] py-2 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
@@ -1317,6 +1314,9 @@ export default function CheckoutModal({
                 </button>
               ))}
             </div>
+            <button type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e)} className="w-full py-2.5 px-3 rounded-xl bg-[#0B875B] hover:bg-[#09734D] active:scale-[0.99] text-white text-xs font-bold text-center transition disabled:opacity-50">
+              Pay by UPI (Google Pay • PhonePe • Paytm)
+            </button>
             <div className="text-center pt-0.5">
               {' '}
               <button type="button" onClick={() => setShowUpiInput(!showUpiInput)} className="text-[11px] font-semibold text-[#72549B] hover:underline">{showUpiInput ? 'Cancel UPI ID' : 'Add UPI ID'}</button>
@@ -1564,6 +1564,18 @@ export default function CheckoutModal({
               <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
+            <section className="pt-1 space-y-2">
+              <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
+              <div className="bg-white border border-[#E2DCEB] rounded-2xl divide-y divide-[#EFEBF5] overflow-hidden">
+                {onlineEnabled && renderPaymentOption('upi', 'UPI payment', Smartphone)}
+                {paymentSettings.partial_cod_enabled && partialSplit?.enabled !== false && renderPaymentOption('partial_cod', 'Partial COD', Banknote)}
+                {onlineEnabled && renderPaymentOption('card', 'Credit/Debit Card', CreditCard)}
+                {onlineEnabled && renderPaymentOption('netbanking', 'Net Banking', Landmark)}
+                {onlineEnabled && renderPaymentOption('wallet', 'Wallets', Wallet)}
+                {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
+              </div>
+            </section>
+
             {renderCouponSection()}
 
             <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
@@ -1587,19 +1599,6 @@ export default function CheckoutModal({
                   <span className="block mt-2 font-semibold text-[#72549B]">Tap to add your details before payment</span>
                 </button>
               )}
-            </section>
-
-
-            <section className="pt-1 space-y-2">
-              <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
-              <div className="bg-white border border-[#E2DCEB] rounded-2xl divide-y divide-[#EFEBF5] overflow-hidden">
-                {onlineEnabled && renderPaymentOption('upi', 'UPI payment', Smartphone)}
-                {paymentSettings.partial_cod_enabled && partialSplit?.enabled !== false && renderPaymentOption('partial_cod', 'Partial COD', Banknote)}
-                {onlineEnabled && renderPaymentOption('card', 'Credit/Debit Card', CreditCard)}
-                {onlineEnabled && renderPaymentOption('netbanking', 'Net Banking', Landmark)}
-                {onlineEnabled && renderPaymentOption('wallet', 'Wallets', Wallet)}
-                {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
-              </div>
             </section>
 
             <section className="bg-white border border-[#E2DCEB] rounded-2xl overflow-hidden">

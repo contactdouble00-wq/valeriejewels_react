@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+.mobile-menu-panel-in { animation: mobile-menu-enter 300ms cubic-bezier(.22, 1, .36, 1) both; }
+.mobile-menu-panel-out { animation: mobile-menu-exit 300ms ease-in both; }
+.mobile-menu-backdrop-in { animation: mobile-menu-fade-in 300ms ease-out both; }
+.mobile-menu-backdrop-out { animation: mobile-menu-fade-out 300ms ease-in both; }
+.wishlist-panel-in { animation: wishlist-enter 300ms cubic-bezier(.22, 1, .36, 1) both; }
+.wishlist-panel-out { animation: wishlist-exit 300ms ease-in both; }
+@keyframes mobile-menu-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes mobile-menu-exit { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes mobile-menu-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mobile-menu-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes wishlist-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes wishlist-exit { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu-panel-in, .mobile-menu-panel-out, .mobile-menu-backdrop-in, .mobile-menu-backdrop-out, .wishlist-panel-in, .wishlist-panel-out { animation-duration: 1ms; }
+}
+
 :root {
   --font-ui: 'Supreme', Arial, sans-serif;
   --type-hero: 2rem;

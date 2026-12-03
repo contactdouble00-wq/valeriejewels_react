@@ -1,5 +1,5 @@
 .checkout-loading-overlay {
-  background: rgb(250 248 252 / 80%);
+  background: rgb(250 248 252 / 90%);
   animation: checkout-loading-enter 350ms ease-out both;
 }
 .checkout-loading-content { animation: checkout-loading-enter 500ms ease-out both; }

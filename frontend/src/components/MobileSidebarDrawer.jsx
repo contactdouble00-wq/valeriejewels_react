@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   ChevronRight,
@@ -36,6 +36,15 @@ export default function MobileSidebarDrawer({
   onOpenContact,
 }) {
   const { content } = useSiteContent();
+  const [rendered, setRendered] = useState(isOpen);
+  useEffect(() => {
+    if (isOpen) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -49,7 +58,7 @@ export default function MobileSidebarDrawer({
 
   // Lock background scroll when open
   useEffect(() => {
-    if (isOpen) {
+    if (rendered) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -57,9 +66,9 @@ export default function MobileSidebarDrawer({
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen]);
+  }, [rendered]);
 
-  if (!isOpen) return null;
+  if (!rendered) return null;
 
   const handleCategoryClick = (catSlug) => {
     if (onSelectCategory) {
@@ -79,16 +88,16 @@ export default function MobileSidebarDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 lg:hidden overflow-hidden">
+    <div className={`fixed inset-0 z-50 lg:hidden overflow-hidden ${isOpen ? '' : 'pointer-events-none'}`}>
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity duration-300 animate-fade-in"
+        className={`fixed inset-0 bg-black/50 backdrop-blur-xs ${isOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
       />
 
       {/* Slide-out Sidebar Drawer from Left */}
       <div className="fixed inset-y-0 left-0 max-w-full flex pr-10">
-        <div className="w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col justify-between transform transition-transform duration-300 ease-out">
+        <div className={`w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col justify-between ${isOpen ? 'mobile-menu-panel-in' : 'mobile-menu-panel-out'}`}>
 
           {/* Top Section: Brand Header */}
           <div className="p-4 border-b border-brand-border/70 flex items-center justify-between bg-brand-surface/60">
