@@ -129,7 +129,6 @@ export default function CheckoutModal({
   const [orderSummaryOpen, setOrderSummaryOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [showExitIntent, setShowExitIntent] = useState(false);
-  const [showPrepaidReminder, setShowPrepaidReminder] = useState(false);
   const [checkoutToast, setCheckoutToast] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponInput, setCouponInput] = useState('');
@@ -153,11 +152,6 @@ export default function CheckoutModal({
     return () => clearTimeout(timer);
   }, [checkoutToast]);
 
-  useEffect(() => {
-    if (!isOpen || paymentType !== 'partial' || step !== 'details_payment') {
-      setShowPrepaidReminder(false);
-    }
-  }, [isOpen, paymentType, step]);
 
   // Server Calculation & Submission States
   const [calcData, setCalcData] = useState(null);
@@ -1241,8 +1235,6 @@ export default function CheckoutModal({
 
   const selectPaymentMethod = (method) => {
     const type = method === 'partial_cod' ? 'partial' : method === 'cod' ? 'cod' : 'full_prepaid';
-    if (type === 'partial' && isPrepaid) setShowPrepaidReminder(true);
-    if (type !== 'partial') setShowPrepaidReminder(false);
     setPaymentType(type);
     setSelectedPaymentMethod(method);
   };
@@ -1287,15 +1279,23 @@ export default function CheckoutModal({
             </span>
           </div>
         </button>
-        {isPartial && selected && (
-          <details open={showPrepaidReminder} onToggle={(e) => setShowPrepaidReminder(e.currentTarget.open)} className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
-            <summary className="cursor-pointer text-sm font-semibold text-amber-900">You’re losing a mystery gift worth ₹399</summary>
-            <p className="mt-2 text-xs leading-relaxed text-amber-900">Your surprise gift is included only with full prepaid payment. Switch back to keep it and save ₹{prepaidDiscount}.</p>
-            <button type="button" onClick={() => selectPaymentMethod('upi')} className="mt-3 rounded-lg bg-[#72549B] px-4 py-2 text-xs font-bold text-white">Switch to prepaid</button>
-          </details>
+        {isPartial && (
+          <div className={`checkout-option-expand ${selected ? 'is-expanded' : ''}`} inert={!selected} aria-hidden={!selected}>
+            <div className="checkout-option-expand-inner">
+              <div className="mt-3 rounded-xl border border-[#DDCEED] bg-gradient-to-br from-[#FAF5FF] to-[#FFF5E7] p-3 flex items-center gap-3">
+                <img src="/images/mystery-gift.svg" alt="Wrapped mystery gift with a gold ribbon" width="80" height="80" className="w-20 h-20 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#362047]">Don’t miss your surprise!</p>
+                  <p className="mt-1 text-xs text-[#736080]">You’re losing a gift worth <strong>₹399</strong>.</p>
+                  <button type="button" onClick={() => selectPaymentMethod('upi')} className="mt-2 rounded-lg bg-[#72549B] px-3 py-2 text-xs font-bold text-white">Keep my gift · Pay prepaid</button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
-        {isUpi && selected && (
-          <div className="mt-3 space-y-2.5">
+        {isUpi && (
+          <div className={`checkout-option-expand ${selected ? 'is-expanded' : ''}`} inert={!selected} aria-hidden={!selected}>
+          <div className="checkout-option-expand-inner"><div className="mt-3 space-y-2.5">
             <div className="bg-[#E6F4EA] border border-[#C6E7CF] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#137333]">
               <span className="w-4 h-4 rounded-full bg-[#137333] text-white text-[10px] font-bold flex items-center justify-center shrink-0">%</span>
               <span>₹{prepaidDiscount} OFF on prepaid order</span>
@@ -1305,9 +1305,9 @@ export default function CheckoutModal({
             </button>
             <div className="grid grid-cols-5 gap-2 pt-1">
               {UPI_APPS.map((app) => (
-                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="relative flex flex-col items-center justify-center min-h-[82px] py-3 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
+                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="checkout-upi-app relative flex flex-col items-center justify-center h-[64px] py-2 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
                   {isSubmitting && selectedUpiApp === app.id ? <span className="w-5 h-5 rounded-full border-2 border-[#137333] border-t-transparent animate-spin" /> : app.icon}
-                  <span className="text-[10px] font-medium text-[#4A4256] mt-2 w-full text-center">{app.name}</span>
+                  <span className="text-[10px] font-medium text-[#4A4256] mt-1 w-full text-center">{app.name}</span>
                 </button>
               ))}
             </div>
@@ -1322,7 +1322,7 @@ export default function CheckoutModal({
                 </div>
               )}
             </div>
-          </div>
+          </div></div></div>
         )}
       </div>
     );
