@@ -1145,9 +1145,14 @@ export default function CheckoutModal({
 
   if (settingsLoading || settingsError) {
     return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-5">
-      <div className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4">
-        <h2 className="text-xl font-semibold">Secure checkout</h2>
-        <p>{settingsLoading ? 'Loading checkout…' : 'Checkout settings could not be loaded.'}</p>
+      <div className="checkout-loading-card bg-white rounded-2xl p-8 max-w-sm w-full space-y-5 text-center">
+        <div className="checkout-brand text-3xl text-[#72549B]">VALERIÉ</div>
+        {settingsLoading && <div className="checkout-loading-emblem" aria-hidden="true"><ShieldCheck className="w-8 h-8" /></div>}
+        <div role="status" aria-live="polite">
+          <h2 className="text-lg font-semibold text-[#1F1235]">{settingsLoading ? 'Preparing your checkout' : 'Unable to open checkout'}</h2>
+          <p className="mt-2 text-sm text-[#736A82]">{settingsLoading ? 'Getting everything ready for your order…' : 'Checkout settings could not be loaded.'}</p>
+        </div>
+        {settingsLoading && <div className="checkout-loading-track" aria-hidden="true"><span /></div>}
         {settingsError && <p role="alert" className="text-red-700">{settingsError}</p>}
         {!settingsLoading && <button className="w-full bg-purple-800 text-white p-3 rounded-xl" onClick={() => setSettingsRetry(n => n + 1)}>Retry</button>}
         <button onClick={onClose} className="w-full p-2">Back to bag</button>

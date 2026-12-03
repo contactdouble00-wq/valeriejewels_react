@@ -1,3 +1,33 @@
+.checkout-loading-card { animation: checkout-loading-enter 260ms ease-out both; }
+.checkout-loading-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 24px auto;
+  color: #72549b;
+  background: #f7f2fc;
+  border-radius: 50%;
+}
+.checkout-loading-emblem::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #e8def2;
+  border-top-color: #72549b;
+  border-radius: 50%;
+  animation: checkout-loading-spin 1.2s linear infinite;
+}
+.checkout-loading-track { height: 3px; overflow: hidden; border-radius: 4px; background: #eee7f5; }
+.checkout-loading-track span { display: block; width: 40%; height: 100%; background: #72549b; animation: checkout-loading-progress 1.4s ease-in-out infinite; }
+@keyframes checkout-loading-spin { to { transform: rotate(360deg); } }
+@keyframes checkout-loading-progress { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+@keyframes checkout-loading-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .checkout-loading-card, .checkout-loading-emblem::after, .checkout-loading-track span { animation: none; }
+}
+
 .checkout-surface {
   --color-primary: #72549b;
   --color-primary-hover: #5f4385;

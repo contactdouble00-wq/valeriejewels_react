@@ -58,16 +58,16 @@ export default function CartDrawer({ onProceedToCheckout }) {
   if (!isCartOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Dimmed Blur Backdrop */}
       <div
         onClick={closeCart}
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+        className="cart-opening-backdrop absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
 
       {/* Slide-out Drawer Panel (100% width on mobile, 440px on desktop) */}
       <div className="fixed inset-0 sm:inset-y-0 sm:left-auto sm:right-0 w-full sm:w-[440px] max-w-full flex justify-end pointer-events-none">
-        <div className="w-full sm:w-[440px] max-w-full h-full max-h-[100dvh] bg-white shadow-2xl flex flex-col border-l border-brand-border animate-in slide-in-from-right duration-300 pointer-events-auto">
+        <div className="cart-opening-panel w-full sm:w-[440px] max-w-full h-full max-h-[100dvh] bg-white shadow-2xl flex flex-col border-l border-brand-border pointer-events-auto">
 
           {/* 1. Drawer Header */}
           <div className="p-4 sm:p-5 border-b border-brand-border flex items-center justify-between bg-[#FAF7FC] shrink-0">
