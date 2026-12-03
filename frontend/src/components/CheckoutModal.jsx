@@ -251,7 +251,7 @@ export default function CheckoutModal({
         // Keep the branded introduction readable without delaying slower requests further.
         loadingTimer = window.setTimeout(() => {
           if (!cancelled) setSettingsLoading(false);
-        }, Math.max(0, 1200 - (performance.now() - loadingStarted)));
+        }, Math.max(0, 2600 - (performance.now() - loadingStarted)));
       });
     return () => { cancelled = true; window.clearTimeout(loadingTimer); };
   }, [isOpen, settingsRetry]);
