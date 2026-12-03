@@ -5,6 +5,7 @@ import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
 import paytmIcon from '../assets/Payment_icons/paytm.png';
 import { startFastrrCheckout } from '../utils/fastrrCheckout';
 import {
+  ShoppingBag,
   X,
   ShieldCheck,
   Lock,
@@ -2024,37 +2025,34 @@ export default function CheckoutModal({
           EXIT-INTENT RETENTION POPUP (High Conversion Safeguard)
       ══════════════════════════════════════════════════════════════ */}
       {showExitIntent && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
-          <div className="relative w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl border border-gray-200 space-y-4">
-            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
-
-            </div>
+        <div role="dialog" aria-modal="true" aria-labelledby="checkout-exit-title" className="checkout-loading-content fixed inset-0 z-[110] flex flex-col items-center bg-[#FAF8FC] overflow-y-auto px-6 py-8 sm:py-12">
+          <div className="checkout-brand text-xl text-[#72549B]">VALERIÉ</div>
+          <div className="w-full max-w-md my-auto py-10 text-center space-y-6">
+            <div className="w-16 h-16 rounded-full bg-[#EFE7F7] text-[#72549B] mx-auto flex items-center justify-center"><ShoppingBag className="w-7 h-7" strokeWidth={1.5} /></div>
 
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-gray-900">
-                {paymentSettings.exit_intent_title || 'Wait! Are you sure you want to exit?'}
+              <h3 id="checkout-exit-title" className="text-2xl sm:text-3xl font-editorial text-[#26153D]">
+                Your favourites are one step closer
               </h3>
-              <p className="text-xs text-gray-500 font-light leading-relaxed">
-                {paymentSettings.exit_intent_message || 'High-demand handcrafted pieces in your bag might sell out before your next visit.'}
+              <p className="text-sm text-[#726A7E] leading-relaxed pt-2">
+                Take a moment to review your order. You can check your delivery details and total before completing payment.
               </p>
             </div>
 
-            {paymentType === 'full_prepaid' && <div className="p-3 rounded-2xl bg-gradient-to-r from-purple-50 to-pink-50 border border-brand-primary/20 text-xs">
-              <span className="font-bold text-brand-primary block">
-                 Mystery Gift Reserved
-              </span>
-              <span className="text-[11px] text-gray-700">
-                Order within the next 10 minutes to claim your gift!
-              </span>
+            {paymentType === 'full_prepaid' && <div className="p-4 rounded-2xl bg-white border border-[#E2DCEB] flex items-center gap-4 text-left">
+              <img src="/images/mystery-gift.svg" alt="Wrapped mystery gift" width="64" height="64" className="w-16 h-16 shrink-0" />
+              <div><span className="font-semibold text-[#26153D] block text-sm">A little surprise, on us</span>
+              <span className="text-xs text-[#726A7E] block mt-1 leading-relaxed">Your prepaid order includes a mystery gift worth ₹399.</span></div>
             </div>}
 
             <div className="space-y-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowExitIntent(false)}
-                className="w-full py-3.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-caps tracking-wider uppercase font-bold shadow-md transition-all cursor-pointer"
+                autoFocus
+                className="w-full py-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                RESUME 1-CLICK ORDER
+                <ShieldCheck className="w-4 h-4" /> Continue secure checkout
               </button>
               <button
                 type="button"
@@ -2062,9 +2060,9 @@ export default function CheckoutModal({
                   setShowExitIntent(false);
                   onClose();
                 }}
-                className="w-full py-2 text-[11px] text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+                className="w-full py-3 text-xs text-[#726A7E] hover:text-[#26153D] underline underline-offset-4 transition-colors cursor-pointer"
               >
-                Leave anyway
+                Back to shopping
               </button>
             </div>
           </div>

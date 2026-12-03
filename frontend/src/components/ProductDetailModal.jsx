@@ -1267,43 +1267,19 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
           </div>
         ) : null}
 
-        {/* Mobile Pinned Bottom CTA Bar */}
+        {/* Persistent selected-product price and checkout action. */}
         {product && (
-          <div className="shrink-0 bg-white/95 backdrop-blur-md border-t border-brand-border p-3 flex flex-col gap-2 shadow-lg z-20">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => toggleWishlist(product)}
-                className={`p-3 rounded-xl border transition-all shrink-0 ${
-                  wishlisted
-                    ? 'border-rose-300 bg-rose-50 text-rose-500'
-                    : 'border-brand-border text-brand-tertiary hover:text-rose-500 bg-white'
-                }`}
-                title={wishlisted ? 'Saved' : 'Save'}
-                aria-label="Save piece"
-              >
-                <Heart className={`w-5 h-5 ${wishlisted ? 'fill-rose-500 stroke-rose-500' : 'stroke-[1.8]'}`} />
-              </button>
-
-              <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    aria-label="Order Now"
-                    className="flex-1 min-w-0 px-2 sm:px-6 min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] active:scale-[0.99] text-white flex items-center justify-center gap-2 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer group select-none"
-                  >
-                    <OrderNowButtonContent />
-                  </button>
-
-              <button
-                onClick={handleAdd}
-                className="p-3 rounded-xl border border-brand-border bg-brand-surface hover:bg-brand-primary hover:text-white text-brand-tertiary transition-all shrink-0"
-                title="Add to Bag"
-              >
-                <ShoppingBag className="w-5 h-5" />
-              </button>
+          <div className="shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+            <div className="flex-1 min-w-0" aria-live="polite">
+              <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
+              <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
+                <span className="text-xl font-bold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
+                {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
+              </div>
             </div>
+            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-7 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors">Buy now</button>
           </div>
         )}
-
       </div>
 
       {/* ========================================================================= */}
@@ -2039,6 +2015,20 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
 
           </div>
         ) : null}
+
+        {/* Persistent selected-product price and checkout action. */}
+        {product && (
+          <div className="shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+            <div className="flex-1 min-w-0" aria-live="polite">
+              <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
+              <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
+                <span className="text-xl font-bold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
+                {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
+              </div>
+            </div>
+            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-7 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors">Buy now</button>
+          </div>
+        )}
 
         {/* Desktop Link Copied Toast */}
         {copiedNotice && (
