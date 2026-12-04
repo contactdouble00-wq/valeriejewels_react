@@ -10,9 +10,6 @@ import {
   Tag,
   Gift,
   ArrowRight,
-  FileText,
-  RotateCcw,
-  HelpCircle
 } from 'lucide-react';
 import InstagramIcon from './InstagramIcon';
 import { useSiteContent } from '../context/SiteContentContext';
@@ -30,9 +27,6 @@ export default function MobileSidebarDrawer({
   openAuthModal,
   isAuthenticated = false,
   user = null,
-  onOpenPolicy,
-  onOpenFaqs,
-  onOpenContact,
 }) {
   const { content } = useSiteContent();
   const [rendered, setRendered] = useState(isOpen);
@@ -271,106 +265,6 @@ export default function MobileSidebarDrawer({
               </button>
             </div>
 
-            {/* 4. Customer Policies & Legal Section */}
-            <div className="pt-3 border-t border-brand-border/70 space-y-1">
-              <div className="px-3 pb-1.5 text-[10.5px] font-caps uppercase tracking-wider text-brand-muted/80 font-bold">
-                Policies &amp; Legal
-              </div>
-
-              {/* Shipping & Delivery */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenPolicy) onOpenPolicy('shipping');
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <Truck className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>Shipping &amp; Delivery</span>
-                </div>
-                <span className="text-[10px] text-brand-primary font-bold">5-7 Days</span>
-              </button>
-
-              {/* Returns & Refunds */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenPolicy) onOpenPolicy('refund');
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <RotateCcw className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>Returns &amp; Refunds</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-muted/50" />
-              </button>
-
-              {/* Privacy Policy */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenPolicy) onOpenPolicy('privacy');
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <FileText className="w-3.5 h-3.5 text-brand-muted" />
-                  <span>Privacy Policy (DPDP)</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-muted/50" />
-              </button>
-
-              {/* Terms of Service */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenPolicy) onOpenPolicy('terms');
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <FileText className="w-3.5 h-3.5 text-brand-muted" />
-                  <span>Terms &amp; Conditions</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-muted/50" />
-              </button>
-
-              {/* FAQs */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenFaqs) onOpenFaqs();
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <HelpCircle className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>Frequently Asked Questions</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-muted/50" />
-              </button>
-
-              {/* Contact Atelier & Concierge */}
-              <button
-                onClick={() => {
-                  onClose();
-                  if (onOpenContact) {
-                    onOpenContact();
-                  } else {
-                    window.location.href = '/contact-us';
-                  }
-                }}
-                className="w-full px-3 py-2 rounded-xl text-left font-sans text-xs font-semibold text-brand-primary hover:bg-brand-primary-light/50 flex items-center justify-between transition-colors"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <MessageCircle className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>Contact Atelier &amp; Support</span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-muted/50" />
-              </button>
-            </div>
 
           </div>
 

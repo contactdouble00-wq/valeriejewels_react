@@ -1353,9 +1353,6 @@ function StorefrontContent({
         openAuthModal={openAuthModal}
         isAuthenticated={isAuthenticated}
         user={user}
-        onOpenPolicy={onOpenPolicy}
-        onOpenFaqs={onOpenFaqs}
-        onOpenContact={onOpenContact}
       />
 
       {/* Wishlist Toast Notification */}
