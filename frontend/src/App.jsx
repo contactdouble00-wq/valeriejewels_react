@@ -96,6 +96,7 @@ function StorefrontContent({
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery || '');
   const [selectedSort, setSelectedSort] = useState('popular');
   const [productsLoading, setProductsLoading] = useState(true);
+  const [storefrontReady, setStorefrontReady] = useState(false);
   const [activePdpSlug, setActivePdpSlug] = useState(null);
   const [activePdpProduct, setActivePdpProduct] = useState(null);
   const [apiHealth, setApiHealth] = useState(null);
@@ -292,7 +293,30 @@ function StorefrontContent({
   }, [user?.id, user?.email, user?.phone]);
 
   // Dynamic Site Content from context
-  const { content } = useSiteContent();
+  const { content, loading: siteContentLoading } = useSiteContent();
+  useEffect(() => {
+    if (siteContentLoading || productsLoading || storefrontReady) return;
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    const imageUrl = mobile
+      ? content?.mobileSlider?.slides?.find(slide => slide.isActive !== false)?.imageUrl
+      : content?.heroBanner?.rightImageUrl;
+    if (!imageUrl) {
+      setStorefrontReady(true);
+      return;
+    }
+    const image = new Image();
+    const finish = () => setStorefrontReady(true);
+    const fallback = window.setTimeout(finish, 2500);
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = imageUrl;
+    if (image.complete) finish();
+    return () => {
+      window.clearTimeout(fallback);
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [siteContentLoading, productsLoading, storefrontReady, content]);
 
   // Wishlist actions from context
   const {
@@ -600,6 +624,13 @@ function StorefrontContent({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FCFBFE] text-brand-tertiary antialiased">
+      {!storefrontReady && !isOrderConfirmation && !isOrderFailed && (
+        <div role="status" aria-label="Loading Valerie Jewels" className="fixed inset-0 z-[60] bg-[#FCFBFE] flex flex-col items-center justify-center gap-7">
+          <img src="/valerie.png" alt="VALERIÉ" className="w-40 h-auto" />
+          <span className="w-28 h-px bg-[#E2DCEB] overflow-hidden" aria-hidden="true"><span className="storefront-loading-line block w-1/2 h-full bg-[#8366B0]" /></span>
+          <span className="text-xs tracking-wide text-[#726A7E]">Preparing your experience</span>
+        </div>
+      )}
 
       {/* Temporary Holiday / Festive Announcement Banner (Admin Controlled) */}
       <AnnouncementBanner />

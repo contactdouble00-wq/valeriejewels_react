@@ -29,7 +29,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
       setRendered(true);
       return;
     }
-    const timer = window.setTimeout(() => setRendered(false), 300);
+    const timer = window.setTimeout(() => setRendered(false), 280);
     return () => window.clearTimeout(timer);
   }, [isWishlistOpen]);
 
@@ -83,7 +83,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
       {/* Backdrop */}
       <div
         onClick={closeWishlist}
-        className={`absolute inset-0 bg-black/50 backdrop-blur-sm ${isWishlistOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
+        className={`absolute inset-0 bg-black/50 ${isWishlistOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">

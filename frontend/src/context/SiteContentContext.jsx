@@ -197,7 +197,7 @@ export function SiteContentProvider({ children }) {
     } catch { }
     return DEFAULT_SITE_CONTENT;
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const fetchContent = useCallback(async () => {
     try {

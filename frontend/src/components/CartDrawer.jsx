@@ -62,7 +62,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
       {/* Dimmed Blur Backdrop */}
       <div
         onClick={closeCart}
-        className="cart-opening-backdrop absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="cart-opening-backdrop absolute inset-0 bg-black/50"
       />
 
       {/* Slide-out Drawer Panel (100% width on mobile, 440px on desktop) */}

@@ -42,7 +42,7 @@ export default function MobileSidebarDrawer({
       setRendered(true);
       return;
     }
-    const timer = window.setTimeout(() => setRendered(false), 300);
+    const timer = window.setTimeout(() => setRendered(false), 280);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
   // Close on Escape key
@@ -92,7 +92,7 @@ export default function MobileSidebarDrawer({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-black/50 backdrop-blur-xs ${isOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
+        className={`fixed inset-0 bg-black/50 ${isOpen ? 'mobile-menu-backdrop-in' : 'mobile-menu-backdrop-out'}`}
       />
 
       {/* Slide-out Sidebar Drawer from Left */}
