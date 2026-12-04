@@ -1300,12 +1300,12 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         ) : null}
 
         {/* Persistent selected-product price and checkout action. */}
-        {product && showMobilePriceBar && (
-          <div className="pdp-price-bar shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
-            <div className="flex-1 min-w-0" aria-live="polite">
+        {product && (
+          <div className="shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+            <div className={`pdp-price-details flex-1 min-w-0 ${showMobilePriceBar ? 'is-visible' : ''}`} aria-live="polite" aria-hidden={!showMobilePriceBar}>
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
-                <span className="text-xl font-bold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
+                <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
@@ -2049,12 +2049,12 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         ) : null}
 
         {/* Persistent selected-product price and checkout action. */}
-        {product && showDesktopPriceBar && (
-          <div className="pdp-price-bar shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
-            <div className="flex-1 min-w-0" aria-live="polite">
+        {product && (
+          <div className="shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+            <div className={`pdp-price-details flex-1 min-w-0 ${showDesktopPriceBar ? 'is-visible' : ''}`} aria-live="polite" aria-hidden={!showDesktopPriceBar}>
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
-                <span className="text-xl font-bold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
+                <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>

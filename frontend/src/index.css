@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-.pdp-price-bar { animation: pdp-price-bar-enter 280ms cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes pdp-price-bar-enter { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .pdp-price-bar { animation: none; } }
+.pdp-price-details { opacity: 0; transform: translateY(8px); transition: opacity 280ms ease, transform 280ms cubic-bezier(.22, 1, .36, 1); }
+.pdp-price-details.is-visible { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { .pdp-price-details { transition: none; } }
 
 .storefront-loading-line { animation: storefront-loading 1.6s ease-in-out infinite; }
 @keyframes storefront-loading { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
