@@ -89,7 +89,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
   const mobileScrollRef = useRef(null);
   const desktopScrollRef = useRef(null);
   const mobilePriceRef = useRef(null);
-  const desktopPriceRef = useRef(null);
+  const desktopActionRef = useRef(null);
   const [showMobilePriceBar, setShowMobilePriceBar] = useState(false);
   const [showDesktopPriceBar, setShowDesktopPriceBar] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
@@ -293,7 +293,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
       return observer;
     };
     const mobileObserver = observePrice(mobilePriceRef, mobileScrollRef, setShowMobilePriceBar);
-    const desktopObserver = observePrice(desktopPriceRef, desktopScrollRef, setShowDesktopPriceBar);
+    const desktopObserver = observePrice(desktopActionRef, desktopScrollRef, setShowDesktopPriceBar);
     return () => {
       mobileObserver?.disconnect();
       desktopObserver?.disconnect();
@@ -1704,7 +1704,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 </h1>
 
                 {/* Price Row */}
-                <div ref={desktopPriceRef} className="space-y-1.5 pb-4 border-b border-brand-border">
+                <div className="space-y-1.5 pb-4 border-b border-brand-border">
                   <div className="flex items-center flex-wrap gap-3">
                     <span className="text-3xl lg:text-4xl font-extrabold text-brand-tertiary">
                       ₹{Math.round(activePrice).toLocaleString('en-IN')}
@@ -1877,6 +1877,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 <div className="pt-2 space-y-3">
                   {/* High-Converting 1-Click Fastrr Button */}
                   <button
+                    ref={desktopActionRef}
                     type="button"
                     onClick={handleBuyNow}
                     aria-label="Order Now"
@@ -2049,9 +2050,9 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         ) : null}
 
         {/* Persistent selected-product price and checkout action. */}
-        {product && (
-          <div className={`pdp-buy-bar shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20 ${showDesktopPriceBar ? 'has-price' : ''}`}>
-            <div className="pdp-price-details min-w-0" aria-live="polite" aria-hidden={!showDesktopPriceBar}>
+        {product && showDesktopPriceBar && (
+          <div className="pdp-buy-bar pdp-desktop-bar has-price shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20">
+            <div className="pdp-price-details min-w-0" aria-live="polite">
               <p className="text-xs text-brand-muted truncate">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline whitespace-nowrap overflow-hidden gap-x-2 mt-1">
                 <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
