@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Plus,
@@ -34,6 +34,24 @@ export default function CartDrawer({ onProceedToCheckout }) {
     updateQuantity,
     removeFromCart,
   } = useCart();
+  const [removingKeys, setRemovingKeys] = useState([]);
+  const removalTimers = useRef(new Map());
+
+  useEffect(() => () => {
+    removalTimers.current.forEach(window.clearTimeout);
+    removalTimers.current.clear();
+  }, []);
+
+  const animateRemove = (key) => {
+    if (removalTimers.current.has(key)) return;
+    setRemovingKeys((keys) => [...keys, key]);
+    const timer = window.setTimeout(() => {
+      removeFromCart(key);
+      setRemovingKeys((keys) => keys.filter((itemKey) => itemKey !== key));
+      removalTimers.current.delete(key);
+    }, 280);
+    removalTimers.current.set(key, timer);
+  };
 
   const handleOrderNowClick = (e) => {
     e?.preventDefault();
@@ -141,7 +159,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
               cartItems.map((item) => (
                 <div
                   key={item.key}
-                  className="p-3 sm:p-3.5 rounded-2xl bg-[#FAF7FC] border border-brand-border flex space-x-3 transition-all hover:border-brand-primary/30 shadow-2xs"
+                  className={`cart-item p-3 sm:p-3.5 rounded-2xl bg-[#FAF7FC] border border-brand-border flex space-x-3 hover:border-brand-primary/30 shadow-2xs ${removingKeys.includes(item.key) ? 'cart-item-removing' : ''}`}
                 >
                   {/* Thumbnail */}
                   <img
@@ -158,8 +176,9 @@ export default function CartDrawer({ onProceedToCheckout }) {
                           {item.name}
                         </h4>
                         <button
-                          onClick={() => removeFromCart(item.key)}
+                          onClick={() => animateRemove(item.key)}
                           className="p-1 -mr-1 text-brand-muted hover:text-red-600 transition-colors shrink-0"
+                          aria-label={`Remove ${item.name} from bag`}
                           title="Remove item"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -195,7 +214,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                       {/* Stepper */}
                       <div className="flex items-center border border-brand-border rounded-lg bg-white overflow-hidden shadow-2xs">
                         <button
-                          onClick={() => updateQuantity(item.key, item.quantity - 1)}
+                          onClick={() => item.quantity === 1 ? animateRemove(item.key) : updateQuantity(item.key, item.quantity - 1)}
                           className="p-1.5 sm:p-2 hover:bg-brand-surface text-brand-tertiary hover:text-brand-primary active:scale-90 transition-all"
                           aria-label="Decrease quantity"
                         >

@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+.cart-item { max-height: 220px; overflow: hidden; transition: max-height 280ms ease, padding 280ms ease, opacity 220ms ease, transform 280ms ease, border-width 280ms ease; }
+.cart-item-removing { max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; opacity: 0; transform: translateX(24px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cart-item { transition: none; } }
+
 @media (max-width: 359px) { .storefront-header-actions > button { padding: 4px; } }
 
 .pdp-buy-bar { gap: 0; transition: gap 440ms cubic-bezier(.22, 1, .36, 1); }
