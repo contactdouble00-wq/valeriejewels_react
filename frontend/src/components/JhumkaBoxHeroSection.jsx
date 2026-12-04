@@ -132,7 +132,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                     </>
                   )}
                   {hasTitle2 && (
-                    <span className="italic font-light sm:font-normal text-brand-primary">
+                    <span className="not-italic font-bold text-brand-primary">
                       {jHero.titleLine2.trim()}
                     </span>
                   )}

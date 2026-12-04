@@ -1564,20 +1564,6 @@ export default function CheckoutModal({
               <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
-            <section className="pt-1 space-y-2">
-              <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
-              <div className="bg-white border border-[#E2DCEB] rounded-2xl divide-y divide-[#EFEBF5] overflow-hidden">
-                {onlineEnabled && renderPaymentOption('upi', 'UPI payment', Smartphone)}
-                {paymentSettings.partial_cod_enabled && partialSplit?.enabled !== false && renderPaymentOption('partial_cod', 'Partial COD', Banknote)}
-                {onlineEnabled && renderPaymentOption('card', 'Credit/Debit Card', CreditCard)}
-                {onlineEnabled && renderPaymentOption('netbanking', 'Net Banking', Landmark)}
-                {onlineEnabled && renderPaymentOption('wallet', 'Wallets', Wallet)}
-                {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
-              </div>
-            </section>
-
-            {renderCouponSection()}
-
             <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="font-sans text-[13px] font-bold text-[#1F1235]">Delivery details</h2>
@@ -1600,6 +1586,20 @@ export default function CheckoutModal({
                 </button>
               )}
             </section>
+
+            <section className="pt-1 space-y-2">
+              <div><h2 className="font-sans text-[15px] font-bold text-[#1F1235]">Pay via</h2><p className="text-[11.5px] text-[#6F667E]">Enjoy fast delivery on all prepaid orders.</p></div>
+              <div className="bg-white border border-[#E2DCEB] rounded-2xl divide-y divide-[#EFEBF5] overflow-hidden">
+                {onlineEnabled && renderPaymentOption('upi', 'UPI payment', Smartphone)}
+                {paymentSettings.partial_cod_enabled && partialSplit?.enabled !== false && renderPaymentOption('partial_cod', 'Partial COD', Banknote)}
+                {onlineEnabled && renderPaymentOption('card', 'Credit/Debit Card', CreditCard)}
+                {onlineEnabled && renderPaymentOption('netbanking', 'Net Banking', Landmark)}
+                {onlineEnabled && renderPaymentOption('wallet', 'Wallets', Wallet)}
+                {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
+              </div>
+            </section>
+
+            {renderCouponSection()}
 
             <section className="bg-white border border-[#E2DCEB] rounded-2xl overflow-hidden">
               <button type="button" onClick={() => setAccountOpen(!accountOpen)} aria-expanded={accountOpen} className="w-full px-3.5 py-3 flex items-center justify-between">
