@@ -255,7 +255,7 @@ export default function CheckoutModal({
     return () => { cancelled = true; window.clearTimeout(loadingTimer); };
   }, [isOpen, settingsRetry]);
 
-  // 2. Load Saved or Authenticated Customer Data
+  // 2. Start each checkout with an empty delivery address.
   useEffect(() => {
     if (!isOpen) {
       setStep('details_payment');
@@ -265,38 +265,15 @@ export default function CheckoutModal({
       return;
     }
 
-    if (user) {
-      if (user.name) setName(user.name);
-      if (user.email) setEmail(user.email);
-      if (user.phone) {
-        const clean = user.phone.replace(/\D/g, '').slice(-10);
-        setPhone(clean);
-      }
-    } else {
-      try {
-        const saved = localStorage.getItem('valerie_saved_checkout_address');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          const isWarehouse = parsed.addressLine1?.includes('Momai') ||
-                              parsed.name?.includes('Jayeshbhai') ||
-                              parsed.addressLine1?.includes('Valerie Jewels') ||
-                              parsed.addressLine2?.includes('Harighawa') ||
-                              parsed.city?.includes('Rajkot');
-          if (!isWarehouse && parsed.name && parsed.addressLine1 && parsed.phone) {
-            if (parsed.name) setName(parsed.name);
-            if (parsed.email) setEmail(parsed.email);
-            if (parsed.phone) setPhone(parsed.phone);
-            if (parsed.addressLine1) setAddressLine1(parsed.addressLine1);
-            if (parsed.addressLine2) setAddressLine2(parsed.addressLine2);
-            if (parsed.city) setCity(parsed.city);
-            if (parsed.state) setState(parsed.state);
-            if (parsed.pincode) setPincode(parsed.pincode);
-          } else {
-            try { localStorage.removeItem('valerie_saved_checkout_address'); } catch (e) {}
-          }
-        }
-      } catch (e) {}
-    }
+    setName(user?.name || '');
+    setEmail(user?.email || '');
+    setPhone(user?.phone ? user.phone.replace(/\D/g, '').slice(-10) : '');
+    setAddressLine1('');
+    setAddressLine2('');
+    setCity('');
+    setState('');
+    setPincode('');
+    try { localStorage.removeItem('valerie_saved_checkout_address'); } catch (e) {}
 
   }, [user, isOpen]);
 
@@ -554,18 +531,6 @@ export default function CheckoutModal({
     }
 
     const cleanP = phone.replace(/\D/g, '').slice(-10);
-    try {
-      localStorage.setItem('valerie_saved_checkout_address', JSON.stringify({
-        name: name.trim(),
-        email: email.trim(),
-        phone: cleanP,
-        addressLine1: addressLine1.trim(),
-        addressLine2: addressLine2.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        pincode: pincode.trim(),
-      }));
-    } catch (err) {}
 
     // Update Meta Pixel with customer address & contact details
     initPixelWithMatching({
@@ -738,20 +703,6 @@ export default function CheckoutModal({
     const directApp = options.directUpiApp || null;
 
     try {
-      // Save address locally for instant future prefill
-      try {
-        localStorage.setItem('valerie_saved_checkout_address', JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          addressLine1: addressLine1.trim(),
-          addressLine2: addressLine2.trim(),
-          city: city.trim(),
-          state: state.trim(),
-          pincode: pincode.trim(),
-        }));
-      } catch (err) {}
-
       // Refresh Meta Advanced Matching before initiating checkout transaction
       initPixelWithMatching({
         name: name.trim(),
@@ -1309,9 +1260,11 @@ export default function CheckoutModal({
             </div>
             <div className="grid grid-cols-5 gap-2 pt-1">
               {UPI_APPS.map((app) => (
-                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="checkout-upi-app relative flex flex-col items-center justify-center h-[64px] py-2 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
-                  {isSubmitting && selectedUpiApp === app.id ? <span className="w-5 h-5 rounded-full border-2 border-[#137333] border-t-transparent animate-spin" /> : app.icon}
-                  <span className="text-[10px] font-medium text-[#4A4256] mt-1 w-full text-center">{app.name}</span>
+                <button key={app.id} type="button" disabled={isSubmitting} onClick={(e) => handlePayWithFastrr(e, app.id)} className="checkout-upi-app relative flex flex-col items-center justify-center h-[64px] py-1 px-1 rounded-xl border border-[#E2DCEB] bg-white hover:border-[#72549B] transition disabled:opacity-50">
+                  <span className="flex h-10 shrink-0 items-center justify-center">
+                    {isSubmitting && selectedUpiApp === app.id ? <span className="w-5 h-5 rounded-full border-2 border-[#137333] border-t-transparent animate-spin" /> : app.icon}
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] leading-none whitespace-nowrap font-medium text-[#4A4256] mt-1 text-center">{app.name}</span>
                 </button>
               ))}
             </div>

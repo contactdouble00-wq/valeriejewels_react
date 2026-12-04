@@ -274,21 +274,10 @@ function StorefrontContent({
   } = useAuth();
 
   // Meta Pixel Manual Advanced Matching
-  // Re-initializes pixel with matching data as soon as user data becomes available (login, signup, or saved details)
+  // Re-initializes pixel with matching data when a customer signs in or signs up.
   useEffect(() => {
     if (user && (user.email || user.phone)) {
       initPixelWithMatching(user);
-    } else {
-      // Guest visitor: check if contact details were previously saved in checkout
-      try {
-        const saved = localStorage.getItem('valerie_saved_checkout_address');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && (parsed.email || parsed.phone)) {
-            initPixelWithMatching(parsed);
-          }
-        }
-      } catch {}
     }
   }, [user?.id, user?.email, user?.phone]);
 
