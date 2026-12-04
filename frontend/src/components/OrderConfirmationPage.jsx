@@ -454,117 +454,72 @@ export default function OrderConfirmationPage({
     );
   }
 
-  // 2. High-Converting Payment Failed / Retry View
+  // 2. Payment recovery view
   if ((error?.type === 'unconfirmed' || (!order && pendingOrder)) && pendingOrder) {
-    const custFirstName = (pendingOrder.customer_name || 'Valued Customer').trim().split(' ')[0];
     const upfrontAmount = Number(pendingOrder.total_amount || 0);
 
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 space-y-6 animate-in fade-in duration-300">
+      <div className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-[#FCFBFE] text-brand-tertiary animate-in fade-in duration-300">
+        <div className="min-h-[100dvh] flex flex-col">
+          <header className="flex items-center justify-between px-5 sm:px-8 py-5 border-b border-brand-border bg-white">
+            <img src="/valerie.png" alt="VALERIÉ" className="h-6 w-auto object-contain" />
+            <button type="button" onClick={onNavigateHome} className="text-xs font-medium text-brand-muted hover:text-brand-primary underline underline-offset-4">Back to shop</button>
+          </header>
 
-        {/* Payment Failed Card */}
-        <div className="rounded-3xl bg-white border border-rose-200 p-6 sm:p-8 space-y-6 shadow-luxury text-center">
-
-          {/* Failed Icon */}
-          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 mx-auto flex items-center justify-center border-2 border-rose-200 shadow-sm">
-            <AlertCircle className="w-8 h-8 stroke-[2]" />
-          </div>
-
-          {/* Headline & Notice */}
-          <div className="space-y-2">
-            <span className="inline-block px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-caps tracking-widest uppercase font-bold bg-rose-50 text-rose-700 border border-rose-200">
-              Payment Incomplete
-            </span>
-            <h2 className="type-section font-editorial text-brand-tertiary">
-              Payment Could Not Be Completed
-            </h2>
-            <p className="text-xs sm:text-sm text-brand-muted max-w-md mx-auto leading-relaxed">
-              Your payment session timed out or was interrupted. Don&apos;t worry, your selection for order <strong className="text-brand-tertiary font-mono">#{orderNumber}</strong> is saved.
-            </p>
-          </div>
-
-          {/* Order Reference Pill */}
-          <div className="p-4 rounded-2xl bg-[#FAF7FC] border border-brand-border flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-brand-muted">
-              Order Reference: <strong className="text-brand-tertiary font-mono font-bold">#{orderNumber}</strong>
-            </span>
-            <span className="text-brand-primary font-bold text-sm sm:text-base">
-              Total: ₹{upfrontAmount.toLocaleString('en-IN')}
-            </span>
-          </div>
-
-          {retryError && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start space-x-2 text-left">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span>{retryError}</span>
+          <main className="w-full max-w-xl mx-auto flex-1 flex flex-col justify-center px-6 py-10 sm:py-14">
+            <div className="w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
+              <AlertCircle className="w-7 h-7" strokeWidth={1.8} />
             </div>
-          )}
+            <p className="mt-6 text-[11px] font-semibold tracking-[0.14em] uppercase text-amber-800">Payment not confirmed</p>
+            <h1 className="mt-2 text-3xl sm:text-4xl font-semibold leading-tight text-brand-tertiary">Your order is still here</h1>
+            <p className="mt-3 text-sm sm:text-base text-brand-muted leading-relaxed">
+              The payment was interrupted or timed out. Your selected items are saved, and you can securely try again.
+            </p>
 
-          {/* Primary Action: Try Again */}
-          <div className="space-y-2.5 pt-2">
+            <div className="mt-7 py-4 border-y border-brand-border flex items-center justify-between gap-4 text-sm">
+              <div className="min-w-0">
+                <p className="text-[11px] text-brand-muted">Order reference</p>
+                <p className="font-mono font-semibold truncate">#{orderNumber}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-[11px] text-brand-muted">Amount due</p>
+                <p className="text-lg font-bold">₹{upfrontAmount.toLocaleString('en-IN')}</p>
+              </div>
+            </div>
+
+            {retryError && <p role="alert" className="mt-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">{retryError}</p>}
+
             <button
               type="button"
               disabled={isRetrying}
               onClick={() => handleRetryPayment('full_prepaid')}
-              className="w-full py-4 px-6 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99] text-white text-xs sm:text-sm font-caps tracking-widest uppercase font-bold shadow-lg hover:shadow-luxury-hover transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+              className="mt-7 w-full min-h-[56px] px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99] text-white text-sm font-semibold shadow-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {isRetrying ? (
-                <div className="flex items-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  <span>OPENING PAYMENT GATEWAY...</span>
-                </div>
-              ) : (
-                <>
-                  <RefreshCw className="w-4 h-4" />
-                  <span>TRY AGAIN — ₹{upfrontAmount.toLocaleString('en-IN')}</span>
-                </>
-              )}
+              {isRetrying ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Opening secure payment…</> : <><RefreshCw className="w-4 h-4" />Retry payment · ₹{upfrontAmount.toLocaleString('en-IN')}</>}
             </button>
-            <p className="text-[11px] text-brand-muted">
-               Instant checkout via UPI (GPay, PhonePe, Paytm), Cards &amp; NetBanking
-            </p>
-          </div>
+            <p className="mt-3 text-center text-xs text-brand-muted">Choose UPI, card or another available method in the secure payment window.</p>
 
-        </div>
-
-        {/* Itemized Order Preview */}
-        {pendingItems.length > 0 && (
-          <div className="bg-white rounded-2xl border border-brand-border p-5 space-y-3">
-            <h4 className="text-xs font-caps tracking-widest uppercase font-bold text-brand-tertiary">
-              Items in this Order ({pendingItems.length})
-            </h4>
-            <div className="divide-y divide-gray-100">
-              {pendingItems.map((item, idx) => (
-                <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center space-x-3">
-                    {item.image_url ? (
-                      <img src={item.image_url} alt={item.product_name} className="w-11 h-11 rounded-lg object-cover border border-gray-100" />
-                    ) : (
-                      <div className="w-11 h-11 rounded-lg bg-purple-50 flex items-center justify-center text-brand-primary">
-                        <ShoppingBag className="w-4 h-4" />
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-semibold text-brand-tertiary line-clamp-1">{item.product_name}</p>
-                      <p className="text-[11px] text-brand-muted">Qty: {item.quantity} {item.variant_title ? `• ${item.variant_title}` : ''}</p>
-                    </div>
-                  </div>
-                  <span className="font-bold text-brand-tertiary">₹{Number(item.total_price || item.unit_price).toLocaleString('en-IN')}</span>
-                </div>
-              ))}
+            <div className="mt-8 flex items-start gap-2.5 text-xs text-brand-muted leading-relaxed">
+              <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0" />
+              <p>If your bank already shows a debit, check your order status before paying again.</p>
             </div>
-          </div>
-        )}
+            {onOpenTracking && <button type="button" onClick={() => onOpenTracking(orderNumber)} className="mt-2 self-start text-xs font-semibold text-brand-primary underline underline-offset-4">Check order status</button>}
 
-        <div className="text-center pt-2">
-          <button
-            onClick={onNavigateHome}
-            className="text-xs text-brand-muted hover:text-brand-primary transition-colors underline underline-offset-4 cursor-pointer"
-          >
-            ← Return to Store Catalog
-          </button>
+            {pendingItems.length > 0 && (
+              <details className="mt-8 border-t border-brand-border pt-4 text-sm">
+                <summary className="cursor-pointer font-semibold">View saved items ({pendingItems.length})</summary>
+                <div className="mt-3 space-y-2">
+                  {pendingItems.map((item, idx) => (
+                    <div key={idx} className="flex justify-between gap-3 py-2 border-b border-brand-border text-xs">
+                      <span className="min-w-0 truncate">{item.product_name}{item.quantity > 1 ? ` × ${item.quantity}` : ''}</span>
+                      <span className="shrink-0">₹{Number(item.total_price || item.unit_price).toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+          </main>
         </div>
-
       </div>
     );
   }
