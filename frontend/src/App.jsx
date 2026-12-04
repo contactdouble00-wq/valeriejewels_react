@@ -688,7 +688,7 @@ function StorefrontContent({
             </div>
 
             {/* Center: Brand Logo (Optimized & Balanced Proportions) */}
-            <div className="flex-1 lg:flex-initial flex items-center justify-center">
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 flex items-center justify-center">
               <a
                 href="/"
                 onClick={(e) => {
