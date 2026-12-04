@@ -86,6 +86,12 @@ export function pickDefaultVariant(prod, slug = '') {
 }
 
 export default function ProductDetailModal({ productSlug, initialProduct, onClose, onAddToCart, onBuyNow }) {
+  const mobileScrollRef = useRef(null);
+  const desktopScrollRef = useRef(null);
+  const mobilePriceRef = useRef(null);
+  const desktopPriceRef = useRef(null);
+  const [showMobilePriceBar, setShowMobilePriceBar] = useState(false);
+  const [showDesktopPriceBar, setShowDesktopPriceBar] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { content: siteContent } = useSiteContent();
 
@@ -273,6 +279,26 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
       isMounted = false;
     };
   }, [productSlug]);
+
+  useEffect(() => {
+    setShowMobilePriceBar(false);
+    setShowDesktopPriceBar(false);
+    if (!product || !productSlug) return;
+    const observePrice = (priceRef, scrollRef, setVisible) => {
+      if (!priceRef.current || !scrollRef.current) return null;
+      const observer = new IntersectionObserver(([entry]) => {
+        setVisible(!entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0));
+      }, { root: scrollRef.current });
+      observer.observe(priceRef.current);
+      return observer;
+    };
+    const mobileObserver = observePrice(mobilePriceRef, mobileScrollRef, setShowMobilePriceBar);
+    const desktopObserver = observePrice(desktopPriceRef, desktopScrollRef, setShowDesktopPriceBar);
+    return () => {
+      mobileObserver?.disconnect();
+      desktopObserver?.disconnect();
+    };
+  }, [productSlug, product]);
 
   // Lock background body scroll
   useEffect(() => {
@@ -774,7 +800,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
             </button>
           </div>
         ) : product ? (
-          <div className="flex-1 overflow-y-auto overscroll-contain">
+          <div ref={mobileScrollRef} className="flex-1 overflow-y-auto overscroll-contain">
 
             {/* Edge-to-Edge Hero Media Stage: 1:1 Square Aspect Ratio */}
             <div className="w-full px-4 pt-3 pb-1 flex flex-col items-center">
@@ -1013,7 +1039,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
               </h1>
 
               {/* Price Row */}
-              <div className="space-y-1 pb-3.5 border-b border-brand-border/80">
+              <div ref={mobilePriceRef} className="space-y-1 pb-3.5 border-b border-brand-border/80">
                 <div className="flex items-center flex-wrap gap-2">
                   <span className="text-2xl font-bold text-brand-tertiary">
                     ₹{Math.round(activePrice).toLocaleString('en-IN')}
@@ -1274,8 +1300,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         ) : null}
 
         {/* Persistent selected-product price and checkout action. */}
-        {product && (
-          <div className="shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+        {product && showMobilePriceBar && (
+          <div className="pdp-price-bar shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
             <div className="flex-1 min-w-0" aria-live="polite">
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
@@ -1641,7 +1667,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
             </div>
 
             {/* Right Stage (5 cols on 12-col grid): Product Information, Variants & Actions */}
-            <div className="col-span-5 p-8 lg:p-12 overflow-y-auto space-y-6">
+            <div ref={desktopScrollRef} className="col-span-5 p-8 lg:p-12 overflow-y-auto space-y-6">
               <div className="max-w-xl space-y-6">
 
                 {/* Category & Rating */}
@@ -1678,7 +1704,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 </h1>
 
                 {/* Price Row */}
-                <div className="space-y-1.5 pb-4 border-b border-brand-border">
+                <div ref={desktopPriceRef} className="space-y-1.5 pb-4 border-b border-brand-border">
                   <div className="flex items-center flex-wrap gap-3">
                     <span className="text-3xl lg:text-4xl font-extrabold text-brand-tertiary">
                       ₹{Math.round(activePrice).toLocaleString('en-IN')}
@@ -2023,8 +2049,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         ) : null}
 
         {/* Persistent selected-product price and checkout action. */}
-        {product && (
-          <div className="shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
+        {product && showDesktopPriceBar && (
+          <div className="pdp-price-bar shrink-0 bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
             <div className="flex-1 min-w-0" aria-live="polite">
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
