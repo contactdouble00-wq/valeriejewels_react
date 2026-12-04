@@ -108,8 +108,11 @@ export default function CheckoutModal({
 
   // Modal / Drawer to Change Delivery Address
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [addressNudge, setAddressNudge] = useState(false);
   const [addressErrors, setAddressErrors] = useState({});
   const [addressModalError, setAddressModalError] = useState(null);
+  const addressSectionRef = useRef(null);
+  const addressNudgeTimer = useRef(null);
   const nameInputRef = useRef(null);
   const phoneInputRef = useRef(null);
   const emailInputRef = useRef(null);
@@ -258,6 +261,8 @@ export default function CheckoutModal({
   // 2. Start each checkout with an empty delivery address.
   useEffect(() => {
     if (!isOpen) {
+      window.clearTimeout(addressNudgeTimer.current);
+      setAddressNudge(false);
       setStep('details_payment');
       setShowExitIntent(false);
       setCheckoutToast('');
@@ -519,6 +524,14 @@ export default function CheckoutModal({
     }, 60);
   };
 
+  const openAddressEditor = () => {
+    window.clearTimeout(addressNudgeTimer.current);
+    setAddressNudge(false);
+    setAddressErrors({});
+    setAddressModalError(null);
+    setIsAddressModalOpen(true);
+  };
+
   // Save address from slide-up drawer
   const handleSaveAddress = (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -547,6 +560,7 @@ export default function CheckoutModal({
     setAddressErrors({});
     setAddressModalError(null);
     setSubmitError(null);
+    setAddressNudge(false);
     setIsAddressModalOpen(false);
   };
 
@@ -685,11 +699,16 @@ export default function CheckoutModal({
 
     const errs = validateAddress();
     if (Object.keys(errs).length > 0) {
-      setAddressErrors(errs);
-      setAddressModalError('Please complete all required delivery details marked in red before proceeding with payment.');
-      setSubmitError('Please complete your name, mobile number, and delivery address before proceeding.');
-      setIsAddressModalOpen(true);
-      focusFirstAddressError(errs);
+      setSubmitError(null);
+      setAddressErrors({});
+      setAddressModalError(null);
+      setAddressNudge(true);
+      window.clearTimeout(addressNudgeTimer.current);
+      addressNudgeTimer.current = window.setTimeout(() => setAddressNudge(false), 1500);
+      addressSectionRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
       return;
     }
 
@@ -1357,7 +1376,7 @@ export default function CheckoutModal({
                 </button>
               </form>
 
-              <p className="text-xs text-center text-gray-600">Your saved address on this device can be reused at checkout.</p>
+                <p className="text-xs text-center text-gray-600">You can add your delivery address before payment.</p>
 
               {/* Customer Testimonial Quote (Social Proof) */}
               {paymentSettings.testimonial_quote && (
@@ -1518,10 +1537,10 @@ export default function CheckoutModal({
               <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
-            <section className="bg-white border border-[#E2DCEB] rounded-2xl px-3.5 py-2.5 space-y-1.5">
+            <section ref={addressSectionRef} className={`bg-white border border-[#E2DCEB] rounded-2xl px-3.5 py-2.5 space-y-1.5 ${addressNudge ? 'checkout-address-nudge' : ''}`}>
               <div className="flex items-center justify-between">
                 <h2 className="font-sans text-[13px] font-bold text-[#1F1235]">Delivery details</h2>
-                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="text-xs font-semibold text-[#72549B] hover:underline">{name && addressLine1 && phone ? 'Change' : 'Add'}</button>
+                <button type="button" onClick={openAddressEditor} className="text-xs font-semibold text-[#72549B] hover:underline">{name && addressLine1 && phone ? 'Change' : 'Add'}</button>
               </div>
               {name && addressLine1 && phone ? (
                 <div className="text-xs text-[#6E657D]">
@@ -1529,9 +1548,9 @@ export default function CheckoutModal({
                   <p className="truncate mt-0.5" title={`${addressLine1}${addressLine2 ? `, ${addressLine2}` : ''}, ${city}, ${state}, ${pincode}`}>{addressLine1}{addressLine2 ? `, ${addressLine2}` : ''}, {city}, {state}, {pincode}</p>
                 </div>
               ) : (
-                <button type="button" onClick={() => setIsAddressModalOpen(true)} className="w-full px-3 py-2 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-left text-xs transition">
+                <button type="button" onClick={openAddressEditor} className="w-full px-3 py-2 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-left text-xs transition">
                   <span className="flex items-center gap-1.5 font-semibold text-[#72549B]"><MapPin className="w-3.5 h-3.5 shrink-0" />Add your delivery address <ChevronRight className="w-3.5 h-3.5 ml-auto" /></span>
-                  <span className="block mt-0.5 text-[11px] text-[#736A82]">Name, mobile number and address required before payment</span>
+                  <span className="block mt-0.5 text-[11px] text-[#736A82]" aria-live="polite">{addressNudge ? 'Add your details here to continue with payment' : 'Name, mobile number and address required before payment'}</span>
                 </button>
               )}
             </section>
@@ -1692,7 +1711,7 @@ export default function CheckoutModal({
       </div>
 
       {/* ══════════════════════════════════════════════════════════════
-          SLIDE-UP ADDRESS MODAL / DRAWER (Triggered by "Change" or Missing Details)
+           SLIDE-UP ADDRESS MODAL / DRAWER (Opened from Delivery details)
       ══════════════════════════════════════════════════════════════ */}
       {isAddressModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
