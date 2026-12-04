@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './CheckoutModal.css';
+import valerieLogo from '../assets/valerie_text.png';
 import googlePayIcon from '../../../assets/Payment_icons/google-pay-icon.png';
 import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
 import paytmIcon from '../assets/Payment_icons/paytm.png';
@@ -1157,7 +1158,7 @@ export default function CheckoutModal({
     return <div role="dialog" aria-modal="true" aria-label="Secure checkout" className="checkout-loading-overlay fixed inset-0 z-50 flex items-center justify-center p-6">
       <button type="button" onClick={onClose} aria-label="Close checkout" className="absolute right-5 top-5 p-3 text-[#726A7E] hover:text-[#26153D] rounded-full focus-visible:outline focus-visible:outline-2"><X className="w-5 h-5" /></button>
       <div className="checkout-loading-content w-full max-w-xs text-center">
-        <div className="checkout-brand text-2xl font-normal text-[#473553]">VALERIÉ</div>
+        <img src={valerieLogo} alt="VALERIÉ" className="h-7 w-auto max-w-full object-contain mx-auto" />
         {settingsLoading && <div className="checkout-loading-track" aria-hidden="true"><span /></div>}
         <div role="status" aria-live="polite">
           <h2 className="mt-6 text-xs font-normal tracking-wide text-[#665A70]">{settingsLoading ? 'Opening your checkout' : 'Unable to open checkout'}</h2>
@@ -1174,7 +1175,7 @@ export default function CheckoutModal({
       <div role="dialog" aria-modal="true" aria-label="Secure 1-Click Fastrr Checkout" className="checkout-surface fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 font-sans text-[#1A1623]">
         <div className="bg-[#F7F5FA] border border-[#E2DCEB] rounded-3xl max-w-[412px] w-full max-h-[90dvh] overflow-y-auto shadow-2xl flex flex-col">
           <div className="bg-white border-b border-[#E2DCEB] px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-            <div className="checkout-brand text-[20px] font-normal text-[#72549B] select-none">VALERIE</div>
+            <img src={valerieLogo} alt="VALERIÉ" className="h-6 w-auto object-contain" />
             <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-[#7E768A] hover:bg-[#F7F5FA]"><X className="w-5 h-5" /></button>
           </div>
           {prepaidDiscount > 0 && (
@@ -1259,7 +1260,7 @@ export default function CheckoutModal({
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[15px] font-bold text-[#1F1235]">{label}</span>
+                <span className={`text-[15px] text-[#1F1235] ${isFullCod ? 'font-bold' : 'font-extrabold'}`}>{label}</span>
                 {isUpi && selected && <span className="px-1.5 py-0.5 rounded bg-[#EFE7FA] text-[#72549B] text-[9.5px] font-extrabold tracking-wide uppercase">Selected</span>}
                 {isPartial && <span className="px-1.5 py-0.5 rounded bg-[#F1ECFA] border border-[#E1D7F2] text-[#72549B] text-[9.5px] font-bold">₹{partialDeposit} Advance</span>}
               </div>
@@ -1342,7 +1343,7 @@ export default function CheckoutModal({
         <header className="sticky top-0 z-30 bg-white border-b border-[#E2DCEB] shrink-0">
           <div className="flex items-center justify-between px-4 py-3">
             <button type="button" onClick={handleAttemptClose} aria-label="Back" className="p-1.5 rounded-lg text-[#4A4256] hover:bg-[#F7F5FA] active:scale-95 transition"><ArrowLeft className="w-5 h-5" strokeWidth={2} /></button>
-            <div className="checkout-brand text-[21px] font-normal text-[#72549B] select-none">VALERIE</div>
+            <img src={valerieLogo} alt="VALERIÉ" className="h-6 w-auto object-contain select-none" />
             {step !== 'confirmed' ? <button type="button" onClick={handleAttemptClose} aria-label="Close" className="p-1.5 rounded-lg text-[#7E768A] hover:bg-[#F7F5FA] active:scale-95 transition"><X className="w-[19px] h-[19px]" strokeWidth={1.9} /></button> : <span className="w-[31px]" />}
           </div>
           <div className="bg-[#1F1235] text-white text-center px-3 py-2 text-[10.5px] font-bold tracking-[0.04em] uppercase">Prepaid orders = ₹{prepaidDiscount} off + Free luxury gift + Priority shipping</div>
@@ -2020,7 +2021,7 @@ export default function CheckoutModal({
       ══════════════════════════════════════════════════════════════ */}
       {showExitIntent && (
         <div role="dialog" aria-modal="true" aria-labelledby="checkout-exit-title" className="checkout-loading-content fixed inset-0 z-[110] flex flex-col items-center bg-[#FAF8FC] overflow-y-auto px-6 py-8 sm:py-12">
-          <div className="checkout-brand text-xl text-[#72549B]">VALERIÉ</div>
+          <img src={valerieLogo} alt="VALERIÉ" className="h-6 w-auto object-contain" />
           <div className="w-full max-w-md my-auto py-10 text-center space-y-6">
             <div className="w-16 h-16 rounded-full bg-[#EFE7F7] text-[#72549B] mx-auto flex items-center justify-center"><ShoppingBag className="w-7 h-7" strokeWidth={1.5} /></div>
 

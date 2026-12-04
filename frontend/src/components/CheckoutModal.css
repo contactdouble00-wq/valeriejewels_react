@@ -40,11 +40,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.checkout-brand {
-  font-family: 'Cinzel', Georgia, serif;
-  letter-spacing: 0.24em;
-}
-
 .checkout-top-alert {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
