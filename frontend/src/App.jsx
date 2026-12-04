@@ -706,7 +706,7 @@ function StorefrontContent({
                 <img
                   src="/valerie.png"
                   alt="VALERIÉ"
-                  className="h-[15px] sm:h-5 lg:h-6 xl:h-[26px] w-auto object-contain transition-transform group-hover:scale-[1.02]"
+                  className="h-[18px] sm:h-5 lg:h-6 xl:h-[26px] w-auto object-contain transition-transform group-hover:scale-[1.02]"
                 />
               </a>
             </div>
@@ -721,7 +721,7 @@ function StorefrontContent({
                 aria-label="Search jewelry"
                 title="Search"
               >
-                <Search className="w-4.5 h-4.5 lg:w-4 lg:h-4 stroke-[1.6]" />
+                <Search className="w-4 h-4 stroke-[1.6]" />
                 <span className="hidden lg:inline text-[11px] font-caps uppercase tracking-wider text-brand-tertiary/80 hover:text-brand-primary">Search</span>
               </button>
 
@@ -732,7 +732,7 @@ function StorefrontContent({
                 aria-label={`Wishlist (${wishlistCount})`}
                 title="Wishlist"
               >
-                <Heart className={`w-4.5 h-4.5 stroke-[1.6] transition-colors ${wishlistCount > 0 ? 'fill-brand-primary text-brand-primary' : ''}`} />
+                <Heart className={`w-4 h-4 stroke-[1.6] transition-colors ${wishlistCount > 0 ? 'fill-brand-primary text-brand-primary' : ''}`} />
                 {wishlistCount > 0 && (
                   <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-brand-primary text-white text-[8px] font-bold flex items-center justify-center shadow-xs">
                     {wishlistCount}
@@ -803,9 +803,9 @@ function StorefrontContent({
                 aria-label="Open Cart"
                 title="Shopping Bag"
               >
-                <ShoppingBag className="w-4.5 h-4.5 lg:w-4 lg:h-4 stroke-[1.6]" />
+                <ShoppingBag className="w-4 h-4 stroke-[1.6]" />
                 {itemCount > 0 ? (
-                  <span className="ml-1 text-[10px] sm:text-[11px] font-bold text-white bg-brand-primary rounded-full px-1.5 min-w-[17px] text-center leading-4 shadow-xs">
+                  <span className="ml-0.5 sm:ml-1 text-[10px] sm:text-[11px] font-bold text-white bg-brand-primary rounded-full px-1 sm:px-1.5 min-w-[17px] text-center leading-4 shadow-xs">
                     {itemCount}
                   </span>
                 ) : (
