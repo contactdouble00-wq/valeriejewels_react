@@ -1303,8 +1303,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         {product && (
           <div className={`pdp-buy-bar shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20 ${showMobilePriceBar ? 'has-price' : ''}`}>
             <div className="pdp-price-details min-w-0" aria-live="polite" aria-hidden={!showMobilePriceBar}>
-              <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
-              <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
+              <p className="text-xs text-brand-muted truncate">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
+              <div className="flex items-baseline whitespace-nowrap overflow-hidden gap-x-2 mt-1">
                 <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
@@ -2052,8 +2052,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         {product && (
           <div className={`pdp-buy-bar shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20 ${showDesktopPriceBar ? 'has-price' : ''}`}>
             <div className="pdp-price-details min-w-0" aria-live="polite" aria-hidden={!showDesktopPriceBar}>
-              <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
-              <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
+              <p className="text-xs text-brand-muted truncate">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
+              <div className="flex items-baseline whitespace-nowrap overflow-hidden gap-x-2 mt-1">
                 <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
