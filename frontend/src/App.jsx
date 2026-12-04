@@ -659,7 +659,7 @@ function StorefrontContent({
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-brand-border">
         {/* Tier 1: Main Brand & Action Cluster */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-16 relative">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center h-14 sm:h-16 lg:h-16">
 
             {/* Mobile Left: Hamburger Menu */}
             <div className="flex lg:hidden items-center w-12 shrink-0">
@@ -688,7 +688,7 @@ function StorefrontContent({
             </div>
 
             {/* Center: Brand Logo (Optimized & Balanced Proportions) */}
-            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 flex items-center justify-center">
+            <div className="flex items-center justify-center">
               <a
                 href="/"
                 onClick={(e) => {
@@ -706,13 +706,13 @@ function StorefrontContent({
                 <img
                   src="/valerie.png"
                   alt="VALERIÉ"
-                  className="h-[18px] sm:h-5 lg:h-6 xl:h-[26px] w-auto object-contain transition-transform group-hover:scale-[1.02]"
+                  className="h-[15px] sm:h-5 lg:h-6 xl:h-[26px] w-auto object-contain transition-transform group-hover:scale-[1.02]"
                 />
               </a>
             </div>
 
             {/* Actions Cluster (Mobile: Search | Wishlist | Bag; Desktop: Search | Wishlist | Track | Account | Bag) */}
-            <div className="flex items-center justify-end shrink-0 min-w-[48px] lg:min-w-[220px]">
+            <div className="storefront-header-actions flex items-center justify-end min-w-0">
 
               {/* Search Button */}
               <button
