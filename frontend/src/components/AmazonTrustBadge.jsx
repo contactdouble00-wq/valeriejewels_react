@@ -158,15 +158,13 @@ export default function AmazonTrustBadge({ variant = 'strip', className = '' }) 
         href={storeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`w-full py-2.5 px-3 rounded-xl bg-amber-50/70 hover:bg-amber-100/70 text-brand-tertiary border border-amber-200/60 text-xs font-medium flex items-center justify-between transition-colors ${className}`}
+        className={`w-full py-3 px-1 text-brand-tertiary hover:text-brand-primary text-xs font-medium flex items-center justify-between transition-colors ${className}`}
         title={`Visit ${storeName} on Amazon`}
       >
         <div className="flex items-center space-x-2">
-          <span className="text-[11px] text-brand-muted font-light">Also on</span>
-          <div className="bg-white px-2 py-0.5 rounded border border-amber-200/80 shadow-2xs flex items-center">
-            <OriginalAmazonLogo className="h-3 w-auto" />
-          </div>
-          <span className="text-[11px] font-semibold text-brand-tertiary">({storeName})</span>
+          <span className="text-brand-muted">Also on</span>
+          <OriginalAmazonLogo className="h-3 w-auto" />
+          <span className="text-[11px] text-brand-muted">{storeName}</span>
         </div>
         <ExternalLink className="w-3.5 h-3.5 text-brand-muted" />
       </a>

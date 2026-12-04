@@ -6,7 +6,6 @@ import {
   Truck,
   User,
   ShieldCheck,
-  Flame,
   MessageCircle,
   Tag,
   Gift,
@@ -135,33 +134,21 @@ export default function MobileSidebarDrawer({
               const catSlug = featuredCat?.slug || 'jhumka-boxes';
               const catName = featuredCat?.name || 'Jhumkha Box';
               return (
-                <div
+                <button type="button"
                   onClick={() => {
                     handleCategoryClick(catSlug);
                     handleScrollToSection('jhumka-boxes');
                   }}
-                  className="group p-3 rounded-2xl bg-gradient-to-r from-[#FAF4FF] to-[#FFF0F5] border border-brand-primary/20 shadow-2xs hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
+                  className="w-full px-3 py-3 border-b border-brand-border text-left hover:bg-brand-surface transition-colors flex items-center justify-between"
                 >
-                  <div className="flex items-center space-x-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-brand-primary text-white flex items-center justify-center shadow-xs">
-                      <Flame className="w-4 h-4 fill-white" />
-                    </div>
+                  <div className="flex items-center gap-3">
                     <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-sans text-xs font-bold text-brand-tertiary group-hover:text-brand-primary transition-colors">
-                          {catName}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-rose-500 text-white leading-none">
-                          BESTSELLER
-                        </span>
-                      </div>
-                      <p className="text-[10.5px] text-brand-muted font-light mt-0.5">
-                        Curated sets • Anti-tarnish gold polish
-                      </p>
+                      <span className="font-sans text-sm font-semibold text-brand-tertiary">{catName}</span>
+                      <p className="text-[11px] text-brand-muted mt-0.5">Bestseller collection</p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-brand-primary group-hover:translate-x-0.5 transition-transform" />
-                </div>
+                  <ChevronRight className="w-4 h-4 text-brand-muted" />
+                </button>
               );
             })()}
 
@@ -388,7 +375,7 @@ export default function MobileSidebarDrawer({
           </div>
 
           {/* Bottom Footer: Reassurance & Direct WhatsApp Support (Like Everlasting) */}
-          <div className="p-4 border-t border-brand-border bg-brand-surface/80 space-y-3">
+          <div className="px-4 py-3 border-t border-brand-border bg-white divide-y divide-brand-border">
             {/* WhatsApp Quick Assistance */}
             {(() => {
               const support = content?.customerSupport || {};
@@ -403,10 +390,11 @@ export default function MobileSidebarDrawer({
                   href={waHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+                  className="w-full py-3 px-1 text-brand-tertiary hover:text-brand-primary text-xs font-medium flex items-center gap-2.5 transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600 fill-emerald-600/20" />
+                  <MessageCircle className="w-4 h-4 text-brand-muted shrink-0" />
                   <span>{btnLabel}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-brand-muted ml-auto" />
                 </a>
               );
             })()}
@@ -416,21 +404,20 @@ export default function MobileSidebarDrawer({
               href="https://www.instagram.com/valeriejewels.in/"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-amber-500/10 hover:from-purple-500/20 hover:via-pink-500/20 hover:to-amber-500/20 border border-pink-300/40 text-brand-tertiary text-xs font-semibold flex items-center justify-center space-x-2 transition-all shadow-2xs cursor-pointer"
+              className="w-full py-3 px-1 text-brand-tertiary hover:text-brand-primary text-xs font-medium flex items-center gap-2.5 transition-colors"
               title="Follow @valeriejewels.in on Instagram"
               aria-label="Follow @valeriejewels.in on Instagram"
             >
-              <span className="w-4 h-4 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] flex items-center justify-center text-white shrink-0">
-                <InstagramIcon className="w-2.5 h-2.5" />
-              </span>
-              <span>Follow <strong className="text-[#bc1888]">@valeriejewels.in</strong> on Instagram</span>
+              <InstagramIcon className="w-4 h-4 text-brand-muted shrink-0" />
+              <span>Instagram · @valeriejewels.in</span>
+              <ChevronRight className="w-3.5 h-3.5 text-brand-muted ml-auto" />
             </a>
 
             {/* Amazon Store Reassurance */}
             <AmazonTrustBadge variant="sidebar" />
 
             {/* Quality Seals */}
-            <div className="grid grid-cols-2 gap-2 text-[10px] text-brand-muted font-light pt-1">
+            <div className="grid grid-cols-2 gap-2 text-[10px] text-brand-muted font-light pt-3">
               <div className="flex items-center space-x-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-brand-primary shrink-0" />
                 <span>Everyday Luxury</span>

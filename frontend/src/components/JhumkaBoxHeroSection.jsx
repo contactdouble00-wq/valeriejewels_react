@@ -334,7 +334,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                   <div className="sm:hidden pt-0.5">
                     <button
                       onClick={() => addToCart(box)}
-                      className="w-full py-2 px-2 rounded-xl bg-gradient-to-r from-brand-primary via-[#6C3E8A] to-brand-primary hover:opacity-95 active:scale-[0.97] text-white text-[10.5px] font-caps tracking-wider uppercase font-bold shadow-xs flex items-center justify-center space-x-1.5 transition-all"
+                      className="w-full py-2 px-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.97] text-white text-[10.5px] font-caps tracking-wider uppercase font-bold shadow-xs flex items-center justify-center space-x-1.5 transition-colors"
                     >
                       <ShoppingBag className="w-3 h-3 shrink-0" />
                       <span>ADD TO BAG</span>
