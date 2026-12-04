@@ -266,10 +266,8 @@ export default function MobileSidebarDrawer({
             </div>
 
 
-          </div>
-
-          {/* Bottom Footer: Reassurance & Direct WhatsApp Support (Like Everlasting) */}
-          <div className="px-4 py-3 border-t border-brand-border bg-white divide-y divide-brand-border">
+          {/* Customer links follow the navigation in the same scroll area. */}
+          <div className="pt-8 pb-6 border-t border-brand-border bg-white divide-y divide-brand-border">
             {/* WhatsApp Quick Assistance */}
             {(() => {
               const support = content?.customerSupport || {};
@@ -321,6 +319,8 @@ export default function MobileSidebarDrawer({
                 <span>Free Delivery Across India</span>
               </div>
             </div>
+          </div>
+
           </div>
 
         </div>
