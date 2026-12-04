@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Plus,
@@ -34,8 +34,18 @@ export default function CartDrawer({ onProceedToCheckout }) {
     updateQuantity,
     removeFromCart,
   } = useCart();
+  const [rendered, setRendered] = useState(isCartOpen);
   const itemNodes = useRef(new Map());
   const removalAnimations = useRef(new Map());
+
+  useEffect(() => {
+    if (isCartOpen) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), 500);
+    return () => window.clearTimeout(timer);
+  }, [isCartOpen]);
 
   useEffect(() => () => {
     removalAnimations.current.forEach((animation) => animation.cancel());
@@ -73,7 +83,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
 
   // Lock background body scroll on mobile & desktop when drawer is open
   useEffect(() => {
-    if (isCartOpen) {
+    if (rendered) {
       const prevOverflow = document.body.style.overflow;
       const prevTouchAction = document.body.style.touchAction;
       document.body.style.overflow = 'hidden';
@@ -83,21 +93,21 @@ export default function CartDrawer({ onProceedToCheckout }) {
         document.body.style.touchAction = prevTouchAction;
       };
     }
-  }, [isCartOpen]);
+  }, [rendered]);
 
-  if (!isCartOpen) return null;
+  if (!rendered) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className={`fixed inset-0 z-50 overflow-hidden ${isCartOpen ? '' : 'pointer-events-none'}`}>
       {/* Dimmed Blur Backdrop */}
       <div
         onClick={closeCart}
-        className="cart-opening-backdrop absolute inset-0 bg-black/50"
+        className={`${isCartOpen ? 'cart-opening-backdrop' : 'cart-closing-backdrop'} absolute inset-0 bg-black/50`}
       />
 
       {/* Slide-out Drawer Panel (100% width on mobile, 440px on desktop) */}
       <div className="fixed inset-0 sm:inset-y-0 sm:left-auto sm:right-0 w-full sm:w-[440px] max-w-full flex justify-end pointer-events-none">
-        <div className="cart-opening-panel w-full sm:w-[440px] max-w-full h-full max-h-[100dvh] bg-white shadow-2xl flex flex-col border-l border-brand-border pointer-events-auto">
+        <div className={`${isCartOpen ? 'cart-opening-panel pointer-events-auto' : 'cart-closing-panel pointer-events-none'} w-full sm:w-[440px] max-w-full h-full max-h-[100dvh] bg-white shadow-2xl flex flex-col border-l border-brand-border`}>
 
           {/* 1. Drawer Header */}
           <div className="p-4 sm:p-5 border-b border-brand-border flex items-center justify-between bg-[#FAF7FC] shrink-0">

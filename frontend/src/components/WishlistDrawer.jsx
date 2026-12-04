@@ -29,7 +29,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
       setRendered(true);
       return;
     }
-    const timer = window.setTimeout(() => setRendered(false), 280);
+    const timer = window.setTimeout(() => setRendered(false), 500);
     return () => window.clearTimeout(timer);
   }, [isWishlistOpen]);
 

@@ -20,8 +20,8 @@
 .mobile-menu-panel-out { animation: mobile-menu-exit 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
 .mobile-menu-backdrop-in { animation: mobile-menu-fade-in 500ms ease-in-out both; }
 .mobile-menu-backdrop-out { animation: mobile-menu-fade-out 500ms ease-in-out both; }
-.wishlist-panel-in { animation: wishlist-enter 280ms cubic-bezier(.22, 1, .36, 1) both; will-change: transform; }
-.wishlist-panel-out { animation: wishlist-exit 280ms ease-in both; will-change: transform; }
+.wishlist-panel-in { animation: wishlist-enter 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
+.wishlist-panel-out { animation: wishlist-exit 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
 @keyframes mobile-menu-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes mobile-menu-exit { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @keyframes mobile-menu-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -236,8 +236,12 @@
 /* Ease the shopping bag into view without changing its mount lifecycle. */
 .cart-opening-backdrop { animation: cart-backdrop-enter 500ms ease-in-out both; }
 .cart-opening-panel { animation: cart-panel-enter 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
+.cart-closing-backdrop { animation: cart-backdrop-exit 500ms ease-in-out both; }
+.cart-closing-panel { animation: cart-panel-exit 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
 @keyframes cart-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cart-panel-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes cart-backdrop-exit { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cart-panel-exit { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .cart-opening-backdrop, .cart-opening-panel { animation: none; }
+  .cart-opening-backdrop, .cart-opening-panel, .cart-closing-backdrop, .cart-closing-panel { animation: none; }
 }
