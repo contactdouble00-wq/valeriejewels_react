@@ -16,10 +16,10 @@
 
 .storefront-loading-line { animation: storefront-loading 1.6s ease-in-out infinite; }
 @keyframes storefront-loading { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
-.mobile-menu-panel-in { animation: mobile-menu-enter 280ms cubic-bezier(.22, 1, .36, 1) both; will-change: transform; }
-.mobile-menu-panel-out { animation: mobile-menu-exit 280ms ease-in both; will-change: transform; }
-.mobile-menu-backdrop-in { animation: mobile-menu-fade-in 280ms ease-out both; }
-.mobile-menu-backdrop-out { animation: mobile-menu-fade-out 280ms ease-in both; }
+.mobile-menu-panel-in { animation: mobile-menu-enter 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
+.mobile-menu-panel-out { animation: mobile-menu-exit 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
+.mobile-menu-backdrop-in { animation: mobile-menu-fade-in 500ms ease-in-out both; }
+.mobile-menu-backdrop-out { animation: mobile-menu-fade-out 500ms ease-in-out both; }
 .wishlist-panel-in { animation: wishlist-enter 280ms cubic-bezier(.22, 1, .36, 1) both; will-change: transform; }
 .wishlist-panel-out { animation: wishlist-exit 280ms ease-in both; will-change: transform; }
 @keyframes mobile-menu-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
@@ -234,8 +234,8 @@
   animation: diyaFlicker 1.8s ease-in-out infinite;
 }
 /* Ease the shopping bag into view without changing its mount lifecycle. */
-.cart-opening-backdrop { animation: cart-backdrop-enter 280ms ease-out both; }
-.cart-opening-panel { animation: cart-panel-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform; }
+.cart-opening-backdrop { animation: cart-backdrop-enter 500ms ease-in-out both; }
+.cart-opening-panel { animation: cart-panel-enter 500ms cubic-bezier(.4, 0, .2, 1) both; will-change: transform; }
 @keyframes cart-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cart-panel-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) {

@@ -53,7 +53,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
     const animation = node.animate([
       { height: `${node.getBoundingClientRect().height}px`, marginTop: style.marginTop, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, borderWidth: style.borderTopWidth, opacity: 1, transform: 'translateX(0)' },
       { height: '0px', marginTop: '0px', paddingTop: '0px', paddingBottom: '0px', borderWidth: '0px', opacity: 0, transform: 'translateX(12px)' },
-    ], { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+    ], { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 540, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
     node.style.overflow = 'hidden';
     node.style.pointerEvents = 'none';
     removalAnimations.current.set(key, animation);

@@ -35,7 +35,7 @@ export default function MobileSidebarDrawer({
       setRendered(true);
       return;
     }
-    const timer = window.setTimeout(() => setRendered(false), 280);
+    const timer = window.setTimeout(() => setRendered(false), 500);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
   // Close on Escape key
