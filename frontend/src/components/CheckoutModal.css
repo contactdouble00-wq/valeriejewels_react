@@ -4,9 +4,9 @@
 }
 .checkout-loading-content { animation: checkout-loading-enter 500ms ease-out both; }
 .checkout-loading-track {
-  width: 136px;
+  width: 112px;
   height: 1px;
-  margin: 28px auto 0;
+  margin: 16px auto 0;
   overflow: hidden;
   background: #d9cedf;
 }

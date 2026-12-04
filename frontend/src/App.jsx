@@ -625,7 +625,7 @@ function StorefrontContent({
   return (
     <div className="min-h-screen flex flex-col bg-[#FCFBFE] text-brand-tertiary antialiased">
       {!storefrontReady && !isOrderConfirmation && !isOrderFailed && (
-        <div role="status" aria-label="Loading Valerie Jewels" className="fixed inset-0 z-[60] bg-[#FCFBFE] flex flex-col items-center justify-center gap-7">
+        <div role="status" aria-label="Loading Valerie Jewels" className="fixed inset-0 z-[60] bg-[#FCFBFE] flex flex-col items-center justify-center gap-4 px-6 text-center">
           <img src="/valerie.png" alt="VALERIÉ" className="w-40 h-auto" />
           <span className="w-28 h-px bg-[#E2DCEB] overflow-hidden" aria-hidden="true"><span className="storefront-loading-line block w-1/2 h-full bg-[#8366B0]" /></span>
           <span className="text-xs tracking-wide text-[#726A7E]">Preparing your experience</span>

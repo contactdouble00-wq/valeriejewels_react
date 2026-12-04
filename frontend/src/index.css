@@ -2,9 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-.pdp-price-details { opacity: 0; transform: translateY(8px); transition: opacity 280ms ease, transform 280ms cubic-bezier(.22, 1, .36, 1); }
-.pdp-price-details.is-visible { opacity: 1; transform: translateY(0); }
-@media (prefers-reduced-motion: reduce) { .pdp-price-details { transition: none; } }
+.pdp-buy-bar { gap: 0; transition: gap 380ms cubic-bezier(.22, 1, .36, 1); }
+.pdp-buy-bar.has-price { gap: 12px; }
+.pdp-price-details { flex: 0 1 0%; overflow: hidden; opacity: 0; transform: translateY(8px); transition: flex-grow 380ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease, transform 380ms cubic-bezier(.22, 1, .36, 1); }
+.pdp-buy-bar.has-price .pdp-price-details { flex-grow: 1; opacity: 1; transform: translateY(0); }
+.pdp-buy-button { width: 100%; flex-shrink: 0; transition: width 380ms cubic-bezier(.22, 1, .36, 1), background-color 200ms ease; }
+.pdp-buy-bar.has-price .pdp-buy-button { width: min(220px, 56%); }
+@media (prefers-reduced-motion: reduce) { .pdp-buy-bar, .pdp-price-details, .pdp-buy-button { transition: none; } }
 
 .storefront-loading-line { animation: storefront-loading 1.6s ease-in-out infinite; }
 @keyframes storefront-loading { from { transform: translateX(-100%); } to { transform: translateX(200%); } }

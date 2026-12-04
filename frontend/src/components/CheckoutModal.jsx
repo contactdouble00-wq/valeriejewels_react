@@ -1161,11 +1161,11 @@ export default function CheckoutModal({
         <img src={valerieLogo} alt="VALERIÉ" className="h-7 w-auto max-w-full object-contain mx-auto" />
         {settingsLoading && <div className="checkout-loading-track" aria-hidden="true"><span /></div>}
         <div role="status" aria-live="polite">
-          <h2 className="mt-6 text-xs font-normal tracking-wide text-[#665A70]">{settingsLoading ? 'Opening your checkout' : 'Unable to open checkout'}</h2>
+          <h2 className="mt-3 text-xs font-normal tracking-wide text-[#665A70]">{settingsLoading ? 'Opening your checkout' : 'Unable to open checkout'}</h2>
         </div>
         {settingsError && <p role="alert" className="mt-4 text-sm text-red-700">{settingsError}</p>}
         {!settingsLoading && <button className="mt-5 bg-[#72549B] text-white px-8 py-3 rounded-lg" onClick={() => setSettingsRetry(n => n + 1)}>Retry</button>}
-        <button type="button" onClick={onClose} className="mt-8 p-2 text-[11px] text-[#726A7E] underline underline-offset-4 hover:text-[#26153D]">Back to bag</button>
+        <button type="button" onClick={onClose} className="mt-5 p-2 text-[11px] text-[#726A7E] underline underline-offset-4 hover:text-[#26153D]">Back to bag</button>
       </div>
     </div>;
   }

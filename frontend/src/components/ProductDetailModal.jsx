@@ -1301,15 +1301,15 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
 
         {/* Persistent selected-product price and checkout action. */}
         {product && (
-          <div className="shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
-            <div className={`pdp-price-details flex-1 min-w-0 ${showMobilePriceBar ? 'is-visible' : ''}`} aria-live="polite" aria-hidden={!showMobilePriceBar}>
+          <div className={`pdp-buy-bar shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20 ${showMobilePriceBar ? 'has-price' : ''}`}>
+            <div className="pdp-price-details min-w-0" aria-live="polite" aria-hidden={!showMobilePriceBar}>
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
                 <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
+            <button type="button" onClick={handleBuyNow} className="pdp-buy-button min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
           </div>
         )}
       </div>
@@ -2050,15 +2050,15 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
 
         {/* Persistent selected-product price and checkout action. */}
         {product && (
-          <div className="shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4 z-20">
-            <div className={`pdp-price-details flex-1 min-w-0 ${showDesktopPriceBar ? 'is-visible' : ''}`} aria-live="polite" aria-hidden={!showDesktopPriceBar}>
+          <div className={`pdp-buy-bar shrink-0 min-h-[92px] bg-white border-t border-brand-border px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center z-20 ${showDesktopPriceBar ? 'has-price' : ''}`}>
+            <div className="pdp-price-details min-w-0" aria-live="polite" aria-hidden={!showDesktopPriceBar}>
               <p className="text-xs text-brand-muted line-clamp-2">{product.name}{selectedVariant?.name ? ` · ${selectedVariant.name}` : ''}</p>
               <div className="flex items-baseline flex-wrap gap-x-2 mt-1">
                 <span className="text-xl font-extrabold text-brand-tertiary">₹{Number(activePrice).toLocaleString('en-IN')}</span>
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="shrink-0 min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
+            <button type="button" onClick={handleBuyNow} className="pdp-buy-button min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
           </div>
         )}
 
