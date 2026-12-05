@@ -23,16 +23,31 @@ function loadJustShypRtoFeed(PDO $pdo, $provider, array $params): array {
 }
 
 // The dashboard card uses the same carrier reports as the RTO panel, including unmatched shipments.
-function dashboardJustShypRtoFeed(PDO $pdo, $provider, array $params): array {
+function dashboardJustShypRtoFeed(PDO $pdo, $provider, array $params, int $maxAgeSeconds = 0): array {
     try {
+        if ($maxAgeSeconds > 0) {
+            $stmt = $pdo->prepare('SELECT `value` FROM site_settings WHERE `key` = ?');
+            $stmt->execute(['justshyp_rto_panel_snapshot']);
+            $snapshot = json_decode($stmt->fetchColumn() ?: 'null', true);
+            $savedAt = !empty($snapshot['saved_at']) ? strtotime((string)$snapshot['saved_at']) : false;
+            if (is_array($snapshot['ndr_shipments'] ?? null) && $savedAt !== false && (time() - $savedAt) < $maxAgeSeconds) {
+                return [
+                    'count' => count($snapshot['ndr_shipments']),
+                    'feed' => $snapshot['ndr_shipments'],
+                    'cached' => true,
+                    'warning' => 'Using saved RTO panel data from ' . $snapshot['saved_at'] . '. Click Live Refresh to sync.',
+                ];
+            }
+        }
         $feed = loadJustShypRtoFeed($pdo, $provider, $params);
         return [
             'count' => count($feed['ndr_shipments']),
             'feed' => $feed['ndr_shipments'],
+            'cached' => !empty($feed['cached']),
             'warning' => !empty($feed['cached']) ? 'Using saved RTO panel data from ' . $feed['saved_at'] . '. Live refresh unavailable.' : null,
         ];
     } catch (Throwable $e) {
-        return ['count' => null, 'feed' => [], 'warning' => 'JustShyp RTO data is unavailable.'];
+        return ['count' => null, 'feed' => [], 'cached' => false, 'warning' => 'JustShyp RTO data is unavailable.'];
     }
 }
 

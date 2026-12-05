@@ -56,12 +56,13 @@ export default function AdminDashboardView({ onNavigateTab, onSelectOrder }) {
     }
   };
 
-  const loadData = async (range = activeRange) => {
+  const loadData = async (range = activeRange, forceRtoRefresh = false) => {
     const id = ++requestId.current;
     setActiveRange(range);
     try {
       setRefreshing(true);
-      const res = await adminApi.getDashboard(range);
+      const queryParams = forceRtoRefresh ? { ...range, refresh_rto: 1 } : range;
+      const res = await adminApi.getDashboard(queryParams);
       if (id !== requestId.current) return;
       setData(res);
       setError('');
@@ -129,7 +130,7 @@ export default function AdminDashboardView({ onNavigateTab, onSelectOrder }) {
             {reconciling ? 'Checking carriers…' : 'Reconcile carrier statuses'}
           </button>
           <button
-            onClick={() => loadData()}
+            onClick={() => loadData(activeRange, true)}
             disabled={refreshing}
             className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white border border-brand-border text-brand-tertiary text-xs font-semibold hover:border-brand-primary transition-colors disabled:opacity-50 shadow-2xs"
           >

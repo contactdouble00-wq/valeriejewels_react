@@ -94,10 +94,12 @@ try {
     try {
         require_once dirname(__DIR__) . '/shipping/DeliveryProviderFactory.php';
         require_once dirname(__DIR__) . '/utils/carrier_reconciliation.php';
+        // Reuse recent snapshot on page load so slow JustShyp API doesn't block the dashboard; Live Refresh bypasses cache.
+        $maxRtoCacheAge = !empty($_GET['refresh_rto']) ? 0 : 900;
         $rtoPanel = dashboardJustShypRtoFeed($pdo, DeliveryProviderFactory::getProvider('justshyp'), [
             'from_date' => date('Y-m-d', strtotime('-60 days')), 'to_date' => date('Y-m-d'),
-        ]);
-        if ($rtoPanel['count'] !== null) reconcileJustShypRtoList($pdo, $rtoPanel['feed']);
+        ], $maxRtoCacheAge);
+        if ($rtoPanel['count'] !== null && empty($rtoPanel['cached'])) reconcileJustShypRtoList($pdo, $rtoPanel['feed']);
     } catch (Throwable $e) {
         if ($rtoPanel['count'] !== null) $rtoPanel['warning'] = 'Carrier records loaded, but local order reconciliation failed.';
     }

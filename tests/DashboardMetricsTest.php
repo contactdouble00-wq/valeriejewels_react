@@ -131,4 +131,26 @@ $panelProvider->available = false;
 $panelSummary = dashboardJustShypRtoFeed($dashboardPdo, $panelProvider, []);
 expectMetric($panelSummary['count'], 36, 'Dashboard uses the same saved panel response on failure');
 if (empty($panelSummary['warning'])) throw new RuntimeException('Saved panel response must be identified');
+
+// TTL cache-first behavior: fresh snapshot avoids calling live carrier API; expired snapshot refreshes live.
+$countingProvider = new class {
+    public int $calls = 0;
+    public function listNdr(array $params): array {
+        $this->calls++;
+        return ['success' => true, 'ndr_shipments' => [['waybill_number' => 'LIVE-1']]];
+    }
+};
+$dashboardPdo->prepare("UPDATE site_settings SET value = ? WHERE key = 'justshyp_rto_panel_snapshot'")
+    ->execute([json_encode(['ndr_shipments' => [['waybill_number' => 'SNAP-1'], ['waybill_number' => 'SNAP-2']], 'saved_at' => date('Y-m-d H:i:s')])]);
+$freshCache = dashboardJustShypRtoFeed($dashboardPdo, $countingProvider, [], 900);
+expectMetric($countingProvider->calls, 0, 'Fresh snapshot skips live JustShyp request');
+expectMetric($freshCache['count'], 2, 'Fresh snapshot returns cached RTO count');
+expectMetric($freshCache['cached'], true, 'Fresh snapshot marks response cached');
+
+$dashboardPdo->prepare("UPDATE site_settings SET value = ? WHERE key = 'justshyp_rto_panel_snapshot'")
+    ->execute([json_encode(['ndr_shipments' => [['waybill_number' => 'OLD-1']], 'saved_at' => date('Y-m-d H:i:s', time() - 1200)])]);
+$refreshed = dashboardJustShypRtoFeed($dashboardPdo, $countingProvider, [], 900);
+expectMetric($countingProvider->calls, 1, 'Expired snapshot triggers live JustShyp refresh');
+expectMetric($refreshed['count'], 1, 'Expired snapshot returns fresh RTO count');
+expectMetric($refreshed['cached'], false, 'Expired snapshot marks response live');
 echo "Dashboard JustShyp RTO feed tests passed.\n";

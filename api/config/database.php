@@ -12,6 +12,9 @@ class Database {
     private static string $driver = 'mysql';
     private static ?string $activeSqliteFile = null;
     private static bool $sqliteTablesChecked = false;
+    private static bool $mysqlTablesChecked = false;
+    // Bump when adding new DDL migrations inside ensureTablesExist().
+    private const MYSQL_SCHEMA_VERSION = '2026_12_05_v1';
 
     /**
      * Retrieve the active PDO database connection singleton.
@@ -70,13 +73,14 @@ class Database {
                 try {
                     self::$instance = new PDO($dsn, $db['username'] ?? 'root', $db['password'] ?? '', $options);
                     self::$driver = 'mysql';
+
                     try {
                         self::$instance->exec("SET time_zone = '+05:30'");
                     } catch (Throwable $tzErr) {}
                     if ($isLocalDev) {
                         @file_put_contents($cacheFile, '1');
                     }
-                    self::ensureTablesExist(self::$instance);
+                    self::ensureTablesExist(self::$instance, "{$host}:{$port}/{$database}");
                 } catch (Throwable $e) {
                     if ($isLocalDev) {
                         @file_put_contents($cacheFile, '0');
@@ -147,7 +151,17 @@ class Database {
     /**
      * Ensure MySQL tables and default admin account exist
      */
-    private static function ensureTablesExist(PDO $pdo): void {
+    private static function ensureTablesExist(PDO $pdo, string $schemaKey = ''): void {
+        if (self::$mysqlTablesChecked) {
+            return;
+        }
+        $markerFile = $schemaKey !== ''
+            ? sys_get_temp_dir() . '/vj_mysql_schema_' . md5($schemaKey . '|' . self::MYSQL_SCHEMA_VERSION) . '.ok'
+            : '';
+        if ($markerFile !== '' && file_exists($markerFile)) {
+            self::$mysqlTablesChecked = true;
+            return;
+        }
         try {
             $check = $pdo->query("SHOW TABLES LIKE 'users'")->fetch();
             if (!$check) {
@@ -222,16 +236,31 @@ class Database {
 
             // Auto-populate full catalog if products table is empty
             $prodCount = (int)$pdo->query("SELECT COUNT(*) FROM `products`")->fetchColumn();
+            if ($prodCount > 0) {
+                self::$mysqlTablesChecked = true;
+                if ($markerFile !== '') {
+                    @file_put_contents($markerFile, '1');
+                }
+            }
             if ($prodCount === 0) {
                 $seedFile = dirname(__DIR__) . '/database/seed.php';
                 if (file_exists($seedFile)) {
                     ob_start();
+                    $catalogSeededOk = true;
+
                     try {
                         require $seedFile;
                     } catch (Throwable $se) {
+                        $catalogSeededOk = false;
                         error_log('Auto-seed catalog failed: ' . $se->getMessage());
                     }
                     ob_end_clean();
+                    if ($catalogSeededOk) {
+                        self::$mysqlTablesChecked = true;
+                        if ($markerFile !== '') {
+                            @file_put_contents($markerFile, '1');
+                        }
+                    }
                 }
             }
         } catch (Throwable $e) {
@@ -772,7 +801,8 @@ class Database {
                 if ($seedDone === 0) {
                     $pdo->exec("DELETE FROM finance_entries");
                     if ($driver === 'sqlite') {
-                        try {
+    
+                    try {
                             $pdo->exec("DELETE FROM sqlite_sequence WHERE name IN ('finance_entries', 'finance_marketing_campaigns')");
                         } catch (Throwable $e) {}
                     }
