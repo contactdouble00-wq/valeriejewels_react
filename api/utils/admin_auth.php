@@ -68,6 +68,9 @@ class AdminAuth {
         } catch (Throwable $e) {
             ApiResponse::error('Invalid or expired authentication session: ' . $e->getMessage(), 401);
         }
+        if (!in_array($payload['amr'] ?? '', ['2fa_otp', 'trusted_device'], true)) {
+            ApiResponse::error('Please sign in again through the admin portal.', 401);
+        }
 
         // 2. Verify active account existence & live role in database
         $userId = (int)($payload['sub'] ?? 0);
@@ -151,6 +154,9 @@ class AdminAuth {
             $jwtSecret = $config['jwt']['secret'] ?? 'valerie_default_secret_key_2026';
 
             $payload = JWT::decode($jwtToken, $jwtSecret);
+            if (!in_array($payload['amr'] ?? '', ['2fa_otp', 'trusted_device'], true)) {
+                return null;
+            }
             $userId = (int)($payload['sub'] ?? 0);
             if ($userId <= 0) {
                 return null;

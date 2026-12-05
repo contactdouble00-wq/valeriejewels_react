@@ -10,6 +10,7 @@ require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/utils/jwt.php';
 require_once dirname(__DIR__) . '/utils/rate_limiter.php';
 require_once dirname(__DIR__) . '/utils/mailer.php';
+require_once dirname(__DIR__) . '/utils/admin_trusted_device.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 handleCors();
@@ -22,6 +23,7 @@ $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 $action = $input['action'] ?? ($_GET['action'] ?? '');
 
 $pdo = Database::getConnection();
+AdminTrustedDevice::ensureTable($pdo);
 
 // Ensure admin_otp_tokens table exists with driver-compatible syntax
 if (Database::getDriver() === 'sqlite') {
@@ -54,6 +56,42 @@ $config = file_exists($configFile) ? require $configFile : require dirname(__DIR
 $jwtSecret = $config['jwt']['secret'] ?? 'valerie_default_secret_key_2026';
 date_default_timezone_set($config['app']['timezone'] ?? 'Asia/Kolkata');
 
+function startAdminSession(PDO $pdo, array $user, string $jwtSecret, string $method): void {
+    $now = time();
+    $token = JWT::encode([
+        'sub' => (int)$user['id'],
+        'name' => $user['name'],
+        'email' => $user['email'],
+        'role' => $user['role'],
+        'amr' => $method,
+        'iat' => $now,
+        'exp' => $now + 86400,
+        'jti' => bin2hex(random_bytes(16)),
+    ], $jwtSecret);
+
+    $pdo->prepare("INSERT INTO admin_activity_log (admin_id, action, target_entity, target_id, details, ip_address)
+        VALUES (?, 'admin_login_2fa', 'auth', ?, ?, ?)")->execute([
+        $user['id'], $user['email'],
+        json_encode(['method' => $method, 'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown']),
+        $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+    ]);
+    RateLimiter::clear('admin_2fa_send');
+    RateLimiter::clear('admin_2fa_verify');
+
+    ApiResponse::success([
+        'otp_required' => false,
+        'token' => $token,
+        'user' => [
+            'id' => (int)$user['id'],
+            'name' => $user['name'],
+            'email' => $user['email'],
+            'phone' => $user['phone'],
+            'role' => $user['role'],
+            'is_blocked_rto' => (bool)$user['is_blocked_rto'],
+        ],
+    ], 'Admin session started.');
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Step 1: SEND OTP
 // ─────────────────────────────────────────────────────────────────────────────
@@ -82,6 +120,10 @@ if ($action === 'send_otp') {
 
     if (!in_array($user['role'], ['admin', 'staff'], true)) {
         ApiResponse::error('Access denied. Administrator privileges required.', 403);
+    }
+
+    if (AdminTrustedDevice::isTrusted($pdo, (int)$user['id'])) {
+        startAdminSession($pdo, $user, $jwtSecret, 'trusted_device');
     }
 
     // Generate secure 6-digit numeric OTP
@@ -163,47 +205,14 @@ if ($action === 'verify_otp') {
     if (!$user) {
         ApiResponse::error('User account not found', 404);
     }
+    if (!in_array($user['role'], ['admin', 'staff'], true)) {
+        ApiResponse::error('Access denied. Administrator privileges required.', 403);
+    }
 
-    $now = time();
-    $payload = [
-        'sub'   => (int)$user['id'],
-        'name'  => $user['name'],
-        'email' => $user['email'],
-        'role'  => $user['role'],
-        'iat'   => $now,
-        'exp'   => $now + 86400, // 24 hours
-    ];
-
-    $token = JWT::encode($payload, $jwtSecret);
-
-    // Audit log
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-    $logStmt = $pdo->prepare("
-        INSERT INTO admin_activity_log (admin_id, action, target_entity, target_id, details, ip_address)
-        VALUES (?, 'admin_login_2fa', 'auth', ?, ?, ?)
-    ");
-    $logStmt->execute([
-        $user['id'],
-        $user['email'],
-        json_encode(['method' => '2fa_otp', 'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown']),
-        $ip,
-    ]);
-
-    // Clear rate limits upon successful 2FA
-    RateLimiter::clear('admin_2fa_send');
-    RateLimiter::clear('admin_2fa_verify');
-
-    ApiResponse::success([
-        'token' => $token,
-        'user'  => [
-            'id'             => (int)$user['id'],
-            'name'           => $user['name'],
-            'email'          => $user['email'],
-            'phone'          => $user['phone'],
-            'role'           => $user['role'],
-            'is_blocked_rto' => (bool)$user['is_blocked_rto'],
-        ],
-    ], '2FA verified. Admin session started.');
+    $secureCookie = str_starts_with((string)($config['app']['url'] ?? ''), 'https://')
+        || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    AdminTrustedDevice::remember($pdo, (int)$user['id'], $secureCookie);
+    startAdminSession($pdo, $user, $jwtSecret, '2fa_otp');
 }
 
 ApiResponse::error('Invalid or missing action parameter', 400);

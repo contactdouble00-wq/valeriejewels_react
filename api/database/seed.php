@@ -12,19 +12,23 @@ try {
 
     // 1. Seed Admin User
     echo "Seeding Admin user...\n";
-    $adminPasswordHash = password_hash('secure@VALERIE11_', PASSWORD_BCRYPT);
-    $stmt = $pdo->prepare("
-        INSERT INTO `users` (`name`, `email`, `phone`, `password_hash`, `role`, `is_blocked_rto`)
-        VALUES (:name, :email, :phone, :hash, 'admin', 0)
-        ON DUPLICATE KEY UPDATE `password_hash` = :hash_update, `role` = 'admin'
-    ");
-    $stmt->execute([
-        ':name'        => 'Valerie Jewels Admin',
-        ':email'       => 'contact.valeriejewels@gmail.com',
-        ':phone'       => '+91 98765 43210',
-        ':hash'        => $adminPasswordHash,
-        ':hash_update' => $adminPasswordHash,
-    ]);
+    $adminEmail = trim((string)(getenv('VALERIE_ADMIN_EMAIL') ?: ''));
+    $adminPassword = (string)(getenv('VALERIE_ADMIN_PASSWORD') ?: '');
+    if (filter_var($adminEmail, FILTER_VALIDATE_EMAIL) && $adminPassword !== '') {
+        $stmt = $pdo->prepare("
+            INSERT INTO `users` (`name`, `email`, `phone`, `password_hash`, `role`, `is_blocked_rto`)
+            VALUES (:name, :email, :phone, :hash, 'admin', 0)
+            ON DUPLICATE KEY UPDATE `id` = `id`
+        ");
+        $stmt->execute([
+            ':name' => 'Valerie Jewels Admin',
+            ':email' => $adminEmail,
+            ':phone' => '',
+            ':hash' => password_hash($adminPassword, PASSWORD_BCRYPT),
+        ]);
+    } else {
+        echo "Skipping admin seed: set VALERIE_ADMIN_EMAIL and VALERIE_ADMIN_PASSWORD for a new installation.\n";
+    }
 
     // 2. Seed Customer Account
     $custPasswordHash = password_hash('Customer@123!', PASSWORD_BCRYPT);

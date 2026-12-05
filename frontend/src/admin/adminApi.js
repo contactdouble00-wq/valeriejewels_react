@@ -97,17 +97,6 @@ async function request(endpoint, options = {}) {
 }
 export const adminApi = {
   // Auth
-  async login(email, password) {
-    const res = await request('/auth/login.php', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, is_admin_portal: true }),
-    });
-    if (res.success && res.data?.token) {
-      localStorage.setItem('valerie_admin_token', res.data.token);
-      localStorage.setItem('valerie_admin_user', JSON.stringify(res.data.user));
-    }
-    return res.data;
-  },
   async logout() {
     try {
       await request('/auth/logout.php', { method: 'POST' });
@@ -277,14 +266,20 @@ export const adminApi = {
   async requestAdminOtp(email, password) {
     const res = await request('/auth/admin_2fa.php?action=send_otp', {
       method: 'POST',
+      credentials: 'include',
       body: JSON.stringify({ email, password, action: 'send_otp' }),
     });
+    if (res.data?.token) {
+      localStorage.setItem('valerie_admin_token', res.data.token);
+      localStorage.setItem('valerie_admin_user', JSON.stringify(res.data.user));
+    }
     return res.data;
   },
 
   async verifyAdminOtp(pendingUserId, otp) {
     const res = await request('/auth/admin_2fa.php?action=verify_otp', {
       method: 'POST',
+      credentials: 'include',
       body: JSON.stringify({ pending_user_id: pendingUserId, otp, action: 'verify_otp' }),
     });
     if (res.data?.token) {

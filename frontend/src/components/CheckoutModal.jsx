@@ -1537,7 +1537,7 @@ export default function CheckoutModal({
               <span className={isPrepaid ? 'text-xs font-extrabold text-[#137333]' : 'text-[11px] font-extrabold text-[#D93025]'}>{isPrepaid ? 'FREE' : 'LOST'}</span>
             </div>
 
-            <section ref={addressSectionRef} className={`bg-white border border-[#E2DCEB] rounded-2xl px-3.5 py-2.5 space-y-1.5 ${addressNudge ? 'checkout-address-nudge' : ''}`}>
+            <section ref={addressSectionRef} className={`bg-white border border-[#E2DCEB] rounded-2xl px-3.5 py-2.5 space-y-1.5 transition-[border-color,box-shadow] duration-300 ${addressNudge ? 'checkout-address-nudge' : ''}`}>
               <div className="flex items-center justify-between">
                 <h2 className="font-sans text-[13px] font-bold text-[#1F1235]">Delivery details</h2>
                 <button type="button" onClick={openAddressEditor} className="text-xs font-semibold text-[#72549B] hover:underline">{name && addressLine1 && phone ? 'Change' : 'Add'}</button>
@@ -1550,7 +1550,7 @@ export default function CheckoutModal({
               ) : (
                 <button type="button" onClick={openAddressEditor} className="w-full px-3 py-2 rounded-xl border border-dashed border-[#8E72B5] bg-[#FAF7FE] hover:bg-[#F3ECFC] text-left text-xs transition">
                   <span className="flex items-center gap-1.5 font-semibold text-[#72549B]"><MapPin className="w-3.5 h-3.5 shrink-0" />Add your delivery address <ChevronRight className="w-3.5 h-3.5 ml-auto" /></span>
-                  <span className="block mt-0.5 text-[11px] text-[#736A82]" aria-live="polite">{addressNudge ? 'Add your details here to continue with payment' : 'Name, mobile number and address required before payment'}</span>
+                  <span className={`block mt-0.5 text-[11px] ${addressNudge ? 'font-semibold text-[#B93F4B]' : 'text-[#736A82]'}`} aria-live="polite">{addressNudge ? 'Complete delivery details to continue with payment' : 'Name, mobile number and address required before payment'}</span>
                 </button>
               )}
             </section>

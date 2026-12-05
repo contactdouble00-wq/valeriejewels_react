@@ -30,10 +30,13 @@
 .checkout-option-expand.is-expanded { grid-template-rows: 1fr; opacity: 1; }
 .checkout-option-expand-inner { min-height: 0; overflow: hidden; }
 .checkout-upi-app img { width: 28px; height: 28px; }
-.checkout-address-nudge { animation: checkout-address-nudge 1.5s ease-out; }
+.checkout-address-nudge {
+  border-color: #D65B62;
+  animation: checkout-address-nudge 1.5s ease-out;
+}
 @keyframes checkout-address-nudge {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(114 84 155 / 0%); border-color: #E2DCEB; }
-  35% { box-shadow: 0 0 0 5px rgb(114 84 155 / 16%); border-color: #8E72B5; }
+  0%, 100% { box-shadow: 0 0 0 1px rgb(214 91 98 / 45%); }
+  40% { box-shadow: 0 0 0 5px rgb(214 91 98 / 18%); }
 }
 #checkout-app-shell { overflow-anchor: none; }
 @media (prefers-reduced-motion: reduce) {

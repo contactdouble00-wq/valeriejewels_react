@@ -7,8 +7,8 @@ import { adminApi } from './adminApi';
 
 export default function AdminLogin({ onLoginSuccess }) {
   // Step 1: Credentials
-  const [email, setEmail] = useState('contact.valeriejewels@gmail.com');
-  const [password, setPassword] = useState('secure@VALERIE11_');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -52,21 +52,17 @@ export default function AdminLogin({ onLoginSuccess }) {
     setError('');
     setLoading(true);
 
-    // Try 2FA first; if endpoint is unavailable (local dev / not yet deployed) fall back to direct login
     try {
       const data = await adminApi.requestAdminOtp(email, password);
-      setPendingUserId(data.pending_user_id);
-      setDevOtp(data.dev_otp || null);
-      setStep(2);
-    } catch (otpErr) {
-      // 2FA endpoint not available (dev mode, not yet deployed, or PHP server down)
-      // Fall back transparently to direct login
-      try {
-        const loginData = await adminApi.login(email, password);
-        if (onLoginSuccess) onLoginSuccess(loginData.user);
-      } catch (loginErr) {
-        setError(loginErr.message || 'Authentication failed. Check credentials and ensure the PHP server is running.');
+      if (data?.token && data?.user) {
+        onLoginSuccess?.(data.user);
+      } else {
+        setPendingUserId(data.pending_user_id);
+        setDevOtp(data.dev_otp || null);
+        setStep(2);
       }
+    } catch (err) {
+      setError(err.message || 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -154,7 +150,7 @@ export default function AdminLogin({ onLoginSuccess }) {
                     type="email" required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="contact.valeriejewels@gmail.com"
+                    placeholder="admin@example.com"
                     className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-4 py-2.5 pl-10 text-xs font-medium text-brand-tertiary focus:outline-none focus:border-brand-primary focus:bg-white transition-all shadow-2xs"
                   />
                   <Mail className="w-4 h-4 text-brand-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -186,25 +182,6 @@ export default function AdminLogin({ onLoginSuccess }) {
               </button>
             </form>
 
-            {/* Quick Prefill for Demo */}
-            <div className="pt-2 border-t border-brand-border/60">
-              <span className="text-[10px] font-caps uppercase tracking-wider text-brand-muted block mb-2">
-                Fast Demo Credential Prefill:
-              </span>
-              <button
-                type="button"
-                onClick={() => { setEmail('contact.valeriejewels@gmail.com'); setPassword('secure@VALERIE11_'); }}
-                className="w-full text-left p-2.5 rounded-xl bg-[#FAF8FC] border border-brand-border hover:border-brand-primary text-xs flex items-center justify-between transition-colors"
-              >
-                <div>
-                  <span className="font-semibold text-brand-tertiary">Valerie Owner (Full Admin)</span>
-                  <span className="block text-[10px] text-brand-muted">contact.valeriejewels@gmail.com</span>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                  All Privileges
-                </span>
-              </button>
-            </div>
           </div>
         )}
 

@@ -64,9 +64,11 @@ try {
         ApiResponse::error('Invalid email or password credentials', 401);
     }
 
-    // Role verification for Admin Portal logins
-    if ($isAdminPortal && !in_array($user['role'], ['admin', 'staff'], true)) {
-        RateLimiter::recordFailedAttempt('admin_login_lock', 900);
+    // Staff must use the OTP or a previously verified trusted device.
+    if (in_array($user['role'], ['admin', 'staff'], true)) {
+        ApiResponse::error('Please sign in through the admin portal.', 403);
+    }
+    if ($isAdminPortal) {
         ApiResponse::error('Access denied. Administrator privileges required.', 403);
     }
 

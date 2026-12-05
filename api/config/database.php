@@ -159,10 +159,8 @@ class Database {
                     $sql = preg_replace('/USE\s+[^;]+;/i', '', $sql);
                     $pdo->exec($sql);
                 }
+                self::seedAdminUser($pdo);
             }
-
-            // Always ensure default admin account exists
-            self::seedAdminUser($pdo);
 
             // Ensure pairs_count and SEO/video columns exist in products table
             $productCols = [
@@ -250,6 +248,7 @@ class Database {
         }
 
         try {
+            $newDatabase = !$pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'")->fetchColumn();
             $pdo->exec("
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -620,7 +619,7 @@ class Database {
                 ");
             } catch (Throwable $e) {}
 
-            self::seedAdminUser($pdo);
+            if ($newDatabase) self::seedAdminUser($pdo);
             self::seedDefaultSiteSettings($pdo);
             self::seedDefaultCatalogSqlite($pdo);
             self::seedDefaultImagesSqlite($pdo);
@@ -1197,41 +1196,17 @@ class Database {
     }
 
     /**
-     * Seed or update the primary Valerie Jewels Admin account
+     * Bootstrap an admin from environment credentials only when none exists.
      */
     private static function seedAdminUser(PDO $pdo): void {
         try {
-            $newEmail = 'contact.valeriejewels@gmail.com';
-            $hash = password_hash('secure@VALERIE11_', PASSWORD_BCRYPT);
-
-            // Check if target admin account exists
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? LIMIT 1");
-            $stmt->execute([$newEmail]);
-            $existing = $stmt->fetch();
-
-            if (!$existing) {
-                // If legacy admin exists, update it to the new credentials
-                $stmtOld = $pdo->prepare("SELECT id FROM users WHERE email = 'admin@valeriejewels.com' LIMIT 1");
-                $stmtOld->execute();
-                $oldExisting = $stmtOld->fetch();
-
-                if ($oldExisting) {
-                    $upd = $pdo->prepare("UPDATE users SET email = ?, password_hash = ?, role = 'admin' WHERE id = ?");
-                    $upd->execute([$newEmail, $hash, $oldExisting['id']]);
-                } else {
-                    $ins = $pdo->prepare("
-                        INSERT INTO users (name, email, phone, password_hash, role, is_blocked_rto)
-                        VALUES (?, ?, ?, ?, 'admin', 0)
-                    ");
-                    $ins->execute(['Valerie Jewels Admin', $newEmail, '+91 98765 43210', $hash]);
-                }
-            } else {
-                $upd = $pdo->prepare("UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?");
-                $upd->execute([$hash, $existing['id']]);
-
-                // Clean up legacy admin if separate row
-                $pdo->prepare("DELETE FROM users WHERE email = 'admin@valeriejewels.com' AND id != ?")->execute([$existing['id']]);
-            }
+            if ((int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin'")->fetchColumn() > 0) return;
+            $email = trim((string)(getenv('VALERIE_ADMIN_EMAIL') ?: ''));
+            $password = (string)(getenv('VALERIE_ADMIN_PASSWORD') ?: '');
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') return;
+            $stmt = $pdo->prepare("INSERT INTO users (name, email, phone, password_hash, role, is_blocked_rto)
+                VALUES (?, ?, ?, ?, 'admin', 0)");
+            $stmt->execute(['Valerie Jewels Admin', $email, '', password_hash($password, PASSWORD_BCRYPT)]);
         } catch (Throwable $e) {
             error_log('seedAdminUser error: ' . $e->getMessage());
         }
