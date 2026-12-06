@@ -98,6 +98,7 @@ try {
             $totalMrp += $lineMrp;
 
             $recalculatedItems[] = [
+                'gift_wrap' => !empty($item['gift_wrap']),
                 'type'          => 'product',
                 'id'            => $prod['id'],
                 'variant_id'    => $variantId,
@@ -261,6 +262,14 @@ try {
         }
     } catch (Exception $e) {}
 
+    $giftWrapTotal = 0.0;
+    foreach ($recalculatedItems as $giftItem) {
+        if (!empty($giftItem['gift_wrap'])) {
+            if (isset($payConfig['gift_wrap_enabled']) && !$payConfig['gift_wrap_enabled']) ApiResponse::error('Gift packaging is currently unavailable. Please remove the wrapped item and add it without packaging.', 422);
+            $giftWrapTotal += round(max(0, min(10000, (float)($payConfig['gift_wrap_price'] ?? 249))), 2) * $giftItem['quantity'];
+        }
+    }
+    $giftWrapTotal = round($giftWrapTotal, 2);
     // Delivery / Shipping Rules:
     // 1. Prepaid Orders: 100% FREE DELIVERY (₹0 shipping fee across India)
     // 2. Partial COD Orders: 100% FREE DELIVERY (₹0 shipping fee across India)
@@ -292,7 +301,12 @@ try {
     // Standard shipping applies if < 999 + optional COD fee
     $codTotal = round($netSubtotal + $codShippingFee + $codFee, 2);
 
+    $prepaidTotal += $giftWrapTotal;
+    $partialDeposit += $giftWrapTotal;
+    $codTotal += $giftWrapTotal;
+    $netSubtotal += $giftWrapTotal;
     $calculation = [
+        'gift_wrap_total' => $giftWrapTotal,
         'items'                   => $recalculatedItems,
         'item_count'              => $totalItemQuantity,
         'subtotal'                => round($subtotal, 2),

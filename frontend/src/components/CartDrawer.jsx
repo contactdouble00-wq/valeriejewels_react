@@ -29,6 +29,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
     freeShippingProgress,
     shippingFee,
     grandTotal,
+    giftPackagingTotal,
     isCartOpen,
     closeCart,
     updateQuantity,
@@ -208,6 +209,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                         </button>
                       </div>
 
+                      {item.giftWrap && <p className="text-xs text-brand-primary mt-1">Gift packaging · +₹{(item.giftWrapPrice * item.quantity).toLocaleString('en-IN')}</p>}
                       {/* Variant or Bundle Badge */}
                       {item.isBundle ? (
                         <span className="inline-flex items-center space-x-1 text-[9px] sm:text-[10px] font-caps uppercase tracking-wider font-bold text-brand-primary bg-brand-primary-light px-1.5 py-0.5 rounded mt-0.5">
@@ -278,6 +280,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
 
               {/* Subtotal & Shipping breakdown */}
               <div className="space-y-1 sm:space-y-1.5 text-xs">
+                {giftPackagingTotal > 0 && <div className="flex justify-between text-brand-primary"><span>Gift packaging</span><span>₹{giftPackagingTotal.toLocaleString('en-IN')}</span></div>}
                 <div className="flex items-center justify-between text-brand-muted">
                   <span>Subtotal ({itemCount} {itemCount === 1 ? 'item' : 'items'})</span>
                   <span className="font-semibold text-brand-tertiary">

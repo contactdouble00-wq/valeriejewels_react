@@ -353,6 +353,7 @@ export default function CheckoutModal({
           bundleId: item.bundleId || null,
           isBundle: item.isBundle || false,
           quantity: item.quantity,
+          gift_wrap: !!item.giftWrap,
         }));
 
         const result = await apiService.calculateCheckout({
@@ -373,6 +374,11 @@ export default function CheckoutModal({
         }
       } catch (err) {
         if (isMounted) {
+          if (cartItems.some(item => item.giftWrap)) {
+            setCalcError('We could not confirm the gift packaging price. Please reopen checkout to try again.');
+            setCalcData(null);
+            return;
+          }
           // Client-side fallback calculation if offline
           const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
           let disc = 0;
@@ -682,6 +688,7 @@ export default function CheckoutModal({
       return handlePlaceOrder(null, { method: 'upi', paymentType: 'full_prepaid', directUpiApp: preferredApp });
     }
     if (isSubmitting) return;
+    if (cartItems.some(item => item.giftWrap)) { setSubmitError('Gift packaging requires our standard checkout. Please contact us if you need help.'); return; }
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -694,7 +701,8 @@ export default function CheckoutModal({
   // Step 3: Place Order via API & Gateway Engine
   const handlePlaceOrder = async (e, options = {}) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (settingsLoading || settingsError) return;
+    if (settingsLoading || settingsError || isCalculating) return;
+    if (calcError) { setSubmitError(calcError); return; }
     if (paymentSettings.checkout_engine === 'shiprocket_fastrr') return handlePayWithFastrr(e);
 
     const errs = validateAddress();
@@ -740,6 +748,7 @@ export default function CheckoutModal({
         bundleId: item.bundleId || null,
         isBundle: item.isBundle || false,
         quantity: item.quantity,
+          gift_wrap: !!item.giftWrap,
       }));
 
       const payload = {
@@ -1237,7 +1246,7 @@ export default function CheckoutModal({
               {isUpi ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Flat ₹{prepaidDiscount} off for prepaid order</p>
               ) : isPartial ? (
-                <p className="text-[11px] text-[#6E657D] mt-0.5">Pay ₹{money(partialDeposit)} Token Deposit Now • Balance ₹{money(partialBalance)} on Delivery</p>
+                <p className="text-[11px] text-[#6E657D] mt-0.5">Pay ₹{money(partialDeposit)} now{Number(calcData?.gift_wrap_total) > 0 ? ` (includes ₹${money(calcData.gift_wrap_total)} gift packaging)` : ''} • Balance ₹{money(partialBalance)} on delivery</p>
               ) : isFullCod ? (
                 <p className="text-[11px] text-[#6E657D] mt-0.5">Pay on delivery{finalTotal < 999 ? ' • ₹99 delivery fee' : ' • Free delivery'}</p>
               ) : (
@@ -1585,6 +1594,7 @@ export default function CheckoutModal({
               {orderSummaryOpen && (
                 <div className="border-t border-[#EFEBF5] px-3.5 py-3 space-y-2.5 bg-[#FCFBFE]">
                   {cartItems.map((item) => <div key={item.key || item.id} className="flex items-center justify-between gap-3 text-xs"><span className="text-[#3C334B] font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ''}{item.variantTitle ? ` — ${item.variantTitle}` : ''}</span><span className="font-bold text-[#1F1235] shrink-0">₹{money(item.price * item.quantity)}</span></div>)}
+                  {Number(calcData?.gift_wrap_total) > 0 && <div className="flex justify-between text-xs text-brand-primary"><span>Gift packaging{paymentType === 'partial' ? ' (included in advance)' : ''}</span><span>₹{money(calcData.gift_wrap_total)}</span></div>}
                   {isPrepaid && <div className="flex items-center justify-between gap-2 text-xs"><span className="text-[#72549B] font-semibold">Mystery Gift</span><span className="font-bold text-[#137333] shrink-0">FREE <span className="line-through text-[#9B93A8] font-normal">₹399</span></span></div>}
                   {isPrepaid && prepaidDiscount > 0 && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Prepaid Instant Discount</span><span className="font-bold">-₹{money(prepaidDiscount)}</span></div>}
                   {couponApplied && calcData?.applied_coupon && <div className="flex items-center justify-between text-xs text-[#137333]"><span>Coupon ({calcData.applied_coupon.code})</span><span className="font-bold">-₹{money(calcData.applied_coupon.amount_saved)}</span></div>}

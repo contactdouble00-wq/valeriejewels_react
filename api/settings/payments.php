@@ -24,6 +24,8 @@ $defaultSettings = [
     'fast2sms_api_key'      => '',
     'fast2sms_otp_id'       => getenv('FAST2SMS_OTP_ID') ?: '',
     'twofactor_api_key'     => '',
+    'gift_wrap_enabled' => true,
+    'gift_wrap_price' => 249,
     'prepaid_discount'      => 50,
     'prepaid_gift_title'    => 'Free Zircon Necklace',
     'prepaid_gift_subtitle' => 'Included complimentary with all prepaid orders',
@@ -234,7 +236,7 @@ try {
         // Public checkout receives presentation and payment controls only, never provider credentials.
         if (!$isAdmin) {
             $settings = array_intersect_key($settings, array_flip([
-                'gateway_mode', 'checkout_engine', 'razorpay_key_id', 'prepaid_discount',
+                'gift_wrap_enabled', 'gift_wrap_price', 'gateway_mode', 'checkout_engine', 'razorpay_key_id', 'prepaid_discount',
                 'prepaid_gift_title', 'prepaid_gift_subtitle', 'online_payment_enabled',
                 'partial_cod_enabled', 'partial_advance', 'cod_fee', 'cod_available',
                 'checkout_banner_text', 'exit_intent_enabled', 'exit_intent_title',
@@ -278,6 +280,8 @@ try {
             'fast2sms_api_key'      => !empty($data['fast2sms_api_key']) ? trim($data['fast2sms_api_key']) : ($current['fast2sms_api_key'] ?? ''),
             'fast2sms_otp_id'       => isset($data['fast2sms_otp_id']) ? trim($data['fast2sms_otp_id']) : ($current['fast2sms_otp_id'] ?? ''),
             'twofactor_api_key'     => !empty($data['twofactor_api_key']) ? trim($data['twofactor_api_key']) : ($current['twofactor_api_key'] ?? ''),
+            'gift_wrap_enabled' => (bool)($data['gift_wrap_enabled'] ?? $current['gift_wrap_enabled'] ?? true),
+            'gift_wrap_price' => round(max(0, min(10000, (float)($data['gift_wrap_price'] ?? $current['gift_wrap_price'] ?? 249))), 2),
             'prepaid_discount'      => max(0, (float)($data['prepaid_discount'] ?? $current['prepaid_discount'])),
             'prepaid_gift_title'    => trim($data['prepaid_gift_title'] ?? $current['prepaid_gift_title']),
             'prepaid_gift_subtitle' => trim($data['prepaid_gift_subtitle'] ?? $current['prepaid_gift_subtitle']),

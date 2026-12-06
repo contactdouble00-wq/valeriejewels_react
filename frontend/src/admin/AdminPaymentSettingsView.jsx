@@ -1177,6 +1177,11 @@ export default function AdminPaymentSettingsView() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-brand-tertiary"><input type="checkbox" checked={settings.gift_wrap_enabled ?? true} onChange={e => setSettings({ ...settings, gift_wrap_enabled: e.target.checked })} className="accent-brand-primary" />Gift packaging</label>
+              <label className="block text-xs text-brand-muted">Price per product unit (₹)<input type="number" min="0" max="10000" step="0.01" value={settings.gift_wrap_price ?? 249} onChange={e => setSettings({ ...settings, gift_wrap_price: e.target.value })} className="mt-1 w-full border border-brand-border rounded-xl px-3 py-2" /></label>
+              <p className="text-xs text-brand-muted">Optional on every product. Collected with the advance for partial COD.</p>
+            </div>
             {/* Prepaid Discount */}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-brand-tertiary">Instant Prepaid Discount (₹)</label>

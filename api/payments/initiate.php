@@ -126,6 +126,7 @@ try {
             $totalMrp += ($unitMrp * $quantity);
 
             $validatedOrderItems[] = [
+                'gift_wrap' => !empty($item['gift_wrap']),
                 'product_id'    => $prod['id'],
                 'bundle_id'     => null,
                 'product_name'  => $prod['name'],
@@ -252,6 +253,27 @@ try {
         $amountPaidUpfront = 0.0;
         $amountDueOnDelivery = $totalAmount;
     }
+
+    $giftWrapTotal = 0.0;
+    foreach ($validatedOrderItems as &$wrappedItem) {
+        if (empty($wrappedItem['gift_wrap'])) continue;
+        if (isset($payConfig['gift_wrap_enabled']) && !$payConfig['gift_wrap_enabled']) {
+            $pdo->rollBack();
+            ApiResponse::error('Gift packaging is currently unavailable. Please remove the wrapped item and add it without packaging.', 422);
+        }
+        $wrapPrice = round(max(0, min(10000, (float)($payConfig['gift_wrap_price'] ?? 249))), 2);
+        $giftWrapTotal += $wrapPrice * $wrappedItem['quantity'];
+        // Snapshot the packaging and charged price for fulfilment, invoices and retries.
+        $wrappedItem['variant_title'] = trim(($wrappedItem['variant_title'] ?? '') . ' | Gift packaging: INR ' . number_format($wrapPrice, 2, '.', '') . ' per unit', ' |');
+        $wrappedItem['unit_price'] += $wrapPrice;
+        $wrappedItem['total_price'] += $wrapPrice * $wrappedItem['quantity'];
+    }
+    unset($wrappedItem);
+    $giftWrapTotal = round($giftWrapTotal, 2);
+    $subtotal += $giftWrapTotal;
+    $totalAmount += $giftWrapTotal;
+    if ($paymentType === 'cod') $amountDueOnDelivery += $giftWrapTotal;
+    else $amountPaidUpfront += $giftWrapTotal;
 
     // Risk tier estimation (Fastrr engine simulator)
     $fastrrRiskTier = 'low';

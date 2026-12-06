@@ -121,6 +121,9 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [userSelectedVariantId, setUserSelectedVariantId] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(() => pickDefaultVariant(fallbackProduct, productSlug));
+  const [giftWrap, setGiftWrap] = useState(false);
+  useEffect(() => { setGiftWrap(false); }, [productSlug]);
+  useEffect(() => { let active = true; apiService.getPaymentSettings({ requireFresh: true }).then(s => { if (active) setPaySettings(s); }).catch(() => {}); return () => { active = false; }; }, []);
   const [addedNotice, setAddedNotice] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
@@ -324,7 +327,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
   const handleAdd = () => {
     if (!product) return;
     if (onAddToCart) {
-      onAddToCart(product, selectedVariant);
+      onAddToCart({ ...product, giftWrap: giftWrap && paySettings.gift_wrap_enabled === true, giftWrapPrice: Number(paySettings.gift_wrap_price ?? 249) }, selectedVariant);
     }
     setAddedNotice(true);
     setTimeout(() => setAddedNotice(false), 2200);
@@ -334,9 +337,9 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
     if (!product) return;
     const initialMode = 'full_prepaid';
     if (onBuyNow) {
-      onBuyNow(product, selectedVariant, initialMode);
+      onBuyNow({ ...product, giftWrap: giftWrap && paySettings.gift_wrap_enabled === true, giftWrapPrice: Number(paySettings.gift_wrap_price ?? 249) }, selectedVariant, initialMode);
     } else if (onAddToCart) {
-      onAddToCart(product, selectedVariant);
+      onAddToCart({ ...product, giftWrap: giftWrap && paySettings.gift_wrap_enabled === true, giftWrapPrice: Number(paySettings.gift_wrap_price ?? 249) }, selectedVariant);
     }
   };
 
@@ -805,7 +808,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
             {/* Edge-to-Edge Hero Media Stage: 1:1 Square Aspect Ratio */}
             <div className="w-full px-4 pt-3 pb-1 flex flex-col items-center">
               <div
-                className="relative w-full max-w-[400px] sm:max-w-[440px] aspect-square rounded-2xl sm:rounded-3xl overflow-hidden bg-[#FAF7FC] shadow-sm border border-brand-border/60 select-none"
+                className="relative w-full max-w-[400px] sm:max-w-[440px] aspect-square rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-sm border border-brand-border/60 select-none"
                 style={{ aspectRatio: '1 / 1', minHeight: '320px' }}
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
@@ -873,7 +876,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 ) : (
                   <div
                     onClick={() => setLightboxOpen(true)}
-                    className="absolute inset-0 w-full h-full bg-[#FAF7FC] cursor-zoom-in group overflow-hidden flex items-center justify-center"
+                    className="absolute inset-0 w-full h-full bg-white cursor-zoom-in group overflow-hidden flex items-center justify-center"
                   >
                     <img
                       src={activeMedia.url}
@@ -959,7 +962,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
 
             {/* Horizontal Thumbnail Selector Track: 1:1 Square Thumbnails */}
             {mediaItems.length > 1 && (
-              <div className="flex items-center gap-2.5 px-4 py-2 overflow-x-auto no-scrollbar bg-brand-surface border-b border-brand-border/60">
+              <div className="flex items-center gap-2.5 px-4 py-2 overflow-x-auto no-scrollbar bg-white border-b border-brand-border/60">
                 {mediaItems.map((item, idx) => {
                   const isSelected = selectedMediaIndex === idx;
                   const isVideo = item.type === 'video';
@@ -1100,7 +1103,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                             }}
                             className={`p-3 rounded-2xl border transition-all cursor-pointer select-none text-left relative flex flex-col justify-between ${
                               isSelected
-                                ? 'bg-gradient-to-b from-[#FAF5FF] to-white border-brand-primary ring-2 ring-brand-primary/20 shadow-xs'
+                                ? 'bg-white border-brand-primary ring-2 ring-brand-primary/20 shadow-xs'
                                 : 'bg-white border-brand-border/80 hover:border-brand-primary/40 hover:bg-[#FAF8FC]'
                             }`}
                           >
@@ -1166,7 +1169,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     </div>
 
                     {isMysteryProduct && (
-                      <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#FAF5FF] via-purple-50/50 to-[#FFF5F8] border border-brand-primary/20 shadow-2xs space-y-2">
+                      <div className="p-3.5 rounded-2xl bg-white border border-brand-primary/20 shadow-2xs space-y-2">
                         <div className="flex items-center space-x-1.5 text-xs font-bold text-brand-primary">
 
                           <span className="font-caps tracking-wider uppercase">Mystery Value Guarantee</span>
@@ -1197,8 +1200,16 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 );
               })()}
 
+              {paySettings.gift_wrap_enabled === true && paySettings.checkout_engine !== 'shiprocket_fastrr' && <section className="border-t border-brand-border pt-4 space-y-3">
+                <div className="flex justify-between text-sm"><span className="font-bold text-brand-tertiary">Make it a gift</span><span className="text-brand-muted">Optional</span></div>
+                <label className={`flex items-center gap-3 p-3 sm:p-4 border rounded-xl cursor-pointer transition-colors ${giftWrap ? 'border-brand-primary bg-brand-primary-light' : 'border-brand-border bg-white'}`}>
+                  <span className="w-12 h-12 rounded-lg bg-brand-primary-light flex items-center justify-center shrink-0 text-brand-primary"><Gift className="w-7 h-7" strokeWidth={1.5} /></span>
+                  <span className="flex-1 min-w-0"><span className="block text-sm font-bold">Premium gift packaging</span><span className="block text-xs text-brand-muted mt-1">Gift wrapped and ready to give.</span><span className="block text-sm font-bold mt-1">+₹{Number(paySettings.gift_wrap_price ?? 249).toLocaleString('en-IN')} <span className="text-xs font-normal text-brand-muted">per unit</span></span></span>
+                  <input type="checkbox" checked={giftWrap} onChange={e => setGiftWrap(e.target.checked)} className="w-5 h-5 shrink-0 accent-brand-primary" />
+                </label>
+              </section>}
               {/* Material Specification / Curation Details Card */}
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-brand-surface to-[#F9F5FD] border border-brand-border/90 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white border border-brand-border/90 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-caps uppercase tracking-wider text-brand-tertiary font-bold flex items-center gap-1.5">
                     {isMysteryProduct ? <Gift className="w-3.5 h-3.5 text-brand-primary" /> : <ShieldCheck className="w-3.5 h-3.5 text-brand-primary" />}
@@ -1435,7 +1446,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
               {/* Main 1:1 Square Stage with High-Definition Framing */}
               <div className="w-full max-w-[480px] lg:max-w-[540px] flex flex-col items-center space-y-3">
                 <div
-                  className="relative w-full aspect-square rounded-3xl overflow-hidden bg-[#FAF7FC] shadow-luxury border border-brand-border group select-none"
+                  className="relative w-full aspect-square rounded-3xl overflow-hidden bg-white shadow-luxury border border-brand-border group select-none"
                   style={{ aspectRatio: '1 / 1', minHeight: '380px' }}
                 >
                   {activeMedia.type === 'video' ? (
@@ -1501,7 +1512,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   ) : (
                     <div
                       onClick={() => setLightboxOpen(true)}
-                      className="absolute inset-0 w-full h-full bg-[#FAF7FC] cursor-zoom-in overflow-hidden group flex items-center justify-center"
+                      className="absolute inset-0 w-full h-full bg-white cursor-zoom-in overflow-hidden group flex items-center justify-center"
                     >
                       <img
                         src={activeMedia.url}
@@ -1730,7 +1741,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 </div>
 
                 {/* Prepaid Bonus Perk Card */}
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FAF5FF] via-white to-[#FFF5F8] border border-brand-primary/20 shadow-2xs space-y-1">
+                <div className="p-4 rounded-2xl bg-white border border-brand-primary/20 shadow-2xs space-y-1">
                   <div className="flex items-center space-x-2 text-xs font-bold text-brand-primary">
 
                     <span>Complimentary Gift on 1-Click Fastrr Prepaid</span>
@@ -1776,7 +1787,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                               }}
                               className={`p-3.5 rounded-2xl border transition-all cursor-pointer select-none text-left relative flex flex-col justify-between ${
                                 isSelected
-                                  ? 'bg-gradient-to-b from-[#FAF5FF] via-white to-purple-50/50 border-brand-primary ring-2 ring-brand-primary/25 shadow-md -translate-y-0.5'
+                                  ? 'bg-white border-brand-primary ring-2 ring-brand-primary/25 shadow-md -translate-y-0.5'
                                   : 'bg-white border-brand-border/80 hover:border-brand-primary/40 hover:bg-[#FAF8FC]'
                               }`}
                             >
@@ -1842,7 +1853,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       </div>
 
                       {isMysteryProduct && (
-                        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#FAF5FF] via-purple-50/50 to-[#FFF5F8] border border-brand-primary/20 shadow-2xs space-y-2.5">
+                        <div className="p-4 rounded-2xl bg-white border border-brand-primary/20 shadow-2xs space-y-2.5">
                           <div className="flex items-center space-x-2 text-xs font-bold text-brand-primary">
 
                             <span className="font-caps tracking-wider uppercase">Mystery Value Guarantee</span>
@@ -1932,9 +1943,17 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   </p>
                 </div>
 
+                {paySettings.gift_wrap_enabled === true && paySettings.checkout_engine !== 'shiprocket_fastrr' && <section className="border-t border-brand-border pt-4 space-y-3">
+                <div className="flex justify-between text-sm"><span className="font-bold text-brand-tertiary">Make it a gift</span><span className="text-brand-muted">Optional</span></div>
+                <label className={`flex items-center gap-3 p-3 sm:p-4 border rounded-xl cursor-pointer transition-colors ${giftWrap ? 'border-brand-primary bg-brand-primary-light' : 'border-brand-border bg-white'}`}>
+                  <span className="w-12 h-12 rounded-lg bg-brand-primary-light flex items-center justify-center shrink-0 text-brand-primary"><Gift className="w-7 h-7" strokeWidth={1.5} /></span>
+                  <span className="flex-1 min-w-0"><span className="block text-sm font-bold">Premium gift packaging</span><span className="block text-xs text-brand-muted mt-1">Gift wrapped and ready to give.</span><span className="block text-sm font-bold mt-1">+₹{Number(paySettings.gift_wrap_price ?? 249).toLocaleString('en-IN')} <span className="text-xs font-normal text-brand-muted">per unit</span></span></span>
+                  <input type="checkbox" checked={giftWrap} onChange={e => setGiftWrap(e.target.checked)} className="w-5 h-5 shrink-0 accent-brand-primary" />
+                </label>
+              </section>}
                 {/* Material Specification & Reassurance Cards */}
                 <div className="space-y-3 pt-2">
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-brand-surface to-[#F9F5FD] border border-brand-border space-y-2">
+                  <div className="p-4 rounded-2xl bg-white border border-brand-border space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10.5px] font-caps uppercase tracking-wider text-brand-tertiary font-bold flex items-center gap-1.5">
                         {isMysteryProduct ? <Gift className="w-3.5 h-3.5 text-brand-primary" /> : <ShieldCheck className="w-3.5 h-3.5 text-brand-primary" />}

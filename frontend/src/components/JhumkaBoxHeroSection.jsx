@@ -101,10 +101,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
   }
 
   return (
-    <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-b from-[#FAF6FD] via-[#F6F0FC] to-[#FAF7FD] border border-brand-primary/25 sm:border-2 sm:border-brand-primary/20 p-3 sm:p-8 lg:p-12 shadow-md sm:shadow-luxury space-y-4 sm:space-y-8">
-      {/* Ambient background glow */}
-      <div className="absolute top-0 left-1/4 w-80 h-80 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-brand-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+    <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-brand-primary/25 sm:border-2 sm:border-brand-primary/20 p-3 sm:p-8 lg:p-12 shadow-md sm:shadow-luxury space-y-4 sm:space-y-8">
 
       {/* Hero Ad Header Banner (Driven directly by Admin Panel; hidden if empty) */}
       {hasHeaderContent && (

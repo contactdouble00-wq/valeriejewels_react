@@ -154,23 +154,24 @@
   mask-size: contain;
 }
 
-/* Custom subtle scrollbar */
+/* Neutral scrollbars, including browsers using the standard property. */
+:root { scrollbar-color: #B8B8B8 #FFFFFF; }
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #FAF8FD;
+  background: #FFFFFF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8CCE8;
+  background: #B8B8B8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8366B0;
+  background: #929292;
 }
 
 /* Utility to completely hide scrollbar while preserving smooth scrolling */

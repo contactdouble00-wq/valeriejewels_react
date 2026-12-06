@@ -33,7 +33,7 @@ export function CartProvider({ children }) {
    */
   const addToCart = (product, variant = null, quantity = 1, openDrawer = true) => {
     setCartItems((prevItems) => {
-      const itemKey = variant ? `p_${product.id}_v_${variant.id}` : `p_${product.id}`;
+      const itemKey = (variant ? `p_${product.id}_v_${variant.id}` : `p_${product.id}`) + (product.giftWrap ? '_wrapped' : '');
       const existingIndex = prevItems.findIndex((item) => item.key === itemKey);
 
       const price = variant && variant.price ? Number(variant.price) : Number(product.price);
@@ -50,6 +50,8 @@ export function CartProvider({ children }) {
         const newItem = {
           key: itemKey,
           productId: product.id,
+          giftWrap: !!product.giftWrap,
+          giftWrapPrice: product.giftWrap ? Number(product.giftWrapPrice || 0) : 0,
           variantId: variant ? variant.id : null,
           name: product.name,
           slug: product.slug,
@@ -160,7 +162,8 @@ export function CartProvider({ children }) {
   const freeShippingRemaining = 0;
   const freeShippingProgress = 100;
   const shippingFee = 0;
-  const grandTotal = subtotal;
+  const giftPackagingTotal = cartItems.reduce((sum, item) => sum + (item.giftWrap ? Number(item.giftWrapPrice || 0) * item.quantity : 0), 0);
+  const grandTotal = subtotal + giftPackagingTotal;
 
   return (
     <CartContext.Provider
@@ -175,6 +178,7 @@ export function CartProvider({ children }) {
         freeShippingProgress,
         shippingFee,
         grandTotal,
+        giftPackagingTotal,
         freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
         isCartOpen,
         setIsCartOpen,
