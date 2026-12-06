@@ -1308,8 +1308,8 @@ export default function CheckoutModal({
   };
 
   return (
-    <div className="checkout-surface fixed inset-0 z-50 bg-[#EFECEF] flex flex-col items-center sm:py-6 font-sans text-[#1A1623]">
-      <div id="checkout-app-shell" className="relative w-full max-w-[412px] h-[100dvh] sm:h-[min(844px,calc(100dvh-48px))] bg-[#F7F5FA] sm:rounded-[28px] sm:border sm:border-[#E2DCEB] overflow-hidden flex flex-col">
+    <div className="checkout-surface fixed inset-0 z-50 bg-white flex flex-col items-center sm:py-6 font-sans text-[#1A1623]">
+      <div id="checkout-app-shell" className="relative w-full max-w-[412px] h-[100dvh] sm:h-[min(844px,calc(100dvh-48px))] bg-white sm:rounded-[28px] sm:border sm:border-[#E2DCEB] overflow-hidden flex flex-col">
 
 
         <header className="sticky top-0 z-30 bg-white border-b border-[#E2DCEB] shrink-0">
@@ -1992,7 +1992,7 @@ export default function CheckoutModal({
           EXIT-INTENT RETENTION POPUP (High Conversion Safeguard)
       ══════════════════════════════════════════════════════════════ */}
       {showExitIntent && (
-        <div role="dialog" aria-modal="true" aria-labelledby="checkout-exit-title" className="checkout-loading-content fixed inset-0 z-[110] flex flex-col items-center bg-[#FAF8FC] overflow-y-auto px-6 py-8 sm:py-12">
+        <div role="dialog" aria-modal="true" aria-labelledby="checkout-exit-title" className="checkout-loading-content fixed inset-0 z-[110] flex flex-col items-center bg-white overflow-y-auto px-6 py-8 sm:py-12">
           <img src={valerieLogo} alt="VALERIÉ" className="h-6 w-auto object-contain" />
           <div className="w-full max-w-md my-auto py-10 text-center space-y-6">
             <div className="w-16 h-16 rounded-full bg-[#EFE7F7] text-[#72549B] mx-auto flex items-center justify-center"><ShoppingBag className="w-7 h-7" strokeWidth={1.5} /></div>

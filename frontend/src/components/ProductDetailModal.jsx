@@ -1430,7 +1430,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
           <div className="flex-1 overflow-hidden grid grid-cols-12 min-h-0">
 
             {/* Left Stage (7 cols on 12-col grid): Gallery Stage with High-Res Zoom & Thumbnails */}
-            <div className="col-span-7 p-6 lg:p-10 overflow-y-auto bg-[#FAF8FC] border-r border-brand-border flex flex-col items-center justify-start space-y-5">
+            <div className="col-span-7 p-6 lg:p-10 overflow-y-auto bg-white border-r border-brand-border flex flex-col items-center justify-start space-y-5">
 
               {/* Main 1:1 Square Stage with High-Definition Framing */}
               <div className="w-full max-w-[480px] lg:max-w-[540px] flex flex-col items-center space-y-3">

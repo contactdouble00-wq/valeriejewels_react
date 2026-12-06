@@ -146,7 +146,7 @@ export default function ContactPage({ onReturnToStore, onOpenTracking, onOpenFaq
   };
 
   return (
-    <div className="min-h-screen bg-[#FCFBFE] text-brand-tertiary antialiased flex flex-col">
+    <div className="min-h-screen bg-white text-brand-tertiary antialiased flex flex-col">
       {/* 1. Top Global Announcement Ribbon */}
       <div className="bg-gradient-to-r from-[#26153D] via-[#372248] to-[#26153D] text-white text-[11px] py-2 px-4 text-center font-medium tracking-wider flex items-center justify-center space-x-2">
 

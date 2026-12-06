@@ -33,7 +33,7 @@ export default function NotFoundPage({ onNavigateHome, onSelectCategory, onSearc
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FCFBFE] text-brand-tertiary antialiased">
+    <div className="min-h-screen flex flex-col bg-white text-brand-tertiary antialiased">
       {/* Top Editorial Luxury Ribbon */}
       <div className="bg-[#FAF7FC] border-b border-brand-border text-brand-tertiary text-[11px] font-medium py-2 px-4 text-center tracking-widest uppercase flex items-center justify-center space-x-2">
 

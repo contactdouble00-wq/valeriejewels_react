@@ -66,7 +66,7 @@
   body {
     font-size: var(--type-body);
     line-height: 1.6;
-    background-color: var(--color-surface);
+    background-color: #FFFFFF;
     color: var(--color-tertiary);
     overflow-x: hidden;
   }

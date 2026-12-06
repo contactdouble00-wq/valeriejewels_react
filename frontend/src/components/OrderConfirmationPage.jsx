@@ -459,7 +459,7 @@ export default function OrderConfirmationPage({
     const upfrontAmount = Number(pendingOrder.total_amount || 0);
 
     return (
-      <div className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-[#FCFBFE] text-brand-tertiary animate-in fade-in duration-300">
+      <div className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-white text-brand-tertiary animate-in fade-in duration-300">
         <div className="min-h-[100dvh] flex flex-col">
           <header className="flex items-center justify-between px-5 sm:px-8 py-5 border-b border-brand-border bg-white">
             <img src="/valerie.png" alt="VALERIÉ" className="h-6 w-auto object-contain" />
