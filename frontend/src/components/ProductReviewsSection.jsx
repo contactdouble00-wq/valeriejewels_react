@@ -187,8 +187,8 @@ export default function ProductReviewsSection({
             <span className="font-caps uppercase tracking-wider text-brand-primary text-[10px] font-bold">
               Customer Experiences & Reviews
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-              {avgRatingNumber.toFixed(1)} ★ Rated
+            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-black border border-gray-300 inline-flex items-center gap-1">
+              {avgRatingNumber.toFixed(1)} <Star className="w-3 h-3 fill-current" aria-hidden="true" /> Rated
             </span>
           </div>
           <h2 className="type-section font-serif text-brand-tertiary mt-0.5">
@@ -214,15 +214,15 @@ export default function ProductReviewsSection({
               <span className="text-3xl sm:text-4xl font-extrabold text-brand-tertiary font-serif">
                 {avgRatingNumber.toFixed(1)}
               </span>
-              <span className="text-amber-500 text-lg">★</span>
+              <Star className="w-4 h-4 text-black fill-current" aria-hidden="true" />
             </div>
-            <div className="flex items-center space-x-0.5 text-amber-400 mt-0.5">
+            <div className="flex items-center space-x-0.5 text-black mt-0.5">
               {[...Array(5)].map((_, i) => (
                 <Star
                   key={i}
                   className={`w-3.5 h-3.5 ${
                     i < Math.round(avgRatingNumber)
-                      ? 'fill-amber-400 text-amber-400'
+                      ? 'fill-black text-black'
                       : 'fill-gray-200 text-gray-200'
                   }`}
                 />
@@ -253,11 +253,11 @@ export default function ProductReviewsSection({
                 onClick={() => setSelectedStarFilter(selectedStarFilter === star ? null : star)}
                 className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center space-x-1 transition-all ${
                   selectedStarFilter === star
-                    ? 'bg-amber-500 text-white shadow-xs'
+                    ? 'bg-gray-100 text-black ring-1 ring-black shadow-xs'
                     : 'bg-white border border-brand-border text-brand-muted hover:text-brand-tertiary'
                 }`}
               >
-                <span>{star} ★</span>
+                <span className="inline-flex items-center gap-1 text-black">{star} <Star className="w-3 h-3 fill-current" aria-hidden="true" /></span>
               </button>
             ))}
           </div>
@@ -327,13 +327,13 @@ export default function ProductReviewsSection({
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <div className="flex items-center space-x-0.5 text-amber-400">
+                  <div className="flex items-center space-x-0.5 text-black">
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
                         className={`w-3 h-3 ${
                           i < rev.rating
-                            ? 'fill-amber-400 text-amber-400'
+                            ? 'fill-black text-black'
                             : 'fill-gray-200 text-gray-200'
                         }`}
                       />
@@ -430,7 +430,7 @@ export default function ProductReviewsSection({
                       <Star
                         className={`w-6 h-6 ${
                           s <= newReviewForm.rating
-                            ? 'fill-amber-400 text-amber-400'
+                            ? 'fill-black text-black'
                             : 'fill-gray-200 text-gray-200'
                         }`}
                       />

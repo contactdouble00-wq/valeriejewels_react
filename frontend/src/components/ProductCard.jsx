@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, ShoppingBag, Eye, Heart, Layers } from 'lucide-react';
+import { ShoppingBag, Eye, Heart, Layers } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import { normalizeMediaUrl } from '../utils/mediaUtils';
 
@@ -105,27 +105,6 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
           onClick={handleStageClick}
           className="mt-2.5 sm:mt-4 space-y-1 sm:space-y-1.5 cursor-pointer"
         >
-          {/* Rating */}
-          {(() => {
-            const displayRating = product.rating_avg !== null && product.rating_avg !== undefined && Number(product.rating_avg) > 0
-              ? Number(product.rating_avg).toFixed(1)
-              : (product.rating ? Number(product.rating).toFixed(1) : '4.9');
-            return (
-              <div className="flex items-center space-x-1 text-amber-500">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${i < Math.round(Number(displayRating)) ? 'fill-current' : 'fill-gray-200 text-gray-200'
-                      }`}
-                  />
-                ))}
-                <span className="text-[10px] sm:text-xs text-brand-muted ml-1 font-medium">
-                  {displayRating}
-                </span>
-              </div>
-            );
-          })()}
-
           {/* Product Name */}
           <h3 className="type-card-title min-h-[2.8em] font-sans text-brand-tertiary group-hover:text-brand-primary transition-colors cursor-pointer line-clamp-2 capitalize">
             <a

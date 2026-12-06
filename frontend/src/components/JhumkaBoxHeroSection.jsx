@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Eye, Star, Flame, ShieldCheck, Gift, Check, Copy, Heart, ExternalLink } from 'lucide-react';
+import { ShoppingBag, Eye, Flame, ShieldCheck, Gift, Check, Copy, Heart, ExternalLink } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -265,14 +265,6 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
-
-                {/* Mobile Rating on Image */}
-                <div className="sm:hidden absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-1.5 pt-3 flex items-center text-white text-[8.5px]">
-                  <span className="flex items-center space-x-0.5 text-amber-300 font-bold">
-                    <Star className="w-2.5 h-2.5 fill-amber-300" />
-                    <span>4.9</span>
-                  </span>
-                </div>
 
                 {/* Desktop hover overlay */}
                 <div className="absolute inset-0 bg-brand-tertiary/10 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:flex items-center justify-center">

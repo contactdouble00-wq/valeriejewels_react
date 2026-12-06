@@ -363,8 +363,13 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
     }
   };
 
-  const activePrice = selectedVariant?.price || product?.price || 0;
-  const activeMrp = selectedVariant?.mrp || product?.mrp || 0;
+  const basePrice = Number(selectedVariant?.price || product?.price || 0);
+  const baseMrp = Number(selectedVariant?.mrp || product?.mrp || 0);
+  const giftPackagingCharge = giftWrap && paySettings.gift_wrap_enabled === true
+    ? Number(paySettings.gift_wrap_price ?? 249) : 0;
+  // Display the selected package total; cart and checkout retain the base product price.
+  const activePrice = Math.round((basePrice + giftPackagingCharge) * 100) / 100;
+  const activeMrp = baseMrp > basePrice ? Math.round((baseMrp + giftPackagingCharge) * 100) / 100 : 0;
 
   // Build unified media items:
   // When product video is available, user sees the video of the product FIRST, then other product photos.
@@ -1017,7 +1022,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   onClick={() => {
                     document.getElementById('product-reviews-section')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="flex items-center space-x-1 text-amber-500 cursor-pointer hover:opacity-80 transition-opacity"
+                  className="flex items-center space-x-1 text-black cursor-pointer hover:opacity-80 transition-opacity"
                   title="View Customer Reviews"
                 >
                   {[...Array(5)].map((_, i) => (
@@ -1031,7 +1036,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     />
                   ))}
                   <span className="text-xs text-brand-muted ml-1 font-medium">
-                    {Number(product.rating_avg || product.rating_summary?.average_rating || 4.9).toFixed(1)} ★
+                    {Number(product.rating_avg || product.rating_summary?.average_rating || 4.9).toFixed(1)}
                   </span>
                 </div>
               </div>
@@ -1045,11 +1050,11 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
               <div ref={mobilePriceRef} className="space-y-1 pb-3.5 border-b border-brand-border/80">
                 <div className="flex items-center flex-wrap gap-2">
                   <span className="text-2xl font-bold text-brand-tertiary">
-                    ₹{Math.round(activePrice).toLocaleString('en-IN')}
+                    ₹{activePrice.toLocaleString('en-IN')}
                   </span>
                   {activeMrp > activePrice && (
                     <span className="text-sm text-brand-muted line-through font-light">
-                      ₹{Math.round(activeMrp).toLocaleString('en-IN')}
+                      ₹{activeMrp.toLocaleString('en-IN')}
                     </span>
                   )}
                   {activeDiscount > 0 && (
@@ -1062,6 +1067,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     Free Delivery
                   </span>
                 </div>
+                {giftWrap && paySettings.gift_wrap_enabled === true && <p role="status" className="text-xs text-brand-primary">Includes ₹{giftPackagingCharge.toLocaleString('en-IN')} gift packaging</p>}
                 <p className="text-[10px] text-brand-muted font-light">
                   Inclusive of all taxes • Zero hidden shipping fees
                 </p>
@@ -1690,7 +1696,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     onClick={() => {
                       document.getElementById('product-reviews-section')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="flex items-center space-x-1.5 text-amber-500 cursor-pointer hover:opacity-80 transition-opacity"
+                    className="flex items-center space-x-1.5 text-black cursor-pointer hover:opacity-80 transition-opacity"
                     title="View Customer Reviews"
                   >
                     {[...Array(5)].map((_, i) => (
@@ -1704,7 +1710,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       />
                     ))}
                     <span className="text-xs text-brand-muted ml-1 font-medium">
-                      {Number(product.rating_avg || product.rating_summary?.average_rating || 4.9).toFixed(1)} ★
+                      {Number(product.rating_avg || product.rating_summary?.average_rating || 4.9).toFixed(1)}
                     </span>
                   </div>
                 </div>
@@ -1718,11 +1724,11 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 <div className="space-y-1.5 pb-4 border-b border-brand-border">
                   <div className="flex items-center flex-wrap gap-3">
                     <span className="text-3xl lg:text-4xl font-extrabold text-brand-tertiary">
-                      ₹{Math.round(activePrice).toLocaleString('en-IN')}
+                      ₹{activePrice.toLocaleString('en-IN')}
                     </span>
                     {activeMrp > activePrice && (
                       <span className="text-base lg:text-lg text-brand-muted line-through font-light">
-                        ₹{Math.round(activeMrp).toLocaleString('en-IN')}
+                        ₹{activeMrp.toLocaleString('en-IN')}
                       </span>
                     )}
                     {activeDiscount > 0 && (
@@ -1735,6 +1741,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       Free Express Delivery
                     </span>
                   </div>
+                  {giftWrap && paySettings.gift_wrap_enabled === true && <p role="status" className="text-xs text-brand-primary">Includes ₹{giftPackagingCharge.toLocaleString('en-IN')} gift packaging</p>}
                   <p className="text-[11px] text-brand-muted font-light">
                     Inclusive of all taxes • Zero hidden shipping fees across India
                   </p>
@@ -1910,7 +1917,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       ) : (
                         <>
                           <ShoppingBag className="w-4 h-4 text-brand-primary" />
-                          <span>Add to Bag • ₹{Math.round(activePrice).toLocaleString('en-IN')}</span>
+                          <span>Add to Bag • ₹{activePrice.toLocaleString('en-IN')}</span>
                         </>
                       )}
                     </button>
