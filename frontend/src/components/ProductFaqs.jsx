@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { apiService } from '../services/api';
 import { DEFAULT_FAQS_DATA } from '../data/defaultFaqs';
@@ -6,6 +6,7 @@ import { DEFAULT_FAQS_DATA } from '../data/defaultFaqs';
 const PRODUCT_FAQ_IDS = ['faq-1', 'faq-5', 'faq-8'];
 
 export default function ProductFaqs() {
+  const titleId = useId();
   const [faqs, setFaqs] = useState(DEFAULT_FAQS_DATA.faqs);
 
   useEffect(() => {
@@ -20,9 +21,9 @@ export default function ProductFaqs() {
   if (!questions.length) return null;
 
   return (
-    <section aria-labelledby="product-faq-title" className="border-t border-brand-border pt-6 pb-6 space-y-4">
+    <section aria-labelledby={titleId} className="border-t border-brand-border pt-6 pb-6 space-y-4">
       <div>
-        <h2 id="product-faq-title" className="text-lg font-bold text-brand-tertiary">Frequently asked questions</h2>
+        <h2 id={titleId} className="text-lg font-bold text-brand-tertiary">Frequently asked questions</h2>
         <p className="text-xs text-brand-muted mt-1">Delivery, tracking and returns at a glance.</p>
       </div>
       <div className="divide-y divide-brand-border border-y border-brand-border">
