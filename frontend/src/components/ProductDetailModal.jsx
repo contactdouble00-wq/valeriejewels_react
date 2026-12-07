@@ -11,6 +11,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { trackGAViewItem } from '../utils/analytics';
 import ProductReviewsSection from './ProductReviewsSection';
+import ProductFaqs from './ProductFaqs';
 import AmazonTrustBadge from './AmazonTrustBadge';
 import FormattedDescription from './FormattedDescription';
 import { setProductSeo, restorePageSeo } from '../utils/seo';
@@ -1304,6 +1305,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 initialSummary={product.rating_summary}
               />
 
+              <ProductFaqs />
+
             </div>
 
             {/* Mobile Link Copied Toast */}
@@ -2068,6 +2071,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   initialReviews={product.reviews || []}
                   initialSummary={product.rating_summary}
                 />
+
+                <ProductFaqs />
 
               </div>
             </div>
