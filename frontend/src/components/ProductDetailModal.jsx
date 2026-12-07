@@ -1751,10 +1751,10 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 <div className="p-4 rounded-2xl bg-white border border-brand-primary/20 shadow-2xs space-y-1">
                   <div className="flex items-center space-x-2 text-xs font-bold text-brand-primary">
 
-                    <span>Complimentary Gift on 1-Click Fastrr Prepaid</span>
+                    <span>Assured Gift with Prepaid Orders</span>
                   </div>
                   <p className="text-xs text-brand-tertiary font-medium">
-                    Get a <strong>Free Zircon Necklace</strong> + extra <strong>₹50 instant discount</strong> when paying via UPI or Card.
+                    Get an <strong>assured gift worth ₹399</strong> plus an extra <strong>₹50 instant discount</strong> when paying via UPI or Card.
                   </p>
                 </div>
 
