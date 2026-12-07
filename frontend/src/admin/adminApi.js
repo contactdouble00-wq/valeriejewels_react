@@ -4,6 +4,7 @@
  */
 
 import { normalizeProductMedia, normalizeMediaUrl } from '../utils/mediaUtils';
+import { withJhumkhaFaqs } from '../data/defaultFaqs';
 
 function getApiBaseUrl() {
   if (typeof window !== 'undefined') {
@@ -673,7 +674,7 @@ export const adminApi = {
   // Frequently Asked Questions Management
   async getFaqs() {
     const res = await request('/faqs/get.php');
-    return res.data;
+    return withJhumkhaFaqs(res.data);
   },
 
   async updateFaqs(faqsData) {

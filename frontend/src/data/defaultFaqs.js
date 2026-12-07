@@ -28,6 +28,7 @@ export const DEFAULT_FAQS_DATA = {
     'Returns & Refunds',
     'Gifting & Packaging',
     'Customer Support',
+    'Jhumkha Box',
   ],
   faqs: [
     {
@@ -126,5 +127,65 @@ export const DEFAULT_FAQS_DATA = {
       isActive: true,
       priority: 12
     },
+    {
+      id: 'jhumkha-1', category: 'Jhumkha Box', priority: 1, isActive: true,
+      q: 'Will I receive the same jhumkas shown in the pictures?',
+      a: 'Yes! She gets the exact same pieces shown in the product images, with the same designs, colours and details. No random assortments or surprises.'
+    },
+    {
+      id: 'jhumkha-2', category: 'Jhumkha Box', priority: 2, isActive: true,
+      q: 'How many pairs are included in the box?',
+      a: 'Each box contains the number of jhumka pairs mentioned in the selected product or variant.'
+    },
+    {
+      id: 'jhumkha-3', category: 'Jhumkha Box', priority: 3, isActive: true,
+      q: 'When will my order arrive?',
+      a: 'Orders are processed within 24–48 business hours. Our standard delivery timeline is 5–7 working days across serviceable locations in India.'
+    },
+    {
+      id: 'jhumkha-4', category: 'Jhumkha Box', priority: 4, isActive: true,
+      q: 'Can I order more than one Jhumkha Box?',
+      a: 'Absolutely! You can add multiple Jhumkha Boxes to your cart and place a single order.'
+    },
+    {
+      id: 'jhumkha-5', category: 'Jhumkha Box', priority: 5, isActive: true,
+      q: 'Can I send the Jhumkha Box directly as a gift?',
+      a: "Yes! Simply enter the recipient's delivery address during checkout. We recommend paying online for a hassle-free gifting experience."
+    },
+    {
+      id: 'jhumkha-6', category: 'Jhumkha Box', priority: 6, isActive: true,
+      q: 'Can I get a free gift with it?',
+      a: 'Free gifts may be available with selected products or ongoing offers. Check the applicable offers on the product page before placing your order.'
+    },
+    {
+      id: 'jhumkha-7', category: 'Jhumkha Box', priority: 7, isActive: true,
+      q: 'What payment options are available?',
+      a: 'You can choose from the available online payment and Cash on Delivery options displayed at checkout.'
+    },
+    {
+      id: 'jhumkha-8', category: 'Jhumkha Box', priority: 8, isActive: true,
+      q: 'Is delivery free?',
+      a: 'Yes! We offer free delivery across India.'
+    },
+    {
+      id: 'jhumkha-9', category: 'Jhumkha Box', priority: 9, isActive: true,
+      q: 'What if I receive a damaged or incorrect product?',
+      a: 'Contact our customer support with your order details and an unboxing video. Our team will assist you according to our return and replacement policy.'
+    },
+    {
+      id: 'jhumkha-10', category: 'Jhumkha Box', priority: 10, isActive: true,
+      q: 'Can I track my order?',
+      a: 'Yes! Once your order is dispatched, you can track your shipment using the tracking details provided.'
+    },
   ]
 };
+
+export function withJhumkhaFaqs(data) {
+  if (!data || !Array.isArray(data.faqs) || data.meta?.jhumkhaFaqsAdded) return data;
+  return {
+    ...data,
+    meta: { ...data.meta, jhumkhaFaqsAdded: true },
+    categories: [...new Set([...(data.categories || []), 'Jhumkha Box'])],
+    faqs: [...data.faqs, ...DEFAULT_FAQS_DATA.faqs.filter(faq => faq.category === 'Jhumkha Box' && !data.faqs.some(existing => existing.id === faq.id))]
+  };
+}

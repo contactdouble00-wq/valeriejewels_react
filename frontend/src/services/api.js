@@ -35,7 +35,7 @@ async function handleResponse(response) {
 
 import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_BUNDLES } from '../data/seedCatalog';
 import { DEFAULT_POLICIES } from '../data/defaultPolicies';
-import { DEFAULT_FAQS_DATA } from '../data/defaultFaqs';
+import { DEFAULT_FAQS_DATA, withJhumkhaFaqs } from '../data/defaultFaqs';
 import { normalizeProductMedia } from '../utils/mediaUtils';
 
 function filterSeedProducts(params = {}) {
@@ -680,7 +680,7 @@ export const apiService = {
       const response = await fetch(`${API_BASE_URL}/faqs/get.php`);
       if (response.ok) {
         const result = await response.json();
-        if (result.data) return cleanStorefrontCopy(result.data);
+        if (result.data) return cleanStorefrontCopy(withJhumkhaFaqs(result.data));
       }
     } catch (err) {
       console.warn('API getFaqs error, falling back to default faqs:', err);

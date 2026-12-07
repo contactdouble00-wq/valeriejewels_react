@@ -1305,7 +1305,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 initialSummary={product.rating_summary}
               />
 
-              <ProductFaqs />
+              <ProductFaqs isJhumkhaBox={/jhumkha|jhumka/i.test(`${product.category_slug || ''} ${product.category_name || ''}`)} />
 
             </div>
 
@@ -2072,7 +2072,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   initialSummary={product.rating_summary}
                 />
 
-                <ProductFaqs />
+                <ProductFaqs isJhumkhaBox={/jhumkha|jhumka/i.test(`${product.category_slug || ''} ${product.category_name || ''}`)} />
 
               </div>
             </div>
