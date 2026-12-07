@@ -867,24 +867,6 @@ export const apiService = {
   },
 
   /**
-   * Submit a customer review with optional photo
-   */
-  async submitReview(reviewData) {
-    const isFormData = reviewData instanceof FormData;
-    const headers = isFormData ? {} : { 'Content-Type': 'application/json' };
-    const response = await fetch(`${API_BASE_URL}/reviews/index.php`, {
-      method: 'POST',
-      headers,
-      body: isFormData ? reviewData : JSON.stringify(reviewData),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || 'Failed to submit review');
-    }
-    return result.data;
-  },
-
-  /**
    * Submit an atelier contact inquiry
    */
   async submitContactInquiry(inquiryData) {

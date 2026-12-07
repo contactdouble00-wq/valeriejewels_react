@@ -1,9 +1,7 @@
 <?php
 /**
  * VALERIE JEWELS — Public Product Reviews API
- * Supports:
- * 1. GET ?product_id=X or ?slug=Y — Retrieve approved customer reviews with images & rating breakdown.
- * 2. POST — Customer submits a review with optional product photo upload.
+ * GET returns approved product reviews; public POST is disabled until an order's delivery can be verified.
  */
 
 require_once dirname(__DIR__) . '/utils/cors.php';
@@ -120,65 +118,7 @@ try {
     }
 
     if ($method === 'POST') {
-        $raw = file_get_contents('php://input');
-        $input = json_decode($raw, true) ?: $_POST;
-
-        $productId = (int)($input['product_id'] ?? 0);
-        $reviewerName = trim($input['reviewer_name'] ?? '');
-        $rating = max(1, min(5, (int)($input['rating'] ?? 5)));
-        $title = trim($input['title'] ?? '');
-        $comment = trim($input['comment'] ?? '');
-
-        if ($productId <= 0) {
-            ApiResponse::error('Valid product ID is required', 422);
-        }
-        if (empty($reviewerName)) {
-            ApiResponse::error('Your name is required to submit a review', 422);
-        }
-
-        $uploadedPhotoUrl = null;
-        if (!empty($_FILES['photo']['tmp_name'])) {
-            $file = $_FILES['photo'];
-            $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mime = $finfo->file($file['tmp_name']);
-            if (in_array($mime, $allowedTypes, true) && $file['size'] <= 15 * 1024 * 1024) {
-                $ext = match ($mime) {
-                    'image/jpeg' => 'jpg',
-                    'image/png'  => 'png',
-                    'image/webp' => 'webp',
-                    default      => 'jpg'
-                };
-                $filename = 'rev_cust_' . bin2hex(random_bytes(10)) . '.' . $ext;
-                $uploadDir = dirname(__DIR__) . '/uploads';
-                if (!is_dir($uploadDir)) {
-                    @mkdir($uploadDir, 0777, true);
-                }
-                if (@move_uploaded_file($file['tmp_name'], $uploadDir . '/' . $filename)) {
-                    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-                    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8000';
-                    $uploadedPhotoUrl = "{$protocol}://{$host}/api/uploads/{$filename}";
-                }
-            }
-        }
-
-        $imagesJson = $uploadedPhotoUrl ? json_encode([$uploadedPhotoUrl]) : null;
-
-        $stmt = $pdo->prepare("
-            INSERT INTO reviews (product_id, reviewer_name, rating, title, comment, image_url, images, is_verified_buyer, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'approved', CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            $productId,
-            $reviewerName,
-            $rating,
-            $title,
-            $comment,
-            $uploadedPhotoUrl,
-            $imagesJson,
-        ]);
-
-        ApiResponse::success(['id' => (int)$pdo->lastInsertId()], 'Thank you! Your review has been submitted.', 201);
+        ApiResponse::error('Reviews can be submitted only after delivery through a verified order.', 403);
     }
 
     ApiResponse::error('Method not allowed', 405);

@@ -1299,7 +1299,6 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
               {/* Customer Reviews Section */}
               <ProductReviewsSection
                 productId={product.id}
-                productName={product.name}
                 productSlug={product.slug}
                 initialReviews={product.reviews || []}
                 initialSummary={product.rating_summary}
@@ -2066,7 +2065,6 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {/* Customer Reviews Section */}
                 <ProductReviewsSection
                   productId={product.id}
-                  productName={product.name}
                   productSlug={product.slug}
                   initialReviews={product.reviews || []}
                   initialSummary={product.rating_summary}
