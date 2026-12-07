@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { trackGAAddToCart } from '../utils/analytics';
+import { updateGiftPackaging } from '../utils/cartGiftPackaging';
 
 const CartContext = createContext(null);
 
@@ -144,6 +145,10 @@ export function CartProvider({ children }) {
     setCartItems((prevItems) => prevItems.filter((item) => item.key !== itemKey));
   };
 
+  const setGiftPackaging = (itemKey, enabled, price) => {
+    setCartItems(items => updateGiftPackaging(items, itemKey, enabled, price));
+  };
+
   /**
    * Empty entire cart
    */
@@ -187,6 +192,7 @@ export function CartProvider({ children }) {
         addToCart,
         addBundleToCart,
         updateQuantity,
+        setGiftPackaging,
         removeFromCart,
         clearCart,
       }}

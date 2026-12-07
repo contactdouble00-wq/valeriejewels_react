@@ -67,7 +67,7 @@ export default function CheckoutModal({
   onOrderConfirmed,
   onOrderFailed,
 }) {
-  const { cartItems, clearCart } = useCart();
+  const { cartItems, clearCart, setGiftPackaging } = useCart();
   const { user, token } = useAuth();
   const { content: siteContent } = useSiteContent();
   const activePromoCode = siteContent?.jhumkaBoxHero?.guaranteeStrip?.couponCode || 'VALERIE10';
@@ -1575,6 +1575,33 @@ export default function CheckoutModal({
                 {paymentSettings.cod_available && codSplit?.enabled !== false && renderPaymentOption('cod', 'Cash on Delivery (Full COD)', Banknote)}
               </div>
             </section>
+
+            {paymentSettings.gift_wrap_enabled === true && cartItems.some(item => !item.isBundle) && (
+              <section className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3" aria-labelledby="checkout-packaging-title">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="checkout-packaging-title" className="text-[13px] font-bold text-[#1F1235]">Premium gift packaging</h2>
+                  <span className="text-[11px] text-[#6E657D]">Optional</span>
+                </div>
+                <p className="text-xs text-[#6E657D]">Gift wrapped and ready to give. ₹{money(Number(paymentSettings.gift_wrap_price ?? 249))} per unit.</p>
+                <div className="space-y-2">
+                  {cartItems.filter(item => !item.isBundle).map(item => (
+                    <label key={item.key} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors duration-200 ${item.giftWrap ? 'border-[#72549B] bg-[#F7F4FB]' : 'border-[#E2DCEB] bg-white'}`}>
+                      <Gift className="w-6 h-6 shrink-0 text-[#72549B]" strokeWidth={1.5} aria-hidden="true" />
+                      <span className="flex-1 min-w-0 text-xs">
+                        <span className="block font-semibold text-[#1F1235]">{item.name}{item.variantTitle ? ` — ${item.variantTitle}` : ''}</span>
+                        <span className="block mt-1 text-[#72549B]">+₹{money(Number(paymentSettings.gift_wrap_price ?? 249) * item.quantity)}{item.quantity > 1 ? ` for ${item.quantity} units` : ''}</span>
+                      </span>
+                      <input type="checkbox" checked={!!item.giftWrap} disabled={isSubmitting || settingsLoading} onChange={event => {
+                        setIsCalculating(true);
+                        setSubmitError(null);
+                        setGiftPackaging(item.key, event.target.checked, Number(paymentSettings.gift_wrap_price ?? 249));
+                      }} aria-label={`Gift packaging for ${item.name}`} className="w-5 h-5 shrink-0 accent-[#72549B] cursor-pointer disabled:cursor-wait" />
+                    </label>
+                  ))}
+                </div>
+                <p role="status" className="text-[11px] text-[#6E657D]">{isCalculating ? 'Updating your total…' : calcError ? calcError : paymentType === 'partial' ? 'Selected packaging is included in the advance payment.' : 'Your total includes any selected gift packaging.'}</p>
+              </section>
+            )}
 
             {renderCouponSection()}
 

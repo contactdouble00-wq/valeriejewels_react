@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { updateGiftPackaging } from '../frontend/src/utils/cartGiftPackaging.js';
+const plain = { key: 'p_1', productId: 1, variantId: null, quantity: 2, price: 899, giftWrap: false };
+const wrapped = updateGiftPackaging([plain], 'p_1', true, 249);
+assert.equal(wrapped[0].giftWrapPrice, 249);
+assert.equal(wrapped[0].key, 'p_1_wrapped');
+assert.equal(wrapped[0].price, 899);
+assert.equal(plain.giftWrap, false);
+const restored = updateGiftPackaging(wrapped, 'p_1_wrapped', false, 249);
+assert.equal(restored[0].giftWrapPrice, 0);
+assert.equal(restored[0].key, 'p_1');
+const merged = updateGiftPackaging([plain, {...wrapped[0], quantity: 1}], 'p_1', true, 249);
+assert.equal(merged.length, 1);
+assert.equal(merged[0].quantity, 3);
+const other = { ...plain, key:'p_1_v_2', variantId:2 };
+assert.equal(updateGiftPackaging([plain, other], 'p_1', true, 100).length, 2);
+assert.deepEqual(updateGiftPackaging([plain], 'p_1', true, NaN), [plain]);
+console.log('PASS: toggle on/off, base price preserved, matching lines merged, variants distinct, invalid price rejected');
