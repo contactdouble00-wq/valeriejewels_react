@@ -36,6 +36,7 @@ import WishlistToast from './components/WishlistToast';
 import MobileSidebarDrawer from './components/MobileSidebarDrawer';
 import AuthModal from './components/AuthModal';
 import CheckoutModal from './components/CheckoutModal';
+import { startFastrrCheckout } from './utils/fastrrCheckout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OrderTrackingModal from './components/OrderTrackingModal';
 import JhumkaBoxHeroSection from './components/JhumkaBoxHeroSection';
@@ -315,6 +316,7 @@ function StorefrontContent({
 
   // Initial payment mode preference for checkout ('full_prepaid' | 'partial' | 'cod')
   const [checkoutInitialPaymentType, setCheckoutInitialPaymentType] = useState('full_prepaid');
+  const [fastrrLaunchInFlight, setFastrrLaunchInFlight] = useState(false);
 
   // Shared order confirmation redirect handler for both Razorpay & Fastrr checkouts
   const handleOrderConfirmedNavigation = (orderNum) => {
@@ -342,7 +344,26 @@ function StorefrontContent({
       return;
     }
 
-    setIsCheckoutOpen(true);
+    // FasTRR owns its complete checkout UI. Do not flash Valerie's intermediate
+    // checkout modal/loading card before handing the shopper to the hosted flow.
+    if (!fastrrLaunchInFlight) {
+      setFastrrLaunchInFlight(true);
+      try {
+        const settings = await apiService.getPaymentSettings({ requireFresh: true });
+        if (settings?.checkout_engine === 'shiprocket_fastrr') {
+          await startFastrrCheckout(items, '', event);
+          return;
+        }
+        setIsCheckoutOpen(true);
+      } catch (error) {
+        console.error('[Fastrr] Direct launch failed:', error);
+        // Keep the existing recovery UI available only when the hosted launch
+        // itself fails, so a shopper is never left without a retry path.
+        setIsCheckoutOpen(true);
+      } finally {
+        setFastrrLaunchInFlight(false);
+      }
+    }
   };
 
   const reloadData = async () => {
