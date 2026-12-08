@@ -712,7 +712,11 @@ export default function CheckoutModal({
       setAddressModalError(null);
       setAddressNudge(true);
       window.clearTimeout(addressNudgeTimer.current);
-      addressNudgeTimer.current = window.setTimeout(() => setAddressNudge(false), 1500);
+      addressNudgeTimer.current = window.setTimeout(() => {
+        setIsAddressModalOpen(true);
+        setAddressModalError('Add your delivery details to continue to payment.');
+        setAddressNudge(false);
+      }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
       addressSectionRef.current?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         block: 'center',
