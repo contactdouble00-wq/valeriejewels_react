@@ -571,7 +571,8 @@ class JustShypProvider implements DeliveryProviderInterface
         if (!in_array((int)($response['status_code'] ?? 0), [200, 404, 410], true)) return false;
         $data = $response['data'] ?? null;
         if (!empty($response['success']) && is_array($data)) {
-            return strtolower(trim((string)($data['status'] ?? ''))) === 'deleted';
+            // JustShyp retains removed bookings in shipment details with status "cancelled".
+            return in_array(strtolower(trim((string)($data['status'] ?? ''))), ['deleted', 'cancelled', 'canceled'], true);
         }
         // Only explicit shipment absence is evidence; an empty response or generic HTTP 404 is not.
         return empty($data) && in_array(strtolower(rtrim(trim($response['message'] ?? ''), '.')), [
