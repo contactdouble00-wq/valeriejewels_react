@@ -566,6 +566,20 @@ class JustShypProvider implements DeliveryProviderInterface
      * POST /api/v3/create-shipment
      * NEVER retry automatically to prevent duplicate orders.
      */
+    public static function shipmentWasDeleted(array $response): bool
+    {
+        if (!in_array((int)($response['status_code'] ?? 0), [200, 404, 410], true)) return false;
+        $data = $response['data'] ?? null;
+        if (!empty($response['success']) && is_array($data)) {
+            return strtolower(trim((string)($data['status'] ?? ''))) === 'deleted';
+        }
+        // Only explicit shipment absence is evidence; an empty response or generic HTTP 404 is not.
+        return empty($data) && in_array(strtolower(rtrim(trim($response['message'] ?? ''), '.')), [
+            'shipment not found', 'shipment deleted', 'shipment has been deleted',
+            'shipment does not exist',
+        ], true);
+    }
+
     public function createShipment(int $orderId, array $options = []): array
     {
         $pdo = Database::getConnection();
@@ -582,8 +596,13 @@ class JustShypProvider implements DeliveryProviderInterface
         // Idempotency: If this order already has a JustShyp AWB or provider_awb with delivery_provider = 'justshyp', retrieve details
         if ($order['delivery_provider'] === 'justshyp' && !empty($order['provider_awb'])) {
             $existingAwb = $order['provider_awb'];
-            $existingTrack = $this->track($existingAwb);
-            return [
+            $details = self::sendRequest('GET', '/api/v3/shipments-details', ['awb' => $existingAwb], null, true);
+            if (!self::shipmentWasDeleted($details)) {
+                if (empty($details['success']) || empty($details['data'])) {
+                    return ['success' => false, 'provider' => 'justshyp',
+                        'message' => 'Could not verify the existing JustShyp shipment. No new shipment was created. ' . ($details['message'] ?? '')];
+                }
+                return [
                 'success'       => true,
                 'provider'      => 'justshyp',
                 'order_id'      => $order['provider_order_id'] ?? $order['order_number'],
@@ -596,6 +615,7 @@ class JustShypProvider implements DeliveryProviderInterface
                 'message'       => 'Order already booked on JustShyp. Existing shipment details returned.',
                 'already_synced'=> true,
             ];
+            }
         }
 
         // 2. Resolve warehouse ID
@@ -750,8 +770,8 @@ class JustShypProvider implements DeliveryProviderInterface
                 provider_shipment_id = :p_sid,
                 provider_awb         = :p_awb,
                 order_status         = CASE WHEN order_status IN ('pending', 'confirmed') THEN 'processing' ELSE order_status END,
-                shipping_label_url   = COALESCE(NULLIF(:label_url, ''), shipping_label_url),
-                shipping_invoice_url = COALESCE(NULLIF(:invoice_url, ''), shipping_invoice_url),
+                shipping_label_url   = NULLIF(:label_url, ''),
+                shipping_invoice_url = NULLIF(:invoice_url, ''),
                 courier_name         = COALESCE(NULLIF(:courier, ''), courier_name),
                 tracking_url         = COALESCE(NULLIF(:turl, ''), tracking_url),
                 updated_at           = $nowSql
