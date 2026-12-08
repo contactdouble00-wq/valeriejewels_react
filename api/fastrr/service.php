@@ -22,7 +22,12 @@ class FastrrCheckout {
         // Custom headers are configured in the Fastrr dashboard; either mechanism must match.
         $secret = trim($settings['fastrr_webhook_secret'] ?? '');
         if ($secret === '') return false;
-        if ($signature !== '') return hash_equals(base64_encode(hash_hmac('sha256', $body, $secret, true)), $signature);
+        if ($signature !== '') {
+            $binary = hash_hmac('sha256', $body, $secret, true);
+            $hex = hash_hmac('sha256', $body, $secret);
+            $base64 = base64_encode($binary);
+            return hash_equals($base64, $signature) || hash_equals($hex, strtolower(trim($signature)));
+        }
         return $token !== '' && hash_equals($secret, $token);
     }
 
@@ -344,22 +349,32 @@ class FastrrCheckout {
     }
 
     public static function record(PDO $pdo, array $payload): array {
-        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? ''));
+        // FasTRR has returned both flat webhooks and wrapped {data}/{result} payloads.
+        // Normalize the envelope before validating anything; signature verification still
+        // happens against the original raw body in webhook.php.
+        foreach (['data', 'result'] as $envelope) {
+            if (is_array($payload[$envelope] ?? null)) {
+                $nested = $payload[$envelope];
+                if (isset($nested['data']) && is_array($nested['data'])) $nested = $nested['data'];
+                $payload = array_replace($payload, $nested);
+            }
+        }
+        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['id'] ?? ''));
         if ($providerId === '' || strlen($providerId) > 100) throw new InvalidArgumentException('Missing order identifier.');
         $reference = (string)($payload['cart_data']['custom_attributes']['checkout_session_id'] ?? $payload['custom_attributes']['checkout_session_id'] ?? '');
-        $status = strtoupper((string)($payload['status'] ?? ''));
-        if (!in_array($status, ['SUCCESS', 'CONFIRMED', 'COMPLETED'], true)) return ['ignored' => true];
+        $status = strtoupper((string)($payload['status'] ?? $payload['order_status'] ?? $payload['event_status'] ?? ''));
+        if (!in_array($status, ['SUCCESS', 'CONFIRMED', 'COMPLETED', 'PAID', 'ORDER_PLACED', 'ORDER_CONFIRMED'], true)) return ['ignored' => true];
         $rawType = strtoupper((string)($payload['payment_type'] ?? ''));
         $paymentStatus = strtoupper((string)($payload['payment_status'] ?? ''));
         $captured = self::capturedAmount($payload);
         $type = match ($rawType) {
             // Fastrr reports Partial COD as CASH_ON_DELIVERY with a successful advance payment.
-            'COD', 'CASH_ON_DELIVERY' => $paymentStatus === 'SUCCESS' && ($captured ?? 0) > 0 ? 'partial' : 'cod',
+            'COD', 'CASH_ON_DELIVERY' => in_array($paymentStatus, ['SUCCESS', 'CAPTURED', 'PAID'], true) && ($captured ?? 0) > 0 ? 'partial' : 'cod',
             'PARTIAL', 'PARTIAL_COD' => 'partial',
             'PREPAID', 'FULL_PREPAID', 'ONLINE' => 'full_prepaid',
             default => throw new InvalidArgumentException('Unknown payment type.')
         };
-        if ($type !== 'cod' && $paymentStatus !== 'SUCCESS') return ['ignored' => true];
+        if ($type !== 'cod' && !in_array($paymentStatus, ['SUCCESS', 'CAPTURED', 'PAID'], true)) return ['ignored' => true];
         self::ensureTable($pdo);
         $pdo->beginTransaction();
         try {

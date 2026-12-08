@@ -47,6 +47,7 @@ check($bundle['total'] === 240000 && array_sum(array_column($bundle['items'][0][
 $auth = ['fastrr_webhook_secret' => 'test-secret'];
 $sig = base64_encode(hash_hmac('sha256', 'body', 'test-secret', true));
 check(FastrrCheckout::authenticated('body', $sig, '', $auth), 'Valid signature rejected');
+check(FastrrCheckout::authenticated('body', hash_hmac('sha256', 'body', 'test-secret'), '', $auth), 'Hex signature rejected');
 check(!FastrrCheckout::authenticated('tampered', $sig, '', $auth), 'Tampered body accepted');
 check(!FastrrCheckout::authenticated('body', '', '', $auth), 'Unsigned webhook accepted');
 check(!FastrrCheckout::authenticated('body', '', '', []), 'Missing secret accepted');
@@ -77,6 +78,13 @@ $pdo->exec("UPDATE orders SET order_status='shipped' WHERE id=1");
 check(FastrrCheckout::record($pdo,$payload)['duplicate'], 'Duplicate not detected');
 check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===1 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===1, 'Duplicate created side effects');
 check($pdo->query('SELECT order_status FROM orders')->fetchColumn()==='shipped', 'Retry regressed order state');
+
+// Wrapped provider responses are normalized without bypassing webhook authentication.
+storeQuote($pdo, 'wrapped-session', $q);
+$wrapped = ['data' => $payload];
+$wrapped['data']['order_id'] = 'provider-wrapped';
+$wrapped['data']['cart_data']['custom_attributes']['checkout_session_id'] = 'wrapped-session';
+check(FastrrCheckout::record($pdo, $wrapped)['order_id'] > 0, 'Wrapped webhook payload was not recorded');
 storeQuote($pdo,'partial-session',$variant);
 $partial=$payload; $partial['order_id']='provider-2'; $partial['payment_type']='PARTIAL_COD'; $partial['total_amount_payable']=600;
 $partial['cart_data']=['custom_attributes'=>['checkout_session_id'=>'partial-session'],'items'=>[['variant_id'=>'4','quantity'=>1]]];
