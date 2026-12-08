@@ -20,16 +20,17 @@ import googlePayIcon from '../assets/Payment_icons/google-pay.png';
 import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
 import paytmIcon from '../assets/Payment_icons/paytm.png';
 
-function PaymentAppLogos() {
+function PaymentAppLogos({ large = false }) {
+  const iconSize = large ? 'w-[30px] h-[30px]' : 'w-6 h-6 sm:w-7 sm:h-7';
   return (
       <span className="flex items-center -space-x-1.5 sm:-space-x-2 shrink-0" aria-hidden="true">
-        <span className="relative z-10 w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0">
+        <span className={`relative z-10 ${iconSize} rounded-full bg-white border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0`}>
           <img src={googlePayIcon} alt="" className="w-full h-full object-cover" />
         </span>
-        <span className="relative z-20 w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-[#5f259f] border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0">
+        <span className={`relative z-20 ${iconSize} rounded-full bg-[#5f259f] border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0`}>
           <img src={phonePeIcon} alt="" className="w-full h-full object-cover" />
         </span>
-        <span className="relative z-30 w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0">
+        <span className={`relative z-30 ${iconSize} rounded-full bg-white border-[1.5px] border-white shadow-xs overflow-hidden flex items-center justify-center shrink-0`}>
           <img src={paytmIcon} alt="" className="w-full h-full object-cover" />
         </span>
       </span>
@@ -1328,7 +1329,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="pdp-buy-button min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
+            <button type="button" onClick={handleBuyNow} className={`pdp-buy-button min-h-[58px] px-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white font-bold flex items-center justify-center gap-2 ${showMobilePriceBar ? 'text-base' : 'text-lg'}`}>Buy now <PaymentAppLogos large={!showMobilePriceBar} /></button>
           </div>
         )}
       </div>

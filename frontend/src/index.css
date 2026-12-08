@@ -9,7 +9,7 @@
 .pdp-price-details { flex: 1 1 0%; overflow: hidden; opacity: 0; transform: translateY(6px); transition: opacity 120ms ease, transform 240ms ease; }
 .pdp-buy-bar.has-price .pdp-price-details { opacity: 1; transform: translateY(0); transition-delay: 260ms, 220ms; }
 .pdp-buy-button { width: 100%; flex-shrink: 0; transition: width 440ms cubic-bezier(.22, 1, .36, 1), background-color 200ms ease; }
-.pdp-buy-bar.has-price .pdp-buy-button { width: min(220px, 56%); }
+.pdp-buy-bar.has-price .pdp-buy-button { width: min(220px, 60%); }
 .pdp-desktop-bar { animation: pdp-desktop-bar-enter 300ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes pdp-desktop-bar-enter { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .pdp-buy-bar, .pdp-price-details, .pdp-buy-button { transition: none; } .pdp-desktop-bar { animation: none; } }
