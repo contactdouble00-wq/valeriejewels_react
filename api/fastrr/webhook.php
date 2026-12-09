@@ -14,6 +14,10 @@ try {
     }
     $payload = json_decode($raw, true);
     if (!is_array($payload)) ApiResponse::error('Invalid webhook payload.', 400);
+    // Abandon Cart / cancelled checkout events have no order yet; persist the
+    // session state so the admin can distinguish an open checkout from a drop-off.
+    $abandonment = FastrrCheckout::recordAbandonment($pdo, $payload);
+    if (!empty($abandonment['status'])) ApiResponse::success($abandonment);
     $result = FastrrCheckout::record($pdo, $payload);
     FastrrCheckout::afterRecorded($pdo, $result, $settings);
     ApiResponse::success($result);

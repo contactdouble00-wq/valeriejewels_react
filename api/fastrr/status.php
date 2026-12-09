@@ -10,10 +10,10 @@ if (!preg_match('/^[a-f0-9]{64}$/', $id)) ApiResponse::error('Invalid session.',
 try {
     $pdo = Database::getConnection();
     FastrrCheckout::ensureTable($pdo);
-    $stmt = $pdo->prepare('SELECT s.provider_order_id, o.order_number, o.payment_status FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = s.order_id WHERE s.id = ?');
+    $stmt = $pdo->prepare('SELECT s.provider_order_id, s.status AS session_status, s.abandon_reason, o.order_number, o.payment_status FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = s.order_id WHERE s.id = ?');
     $stmt->execute([$id]); $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row) ApiResponse::error('Session not found.', 404);
-    if (empty($row['order_number']) && !empty($row['provider_order_id'])) {
+    if (empty($row['order_number']) && !empty($row['provider_order_id']) && ($row['session_status'] ?? 'open') !== 'cancelled') {
         $settings = FastrrCheckout::settings($pdo);
         $synced = FastrrCheckout::syncSession($pdo, (string)$row['provider_order_id'], $settings);
         if (!empty($synced['order_id'])) {
@@ -21,5 +21,11 @@ try {
             $stmt->execute([$id]); $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: $row;
         }
     }
-    ApiResponse::success(['confirmed' => !empty($row['order_number']), 'order_number' => $row['order_number'], 'payment_status' => $row['payment_status']]);
+    ApiResponse::success([
+        'confirmed' => !empty($row['order_number']),
+        'order_number' => $row['order_number'],
+        'payment_status' => $row['payment_status'],
+        'session_status' => $row['session_status'] ?? 'open',
+        'abandon_reason' => $row['abandon_reason'] ?? null,
+    ]);
 } catch (Throwable $e) { ApiResponse::error('Order status is temporarily unavailable.', 503); }

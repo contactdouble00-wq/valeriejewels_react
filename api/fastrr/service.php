@@ -14,8 +14,52 @@ class FastrrCheckout {
         $pdo->exec('CREATE TABLE IF NOT EXISTS fastrr_checkout_sessions (
             id VARCHAR(64) PRIMARY KEY, quote_json LONGTEXT NOT NULL,
             provider_order_id VARCHAR(100) NULL UNIQUE,
-            order_id BIGINT NULL, created_at BIGINT NOT NULL
+            order_id BIGINT NULL, status VARCHAR(24) NOT NULL DEFAULT \'open\',
+            abandon_reason VARCHAR(255) NULL, abandoned_at BIGINT NULL,
+            created_at BIGINT NOT NULL
         )');
+        foreach ([
+            "ALTER TABLE fastrr_checkout_sessions ADD COLUMN status VARCHAR(24) NOT NULL DEFAULT 'open'",
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN abandon_reason VARCHAR(255) NULL',
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN abandoned_at BIGINT NULL',
+        ] as $alter) {
+            try { $pdo->exec($alter); } catch (Throwable $e) { /* column already exists */ }
+        }
+    }
+
+    /** Records a hosted checkout exit without manufacturing an order with a fake address. */
+    public static function recordAbandonment(PDO $pdo, array $payload): array {
+        foreach (['data', 'result'] as $envelope) {
+            if (is_array($payload[$envelope] ?? null)) {
+                $nested = $payload[$envelope];
+                if (isset($nested['data']) && is_array($nested['data'])) $nested = $nested['data'];
+                $payload = array_replace($payload, $nested);
+            }
+        }
+        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['id'] ?? ''));
+        $reference = trim((string)($payload['cart_data']['custom_attributes']['checkout_session_id'] ?? $payload['custom_attributes']['checkout_session_id'] ?? ''));
+        $event = strtoupper(trim((string)($payload['event'] ?? $payload['event_type'] ?? $payload['webhook_type'] ?? $payload['type'] ?? '')));
+        $status = strtoupper(trim((string)($payload['status'] ?? $payload['checkout_status'] ?? $payload['order_status'] ?? $payload['event_status'] ?? '')));
+        $isCancelled = in_array($event, ['ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true)
+            || in_array($status, ['ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true);
+        $isPending = in_array($event, ['PENDING', 'INITIATED', 'PAYMENT_FAILED', 'FAILED'], true)
+            || in_array($status, ['PENDING', 'INITIATED', 'PAYMENT_FAILED', 'FAILED'], true);
+        if (!$isCancelled && !$isPending) return ['ignored' => true];
+        if ($reference === '' && $providerId === '') return ['ignored' => true];
+        self::ensureTable($pdo);
+        $lookup = $pdo->prepare('SELECT * FROM fastrr_checkout_sessions WHERE id = ? OR provider_order_id = ? LIMIT 1');
+        $lookup->execute([$reference, $providerId]);
+        $session = $lookup->fetch(PDO::FETCH_ASSOC);
+        if (!$session) return ['ignored' => true];
+        $nextStatus = $isCancelled ? 'cancelled' : 'pending';
+        $reason = trim((string)($payload['reason'] ?? $payload['cancellation_reason'] ?? $payload['message'] ?? 'Checkout not completed'));
+        $pdo->prepare('UPDATE fastrr_checkout_sessions SET status = ?, abandon_reason = ?, abandoned_at = ? WHERE id = ?')
+            ->execute([$nextStatus, substr($reason, 0, 255), time(), $session['id']]);
+        if (!empty($session['order_id']) && $isCancelled) {
+            $stmt = $pdo->prepare("UPDATE orders SET order_status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP, cancellation_reason = ? WHERE id = ? AND payment_status IN ('pending', 'failed') AND order_status NOT IN ('delivered', 'shipped', 'cancelled')");
+            $stmt->execute([$reason, (int)$session['order_id']]);
+        }
+        return ['session_id' => $session['id'], 'status' => $nextStatus, 'order_id' => $session['order_id'] ? (int)$session['order_id'] : null];
     }
 
     public static function authenticated(string $body, string $signature, string $token, array $settings): bool {
