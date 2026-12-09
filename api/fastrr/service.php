@@ -40,7 +40,8 @@ class FastrrCheckout {
         $reference = trim((string)($payload['cart_data']['custom_attributes']['checkout_session_id'] ?? $payload['custom_attributes']['checkout_session_id'] ?? ''));
         $event = strtoupper(trim((string)($payload['event'] ?? $payload['event_type'] ?? $payload['webhook_type'] ?? $payload['type'] ?? '')));
         $status = strtoupper(trim((string)($payload['status'] ?? $payload['checkout_status'] ?? $payload['order_status'] ?? $payload['event_status'] ?? '')));
-        $isCancelled = in_array($event, ['ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true)
+        $event = preg_replace('/[ .-]+/', '_', $event);
+        $isCancelled = in_array($event, ['ABANDON_CART', 'ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true)
             || in_array($status, ['ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true);
         $isPending = in_array($event, ['PENDING', 'INITIATED', 'PAYMENT_FAILED', 'FAILED'], true)
             || in_array($status, ['PENDING', 'INITIATED', 'PAYMENT_FAILED', 'FAILED'], true);
@@ -51,9 +52,12 @@ class FastrrCheckout {
         $lookup->execute([$reference, $providerId]);
         $session = $lookup->fetch(PDO::FETCH_ASSOC);
         if (!$session) return ['ignored' => true];
+        if (!empty($session['order_id']) || $session['status'] === 'completed') {
+            return ['session_id' => $session['id'], 'status' => 'completed'];
+        }
         $nextStatus = $isCancelled ? 'cancelled' : 'pending';
         $reason = trim((string)($payload['reason'] ?? $payload['cancellation_reason'] ?? $payload['message'] ?? 'Checkout not completed'));
-        $pdo->prepare('UPDATE fastrr_checkout_sessions SET status = ?, abandon_reason = ?, abandoned_at = ? WHERE id = ?')
+        $pdo->prepare("UPDATE fastrr_checkout_sessions SET status = ?, abandon_reason = ?, abandoned_at = ? WHERE id = ? AND order_id IS NULL AND status <> 'completed'")
             ->execute([$nextStatus, substr($reason, 0, 255), time(), $session['id']]);
         if (!empty($session['order_id']) && $isCancelled) {
             $stmt = $pdo->prepare("UPDATE orders SET order_status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP, cancellation_reason = ? WHERE id = ? AND payment_status IN ('pending', 'failed') AND order_status NOT IN ('delivered', 'shipped', 'cancelled')");
@@ -508,7 +512,7 @@ class FastrrCheckout {
                     round($c['total'] / $c['quantity'] / 100, 2), $c['total'] / 100]);
             }
             $pdo->prepare("INSERT INTO order_tracking_events (order_id, status, title, description) VALUES (?, 'confirmed', 'Order confirmed', 'Verified hosted checkout order received.')")->execute([$orderId]);
-            $stmt = $pdo->prepare('UPDATE fastrr_checkout_sessions SET provider_order_id = ?, order_id = ? WHERE id = ? AND order_id IS NULL');
+            $stmt = $pdo->prepare("UPDATE fastrr_checkout_sessions SET provider_order_id = ?, order_id = ?, status = 'completed', abandon_reason = NULL, abandoned_at = NULL WHERE id = ? AND order_id IS NULL");
             $stmt->execute([$providerId, $orderId, $session['id']]);
             if ($stmt->rowCount() !== 1) throw new RuntimeException('Concurrent order processing.');
             $pdo->commit();

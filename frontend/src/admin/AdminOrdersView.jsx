@@ -47,6 +47,18 @@ import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
+  const [checkoutSessions, setCheckoutSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState('');
+  const loadCheckoutSessions = async () => {
+    setSessionsLoading(true);
+    setSessionsError('');
+    try {
+      const res = await adminApi.getFastrrSessions();
+      setCheckoutSessions(Array.isArray(res.data) ? res.data : []);
+    } catch (error) { setSessionsError(error.message || 'Could not load checkouts.'); }
+    finally { setSessionsLoading(false); }
+  };
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -1547,13 +1559,16 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
               ? 'Orders Management & Fulfillment' 
               : activeOrdersViewMode === 'shiprocket_synced'
               ? 'Shiprocket & JustShyp Synced Orders & Logistics'
-              : 'Sent Customer Emails & Recovery Audit'}
+              : activeOrdersViewMode === 'checkouts' ? 'FasTRR Incomplete Checkouts' : 'Sent Customer Emails & Recovery Audit'}
           </h1>
         </div>
 
         {/* View Switcher Tabs (3 Dedicated Sections to Eliminate Mismatch) */}
         <div className="flex items-center space-x-1.5 bg-[#FAF8FC] p-1.5 rounded-2xl border border-brand-border self-start md:self-auto shadow-2xs flex-wrap gap-y-1">
           {/* Tab 1: Orders & Fulfillment (Unsynced / Awaiting Dispatch) */}
+          <button type="button" onClick={() => { setActiveOrdersViewMode('checkouts'); loadCheckoutSessions(); }} className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${activeOrdersViewMode === 'checkouts' ? 'bg-[#26153D] text-white' : 'text-brand-tertiary hover:bg-white'}`}>
+            FasTRR Incomplete Checkouts
+          </button>
           <button
             type="button"
             onClick={() => setActiveOrdersViewMode('orders')}
@@ -1620,6 +1635,19 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       </div>
 
       {/* VIEW MODE 1: ORDERS & SHIPMENTS */}
+      {activeOrdersViewMode === 'checkouts' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-4">
+        <div className="flex justify-between gap-4 items-center">
+          <p className="text-sm text-brand-muted">Latest 200 incomplete checkouts. Pending means payment has not been confirmed; Cancelled means an exit event was received. These are not ready for dispatch.</p>
+          <button type="button" disabled={sessionsLoading} onClick={loadCheckoutSessions} className="text-brand-primary font-semibold">Refresh</button>
+        </div>
+        {sessionsError && <p role="alert">{sessionsError}</p>}
+        {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : checkoutSessions.map(session => <article key={session.id} className="border-t border-brand-border py-4 space-y-2">
+          <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Cancelled' : 'Pending'}</strong></div>
+          <p className="text-sm">{session.items.map(item => `${item.name} × ${item.quantity}`).join(', ')}</p>
+          <p className="text-xs text-brand-muted break-all">Checkout: {session.id}{session.provider_order_id ? ` · FasTRR: ${session.provider_order_id}` : ''}</p>
+          {session.abandon_reason && <p className="text-sm">{session.abandon_reason}</p>}
+        </article>)}
+      </section>}
       {activeOrdersViewMode === 'orders' && (
         <div className="space-y-6">
           {/* Filter Toolbar */}

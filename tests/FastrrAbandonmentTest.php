@@ -1,0 +1,12 @@
+<?php
+require_once __DIR__ . '/../api/fastrr/service.php';
+$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+FastrrCheckout::ensureTable($pdo);
+$pdo->exec("INSERT INTO fastrr_checkout_sessions (id, quote_json, provider_order_id, created_at) VALUES ('test-session', '{}', 'provider-test', 1)");
+$result = FastrrCheckout::recordAbandonment($pdo, ['event' => 'Abandon Cart', 'data' => ['order_id' => 'provider-test', 'reason' => 'Changed mind']]);
+if (($result['status'] ?? '') !== 'cancelled') throw new RuntimeException('Abandon Cart event was not recorded');
+if ($pdo->query('SELECT abandon_reason FROM fastrr_checkout_sessions')->fetchColumn() !== 'Changed mind') throw new RuntimeException('Reason missing');
+$pdo->exec("UPDATE fastrr_checkout_sessions SET order_id = 1, status = 'completed'");
+FastrrCheckout::recordAbandonment($pdo, ['event' => 'CANCELLED', 'order_id' => 'provider-test']);
+if ($pdo->query('SELECT status FROM fastrr_checkout_sessions')->fetchColumn() !== 'completed') throw new RuntimeException('Late exit downgraded completed checkout');
+echo "FasTRR abandonment checks passed\n";

@@ -97,6 +97,7 @@ async function request(endpoint, options = {}) {
   }
 }
 export const adminApi = {
+  getFastrrSessions: () => request('/admin/orders.php?action=fastrr_sessions'),
   // Auth
   async logout() {
     try {

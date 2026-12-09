@@ -17,6 +17,19 @@ try {
 // Handle GET: List, Single Order, or Email Template Preview
 if ($method === 'GET') {
     $action = $_GET['action'] ?? '';
+    if ($action === 'fastrr_sessions') {
+        require_once dirname(__DIR__) . '/fastrr/service.php';
+        FastrrCheckout::ensureTable($pdo);
+        $sessions = $pdo->query("SELECT id, provider_order_id, status, abandon_reason, created_at, quote_json FROM fastrr_checkout_sessions WHERE order_id IS NULL AND status <> 'completed' ORDER BY created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($sessions as &$session) {
+            $quote = json_decode($session['quote_json'], true) ?: [];
+            $session['items'] = array_map(static fn($item) => ['name' => $item['name'] ?? '', 'quantity' => $item['quantity'] ?? 1], $quote['items'] ?? []);
+            unset($session['quote_json']);
+            if ($session['status'] === 'open') $session['status'] = 'pending';
+        }
+        unset($session);
+        ApiResponse::success($sessions);
+    }
 
     // Action: Preview Email Template Formats
     if ($action === 'preview_email') {
