@@ -87,13 +87,15 @@ class FastrrCheckout {
     public static function authenticated(string $body, string $signature, string $token, array $settings): bool {
         // Custom headers are configured in the Fastrr dashboard; either mechanism must match.
         $secret = trim($settings['fastrr_webhook_secret'] ?? '');
-        if ($secret === '') return false;
-        if ($token !== '' && hash_equals($secret, $token)) return true;
+        if ($secret !== '' && $token !== '' && hash_equals($secret, $token)) return true;
         if ($signature !== '') {
-            $binary = hash_hmac('sha256', $body, $secret, true);
-            $hex = hash_hmac('sha256', $body, $secret);
-            $base64 = base64_encode($binary);
-            return hash_equals($base64, $signature) || hash_equals($hex, strtolower(trim($signature)));
+            // Signed callbacks may use the checkout API secret or the separate
+            // webhook secret; never accept an unsigned payload as a fallback.
+            foreach (array_unique(array_filter([$secret, trim($settings['fastrr_secret_key'] ?? '')])) as $signingSecret) {
+                $hex = hash_hmac('sha256', $body, $signingSecret);
+                $base64 = base64_encode(hash_hmac('sha256', $body, $signingSecret, true));
+                if (hash_equals($base64, trim($signature)) || hash_equals($hex, strtolower(trim($signature)))) return true;
+            }
         }
         return false;
     }

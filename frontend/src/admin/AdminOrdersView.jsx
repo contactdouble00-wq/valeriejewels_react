@@ -48,6 +48,9 @@ import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
   const [checkoutSessions, setCheckoutSessions] = useState([]);
+  const incompleteFastrrSessions = checkoutSessions.filter(session =>
+    session.status === 'cancelled' || Number(session.created_at) <= Math.floor(Date.now() / 1000) - 15 * 60
+  );
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsError, setSessionsError] = useState('');
   const loadCheckoutSessions = async () => {
@@ -73,6 +76,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
 
   // View Mode: 'orders' | 'shiprocket_synced' | 'sent_emails'
   const [activeOrdersViewMode, setActiveOrdersViewMode] = useState('orders');
+
+  useEffect(() => { loadCheckoutSessions(); }, []);
 
   // In Orders view: sync segment filter ('all' by default so all received orders are visible immediately)
   const [ordersSyncSegment, setOrdersSyncSegment] = useState('all');
@@ -1567,7 +1572,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         <div className="flex items-center space-x-1.5 bg-[#FAF8FC] p-1.5 rounded-2xl border border-brand-border self-start md:self-auto shadow-2xs flex-wrap gap-y-1">
           {/* Tab 1: Orders & Fulfillment (Unsynced / Awaiting Dispatch) */}
           <button type="button" onClick={() => { setActiveOrdersViewMode('checkouts'); loadCheckoutSessions(); }} className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${activeOrdersViewMode === 'checkouts' ? 'bg-[#26153D] text-white' : 'text-brand-tertiary hover:bg-white'}`}>
-            FasTRR Incomplete Checkouts
+            FasTRR Incomplete Checkouts ({incompleteFastrrSessions.length})
           </button>
           <button
             type="button"
@@ -1642,7 +1647,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         </div>
         {sessionsError && <p role="alert">{sessionsError}</p>}
         {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : checkoutSessions.map(session => <article key={session.id} className="border-t border-brand-border py-4 space-y-2">
-          <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Abandoned' : session.status === 'open' ? 'Open' : 'Pending'}</strong></div>
+          <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Abandoned' : session.status === 'open' && Number(session.created_at) <= Math.floor(Date.now() / 1000) - 15 * 60 ? 'Unfinished · awaiting FasTRR update' : session.status === 'open' ? 'Open' : 'Pending'}</strong></div>
           <p className="text-sm">{session.items.map(item => `${item.name} × ${item.quantity}`).join(', ')}</p>
           {(session.customer_name || session.customer_phone || session.customer_email) && <p className="text-sm">{[session.customer_name, session.customer_phone, session.customer_email].filter(Boolean).join(' · ')}</p>}
           <p className="text-xs text-brand-muted break-all">Checkout: {session.id}{session.provider_order_id ? ` · FasTRR: ${session.provider_order_id}` : ''}</p>
@@ -1651,6 +1656,15 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       </section>}
       {activeOrdersViewMode === 'orders' && (
         <div className="space-y-6">
+          {paymentStatusFilter === 'unpaid_pending' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-brand-tertiary">FasTRR unfinished checkouts ({incompleteFastrrSessions.length})</h2><button type="button" onClick={loadCheckoutSessions} disabled={sessionsLoading} className="text-xs font-semibold text-brand-primary">Refresh</button></div>
+            {sessionsError && <p role="alert" className="text-sm text-red-700">{sessionsError}</p>}
+            {sessionsLoading ? <p className="text-sm">Loading FasTRR checkouts…</p> : incompleteFastrrSessions.length === 0 ? <p className="text-sm text-brand-muted">No unfinished FasTRR checkouts found.</p> : incompleteFastrrSessions.map(session => <div key={session.id} className="border-t border-brand-border pt-3 text-sm space-y-1">
+              <div className="flex justify-between gap-3"><span>{[session.customer_name, session.customer_phone, session.customer_email].filter(Boolean).join(' · ') || 'Contact details not yet received from FasTRR'}</span><span className="shrink-0 font-semibold">{session.status === 'cancelled' ? 'Abandoned' : 'Unfinished'}</span></div>
+              <p>{session.items.map(item => `${item.name} × ${item.quantity}`).join(', ')}</p>
+              <p className="text-xs text-brand-muted">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')} · {session.provider_order_id || session.id}</p>
+            </div>)}
+          </section>}
           {/* Filter Toolbar */}
           <div className="bg-white rounded-2xl p-4 border border-brand-border space-y-4 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
