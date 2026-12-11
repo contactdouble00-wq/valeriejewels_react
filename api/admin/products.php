@@ -22,7 +22,7 @@ if ($method === 'GET') {
         $stmt = $pdo->query("
             SELECT p.id, p.name, p.sku, c.name AS category, p.price, p.mrp, p.cost_price,
                    p.stock_quantity, p.material, p.slug, p.meta_title, p.meta_description,
-                   p.is_bestseller, p.is_anti_tarnish, p.is_active, p.video_url
+                   p.is_bestseller, p.is_anti_tarnish, p.is_active, p.video_url, p.card_title
             FROM products p
             LEFT JOIN categories c ON p.category_id = c.id
             ORDER BY p.id ASC
@@ -36,13 +36,13 @@ if ($method === 'GET') {
         $out = fopen('php://output', 'w');
         fputcsv($out, ['ID', 'Name', 'SKU', 'Category', 'Selling Price', 'MRP', 'Cost Price',
                        'Stock', 'Material', 'Slug', 'Meta Title', 'Meta Description',
-                       'Is Bestseller', 'Is Anti-Tarnish', 'Is Active', 'Video URL']);
+                       'Is Bestseller', 'Is Anti-Tarnish', 'Is Active', 'Video URL', 'Short Card Title']);
         foreach ($products as $p) {
             fputcsv($out, [
                 $p['id'], $p['name'], $p['sku'], $p['category'], $p['price'], $p['mrp'],
                 $p['cost_price'], $p['stock_quantity'], $p['material'], $p['slug'],
                 $p['meta_title'], $p['meta_description'], $p['is_bestseller'],
-                $p['is_anti_tarnish'], $p['is_active'], $p['video_url'],
+                $p['is_anti_tarnish'], $p['is_active'], $p['video_url'], $p['card_title'],
             ]);
         }
         fclose($out);
@@ -140,6 +140,12 @@ if ($method === 'GET') {
 }
 
 $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+if (array_key_exists('card_title', $input)) {
+    if (!is_string($input['card_title']) || mb_strlen(trim($input['card_title'])) > 120) {
+        ApiResponse::error('Short card title must be text of at most 120 characters.', 422);
+    }
+    $input['card_title'] = trim($input['card_title']);
+}
 $action = $_GET['action'] ?? ($input['action'] ?? '');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -335,8 +341,8 @@ if ($action === 'duplicate') {
     $newName = $orig['name'] . ' (Copy)';
 
     $insStmt = $pdo->prepare("
-        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
     $insStmt->execute([
         $orig['category_id'],
@@ -356,6 +362,7 @@ if ($action === 'duplicate') {
         1,
         $newName,
         $orig['meta_description'],
+        $orig['card_title'] ?? '',
     ]);
     $newProductId = $pdo->lastInsertId();
 
@@ -508,6 +515,7 @@ if ($isUpdateAction) {
     $stmt = $pdo->prepare("
         UPDATE products SET
             name = :name,
+            card_title = COALESCE(:card_title, card_title),
             category_id = :cat,
             short_description = :short_desc,
             description = :desc,
@@ -541,6 +549,7 @@ if ($isUpdateAction) {
     $stmt->execute([
         ':id'         => $id,
         ':name'       => $input['name'] ?? '',
+        ':card_title' => $input['card_title'] ?? null,
         ':cat'        => (int)($input['category_id'] ?? 1),
         ':short_desc' => $input['short_description'] ?? '',
         ':desc'       => $input['description'] ?? '',
@@ -732,8 +741,8 @@ if ($method === 'POST') {
     $pairsCount = isset($input['pairs_count']) && $input['pairs_count'] !== '' ? (int)$input['pairs_count'] : null;
 
     $stmt = $pdo->prepare("
-        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, pairs_count, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description)
-        VALUES (:cat, :name, :slug, :short_desc, :desc, :mrp, :price, :cost, :sku, :stock, :pairs, :anti, :mat, :best, :vid, :active, :meta_t, :meta_d)
+        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, pairs_count, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title)
+        VALUES (:cat, :name, :slug, :short_desc, :desc, :mrp, :price, :cost, :sku, :stock, :pairs, :anti, :mat, :best, :vid, :active, :meta_t, :meta_d, :card_title)
     ");
     $finalVideoUrl = !empty($input['video_url']) ? preg_replace('#^(https?://[^/]+)?/uploads/#i', '$1/api/uploads/', trim($input['video_url'])) : null;
     if (empty($finalVideoUrl) && !empty($input['images']) && is_array($input['images'])) {
@@ -749,6 +758,7 @@ if ($method === 'POST') {
     $stmt->execute([
         ':cat'        => $categoryId,
         ':name'       => $name,
+        ':card_title' => $input['card_title'] ?? '',
         ':slug'       => $slug,
         ':short_desc' => $input['short_description'] ?? '',
         ':desc'       => $input['description'] ?? '',

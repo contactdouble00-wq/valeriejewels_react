@@ -283,7 +283,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                     <span>{box.category_name || 'Curated Signature Set'}</span>
                   </div>
                   <h3
-                    className="font-sans text-xs sm:text-[14.5px] font-semibold text-brand-tertiary line-clamp-2 hover:text-brand-primary cursor-pointer leading-snug"
+                    className="font-sans text-xs sm:text-[14.5px] font-semibold text-brand-tertiary truncate hover:text-brand-primary cursor-pointer leading-snug"
                     title={box.name}
                   >
                     <a
@@ -295,12 +295,9 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                       }}
                       className="hover:underline"
                     >
-                      {box.name}
+                      {box.card_title || box.name}
                     </a>
                   </h3>
-                  <p className="hidden sm:block text-[11px] text-brand-muted line-clamp-2 font-light leading-relaxed">
-                    {box.short_description}
-                  </p>
                 </div>
 
                 {/* Pricing & CTA */}

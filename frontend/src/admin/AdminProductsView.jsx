@@ -1902,6 +1902,15 @@ export default function AdminProductsView({ currentUser }) {
 
                     {/* Row 4: Descriptions */}
                     <div className="space-y-1">
+                      <label htmlFor="product-card-title" className="font-semibold text-brand-tertiary">Short card title (optional)</label>
+                      <input id="product-card-title" type="text" maxLength={120}
+                        value={editingProduct.card_title || ''}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, card_title: e.target.value })}
+                        placeholder="e.g. Silver Jhumka Box"
+                        className="w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-brand-tertiary focus:outline-none focus:border-brand-primary" />
+                      <p className="text-xs text-brand-muted">Use 2–3 words for the Signature Jhumka cards. Shown on one line with an ellipsis if needed. Leave blank to use the full product name. The detailed product title stays unchanged.</p>
+                    </div>
+                    <div className="space-y-1">
                       <label className="font-semibold text-brand-tertiary">Short Ad Hook / Summary</label>
                       <input
                         type="text"

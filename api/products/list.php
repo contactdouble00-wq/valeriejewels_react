@@ -113,6 +113,7 @@ try {
             p.name,
             p.slug,
             p.short_description,
+            p.card_title,
             p.mrp,
             p.price,
             p.sku,
