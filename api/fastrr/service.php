@@ -88,13 +88,14 @@ class FastrrCheckout {
         // Custom headers are configured in the Fastrr dashboard; either mechanism must match.
         $secret = trim($settings['fastrr_webhook_secret'] ?? '');
         if ($secret === '') return false;
+        if ($token !== '' && hash_equals($secret, $token)) return true;
         if ($signature !== '') {
             $binary = hash_hmac('sha256', $body, $secret, true);
             $hex = hash_hmac('sha256', $body, $secret);
             $base64 = base64_encode($binary);
             return hash_equals($base64, $signature) || hash_equals($hex, strtolower(trim($signature)));
         }
-        return $token !== '' && hash_equals($secret, $token);
+        return false;
     }
 
     public static function money(mixed $value): int {

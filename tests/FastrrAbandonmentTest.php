@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../api/fastrr/service.php';
+$auth = ['fastrr_webhook_secret' => 'test-secret'];
+if (!FastrrCheckout::authenticated('body', 'unrelated-signature', 'test-secret', $auth)) throw new RuntimeException('Valid webhook token was ignored when a signature was also present');
+if (FastrrCheckout::authenticated('body', 'unrelated-signature', 'wrong-token', $auth)) throw new RuntimeException('Invalid webhook credentials were accepted');
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 FastrrCheckout::ensureTable($pdo);
 $pdo->exec("INSERT INTO fastrr_checkout_sessions (id, quote_json, provider_order_id, created_at) VALUES ('test-session', '{}', 'provider-test', 1)");
