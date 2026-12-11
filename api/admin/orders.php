@@ -25,7 +25,6 @@ if ($method === 'GET') {
             $quote = json_decode($session['quote_json'], true) ?: [];
             $session['items'] = array_map(static fn($item) => ['name' => $item['name'] ?? '', 'quantity' => $item['quantity'] ?? 1], $quote['items'] ?? []);
             unset($session['quote_json']);
-            if ($session['status'] === 'open') $session['status'] = 'pending';
         }
         unset($session);
         ApiResponse::success($sessions);

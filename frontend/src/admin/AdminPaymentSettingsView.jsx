@@ -280,6 +280,7 @@ export default function AdminPaymentSettingsView() {
   const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://valeriejewels.in';
   const webhookUrl = `${originUrl}/api/payments/webhook.php`;
   const fastrrWebhookUrl = `${originUrl}/api/fastrr/webhook.php`;
+  const fastrrAbandonWebhookUrl = `${originUrl}/api/fastrr/abandon_webhook.php`;
 
   const copyWebhookUrl = (url = webhookUrl, key = 'razorpay') => {
     navigator.clipboard.writeText(url);
@@ -867,6 +868,14 @@ export default function AdminPaymentSettingsView() {
                 <p className="text-[10px] text-brand-muted">
                   Set this in Fastrr Dashboard for order callbacks (<code className="font-mono bg-white px-1 rounded">X-Fastrr-Webhook-Token</code> or <code className="font-mono bg-white px-1 rounded">X-Api-HMAC-SHA256</code>).
                 </p>
+                <label className="text-[11px] font-semibold text-brand-tertiary">Fastrr Abandon Cart Webhook URL</label>
+                <div className="flex items-center space-x-2">
+                  <input type="text" readOnly value={fastrrAbandonWebhookUrl} className="w-full bg-white border border-brand-border rounded-xl px-3 py-1.5 text-[11px] font-mono text-brand-muted select-all cursor-text" />
+                  <button type="button" onClick={() => copyWebhookUrl(fastrrAbandonWebhookUrl, 'fastrr-abandon')} className="p-1.5 rounded-xl border border-brand-border bg-white text-brand-tertiary hover:bg-brand-surface text-xs shrink-0 transition-all cursor-pointer" title="Copy Fastrr Abandon Cart Webhook URL">
+                    {webhookCopied === 'fastrr-abandon' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[10px] text-brand-muted">Add a separate Abandon Cart webhook in Fastrr with the same webhook signing secret.</p>
 
                 <button
                   type="button"

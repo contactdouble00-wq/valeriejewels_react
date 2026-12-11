@@ -1637,12 +1637,12 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       {/* VIEW MODE 1: ORDERS & SHIPMENTS */}
       {activeOrdersViewMode === 'checkouts' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-4">
         <div className="flex justify-between gap-4 items-center">
-          <p className="text-sm text-brand-muted">Latest 200 incomplete checkouts. Pending means payment has not been confirmed; Cancelled means an exit event was received. These are not ready for dispatch.</p>
+          <p className="text-sm text-brand-muted">Latest 200 checkout sessions. Open means checkout was launched; Pending means payment was attempted; Abandoned means FasTRR reported a drop-off. These are not ready for dispatch.</p>
           <button type="button" disabled={sessionsLoading} onClick={loadCheckoutSessions} className="text-brand-primary font-semibold">Refresh</button>
         </div>
         {sessionsError && <p role="alert">{sessionsError}</p>}
         {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : checkoutSessions.map(session => <article key={session.id} className="border-t border-brand-border py-4 space-y-2">
-          <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Cancelled' : 'Pending'}</strong></div>
+          <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Abandoned' : session.status === 'open' ? 'Open' : 'Pending'}</strong></div>
           <p className="text-sm">{session.items.map(item => `${item.name} × ${item.quantity}`).join(', ')}</p>
           {(session.customer_name || session.customer_phone || session.customer_email) && <p className="text-sm">{[session.customer_name, session.customer_phone, session.customer_email].filter(Boolean).join(' · ')}</p>}
           <p className="text-xs text-brand-muted break-all">Checkout: {session.id}{session.provider_order_id ? ` · FasTRR: ${session.provider_order_id}` : ''}</p>

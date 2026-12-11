@@ -32,7 +32,7 @@ class FastrrCheckout {
     }
 
     /** Records a hosted checkout exit without manufacturing an order with a fake address. */
-    public static function recordAbandonment(PDO $pdo, array $payload): array {
+    public static function recordAbandonment(PDO $pdo, array $payload, bool $abandonCartWebhook = false): array {
         foreach (['data', 'result'] as $envelope) {
             if (is_array($payload[$envelope] ?? null)) {
                 $nested = $payload[$envelope];
@@ -40,9 +40,9 @@ class FastrrCheckout {
                 $payload = array_replace($payload, $nested);
             }
         }
-        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['cart_id'] ?? $payload['cartId'] ?? $payload['id'] ?? ''));
+        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['cart_id'] ?? $payload['cartId'] ?? $payload['cart_data']['cart_id'] ?? $payload['id'] ?? ''));
         $reference = trim((string)($payload['cart_data']['custom_attributes']['checkout_session_id'] ?? $payload['custom_attributes']['checkout_session_id'] ?? ''));
-        $event = strtoupper(trim((string)($payload['event'] ?? $payload['event_type'] ?? $payload['webhook_type'] ?? $payload['type'] ?? '')));
+        $event = $abandonCartWebhook ? 'ABANDON_CART' : strtoupper(trim((string)($payload['event'] ?? $payload['event_type'] ?? $payload['webhook_type'] ?? $payload['type'] ?? '')));
         $status = strtoupper(trim((string)($payload['status'] ?? $payload['checkout_status'] ?? $payload['order_status'] ?? $payload['event_status'] ?? '')));
         $event = preg_replace('/[ .-]+/', '_', $event);
         $isCancelled = in_array($event, ['ABANDON_CART', 'ABANDONED', 'ABANDONED_CART', 'CANCELLED', 'CANCELED', 'CHECKOUT_CANCELLED', 'CHECKOUT_CANCELED'], true)
@@ -55,7 +55,7 @@ class FastrrCheckout {
         $lookup = $pdo->prepare('SELECT * FROM fastrr_checkout_sessions WHERE id = ? OR provider_order_id = ? LIMIT 1');
         $lookup->execute([$reference, $providerId]);
         $session = $lookup->fetch(PDO::FETCH_ASSOC);
-        $customer = $payload['customer'] ?? $payload['customer_details'] ?? $payload['buyer'] ?? [];
+        $customer = $payload['customer'] ?? $payload['customer_details'] ?? $payload['customer_data'] ?? $payload['cart_data']['customer'] ?? $payload['buyer'] ?? [];
         if (!is_array($customer)) $customer = [];
         $name = trim((string)($payload['customer_name'] ?? $customer['name'] ?? $customer['full_name'] ?? ''));
         $phone = trim((string)($payload['customer_phone'] ?? $payload['phone'] ?? $payload['mobile'] ?? $customer['phone'] ?? $customer['mobile'] ?? ''));
