@@ -20,7 +20,7 @@ if ($method === 'GET') {
     if ($action === 'fastrr_sessions') {
         require_once dirname(__DIR__) . '/fastrr/service.php';
         FastrrCheckout::ensureTable($pdo);
-        $sessions = $pdo->query("SELECT id, provider_order_id, status, abandon_reason, created_at, quote_json FROM fastrr_checkout_sessions WHERE order_id IS NULL AND status <> 'completed' ORDER BY created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+        $sessions = $pdo->query("SELECT id, provider_order_id, status, abandon_reason, created_at, quote_json, customer_name, customer_phone, customer_email FROM fastrr_checkout_sessions WHERE order_id IS NULL AND status <> 'completed' ORDER BY created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($sessions as &$session) {
             $quote = json_decode($session['quote_json'], true) ?: [];
             $session['items'] = array_map(static fn($item) => ['name' => $item['name'] ?? '', 'quantity' => $item['quantity'] ?? 1], $quote['items'] ?? []);

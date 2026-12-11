@@ -1644,6 +1644,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : checkoutSessions.map(session => <article key={session.id} className="border-t border-brand-border py-4 space-y-2">
           <div className="flex justify-between gap-3"><span className="text-sm">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</span><strong className={session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}>{session.status === 'cancelled' ? 'Cancelled' : 'Pending'}</strong></div>
           <p className="text-sm">{session.items.map(item => `${item.name} × ${item.quantity}`).join(', ')}</p>
+          {(session.customer_name || session.customer_phone || session.customer_email) && <p className="text-sm">{[session.customer_name, session.customer_phone, session.customer_email].filter(Boolean).join(' · ')}</p>}
           <p className="text-xs text-brand-muted break-all">Checkout: {session.id}{session.provider_order_id ? ` · FasTRR: ${session.provider_order_id}` : ''}</p>
           {session.abandon_reason && <p className="text-sm">{session.abandon_reason}</p>}
         </article>)}

@@ -6,6 +6,9 @@ $pdo->exec("INSERT INTO fastrr_checkout_sessions (id, quote_json, provider_order
 $result = FastrrCheckout::recordAbandonment($pdo, ['event' => 'Abandon Cart', 'data' => ['order_id' => 'provider-test', 'reason' => 'Changed mind']]);
 if (($result['status'] ?? '') !== 'cancelled') throw new RuntimeException('Abandon Cart event was not recorded');
 if ($pdo->query('SELECT abandon_reason FROM fastrr_checkout_sessions')->fetchColumn() !== 'Changed mind') throw new RuntimeException('Reason missing');
+$result = FastrrCheckout::recordAbandonment($pdo, ['event' => 'Abandon Cart', 'data' => ['cart_id' => 'provider-test', 'customer' => ['name' => 'Test Customer', 'phone' => '9023422392', 'email' => 'test@example.com']]]);
+$contact = $pdo->query('SELECT customer_name, customer_phone, customer_email FROM fastrr_checkout_sessions')->fetch(PDO::FETCH_ASSOC);
+if ($contact !== ['customer_name' => 'Test Customer', 'customer_phone' => '9023422392', 'customer_email' => 'test@example.com']) throw new RuntimeException('Customer details missing');
 $pdo->exec("UPDATE fastrr_checkout_sessions SET order_id = 1, status = 'completed'");
 FastrrCheckout::recordAbandonment($pdo, ['event' => 'CANCELLED', 'order_id' => 'provider-test']);
 if ($pdo->query('SELECT status FROM fastrr_checkout_sessions')->fetchColumn() !== 'completed') throw new RuntimeException('Late exit downgraded completed checkout');

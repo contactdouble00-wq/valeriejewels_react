@@ -16,12 +16,16 @@ class FastrrCheckout {
             provider_order_id VARCHAR(100) NULL UNIQUE,
             order_id BIGINT NULL, status VARCHAR(24) NOT NULL DEFAULT \'open\',
             abandon_reason VARCHAR(255) NULL, abandoned_at BIGINT NULL,
+            customer_name VARCHAR(255) NULL, customer_phone VARCHAR(32) NULL, customer_email VARCHAR(255) NULL,
             created_at BIGINT NOT NULL
         )');
         foreach ([
             "ALTER TABLE fastrr_checkout_sessions ADD COLUMN status VARCHAR(24) NOT NULL DEFAULT 'open'",
             'ALTER TABLE fastrr_checkout_sessions ADD COLUMN abandon_reason VARCHAR(255) NULL',
             'ALTER TABLE fastrr_checkout_sessions ADD COLUMN abandoned_at BIGINT NULL',
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_name VARCHAR(255) NULL',
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_phone VARCHAR(32) NULL',
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_email VARCHAR(255) NULL',
         ] as $alter) {
             try { $pdo->exec($alter); } catch (Throwable $e) { /* column already exists */ }
         }
@@ -36,7 +40,7 @@ class FastrrCheckout {
                 $payload = array_replace($payload, $nested);
             }
         }
-        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['id'] ?? ''));
+        $providerId = trim((string)($payload['order_id'] ?? $payload['fastrr_order_id'] ?? $payload['provider_order_id'] ?? $payload['cart_id'] ?? $payload['cartId'] ?? $payload['id'] ?? ''));
         $reference = trim((string)($payload['cart_data']['custom_attributes']['checkout_session_id'] ?? $payload['custom_attributes']['checkout_session_id'] ?? ''));
         $event = strtoupper(trim((string)($payload['event'] ?? $payload['event_type'] ?? $payload['webhook_type'] ?? $payload['type'] ?? '')));
         $status = strtoupper(trim((string)($payload['status'] ?? $payload['checkout_status'] ?? $payload['order_status'] ?? $payload['event_status'] ?? '')));
@@ -51,14 +55,28 @@ class FastrrCheckout {
         $lookup = $pdo->prepare('SELECT * FROM fastrr_checkout_sessions WHERE id = ? OR provider_order_id = ? LIMIT 1');
         $lookup->execute([$reference, $providerId]);
         $session = $lookup->fetch(PDO::FETCH_ASSOC);
-        if (!$session) return ['ignored' => true];
+        $customer = $payload['customer'] ?? $payload['customer_details'] ?? $payload['buyer'] ?? [];
+        if (!is_array($customer)) $customer = [];
+        $name = trim((string)($payload['customer_name'] ?? $customer['name'] ?? $customer['full_name'] ?? ''));
+        $phone = trim((string)($payload['customer_phone'] ?? $payload['phone'] ?? $payload['mobile'] ?? $customer['phone'] ?? $customer['mobile'] ?? ''));
+        $email = trim((string)($payload['customer_email'] ?? $payload['email'] ?? $customer['email'] ?? ''));
+        if ($phone !== '' && !preg_match('/^\+?[0-9][0-9\s-]{7,18}$/', $phone)) $phone = '';
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $email = '';
+        if (!$session) {
+            // Authenticated provider events can arrive without our checkout_session_id.
+            if ($providerId === '') return ['ignored' => true];
+            $pdo->prepare('INSERT INTO fastrr_checkout_sessions (id, quote_json, provider_order_id, created_at) VALUES (?, ?, ?, ?)')
+                ->execute([bin2hex(random_bytes(32)), '{}', $providerId, time()]);
+            $lookup->execute([$reference, $providerId]);
+            $session = $lookup->fetch(PDO::FETCH_ASSOC);
+        }
         if (!empty($session['order_id']) || $session['status'] === 'completed') {
             return ['session_id' => $session['id'], 'status' => 'completed'];
         }
         $nextStatus = $isCancelled ? 'cancelled' : 'pending';
         $reason = trim((string)($payload['reason'] ?? $payload['cancellation_reason'] ?? $payload['message'] ?? 'Checkout not completed'));
-        $pdo->prepare("UPDATE fastrr_checkout_sessions SET status = ?, abandon_reason = ?, abandoned_at = ? WHERE id = ? AND order_id IS NULL AND status <> 'completed'")
-            ->execute([$nextStatus, substr($reason, 0, 255), time(), $session['id']]);
+        $pdo->prepare("UPDATE fastrr_checkout_sessions SET status = ?, abandon_reason = ?, abandoned_at = ?, customer_name = COALESCE(NULLIF(?, ''), customer_name), customer_phone = COALESCE(NULLIF(?, ''), customer_phone), customer_email = COALESCE(NULLIF(?, ''), customer_email) WHERE id = ? AND order_id IS NULL AND status <> 'completed'")
+            ->execute([$nextStatus, substr($reason, 0, 255), time(), substr($name, 0, 255), substr($phone, 0, 32), substr($email, 0, 255), $session['id']]);
         if (!empty($session['order_id']) && $isCancelled) {
             $stmt = $pdo->prepare("UPDATE orders SET order_status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP, cancellation_reason = ? WHERE id = ? AND payment_status IN ('pending', 'failed') AND order_status NOT IN ('delivered', 'shipped', 'cancelled')");
             $stmt->execute([$reason, (int)$session['order_id']]);
