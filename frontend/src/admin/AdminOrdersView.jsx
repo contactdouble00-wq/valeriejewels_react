@@ -85,10 +85,12 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       const result = await adminApi.sendFastrrEmail(checkoutPanel.id, type);
       if (result?.status !== 'sent') throw new Error(result?.error_message || 'Email was not delivered');
       showToast(`Email sent to ${checkoutPanel.customer_email}`);
-      setCheckoutEmailHistory(await adminApi.getFastrrEmailHistory(checkoutPanel.id) || []);
       setCheckoutPanelMode('history');
-      await loadCheckoutSessions();
-      await loadSentEmailLogs();
+      try {
+        setCheckoutEmailHistory(await adminApi.getFastrrEmailHistory(checkoutPanel.id) || []);
+        await loadCheckoutSessions();
+        await loadSentEmailLogs();
+      } catch (error) { showToast(`Email sent; history refresh failed: ${error.message}`); }
     } catch (error) { showToast(error.message || 'Could not send checkout email'); }
     finally { setCheckoutEmailBusy(false); }
   };
@@ -1577,25 +1579,33 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
   };
 
   const canEmailCheckout = (session) => Boolean(session?.customer_email) && (session.status !== 'open' || Number(session.created_at) <= Math.floor(Date.now() / 1000) - 900);
-  const renderCheckoutCard = (session) => {
+  const renderCheckoutRow = (session) => {
     const first = session.items?.[0];
     const image = first?.image_url ? normalizeMediaUrl(first.image_url) : '';
-    return <article key={session.id} className="rounded-2xl border border-brand-border bg-white p-3 sm:p-4 flex flex-col sm:flex-row gap-3 sm:items-center">
-      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-[#FAF8FC] border border-brand-border overflow-hidden shrink-0 flex items-center justify-center">
-        {image ? <img src={image} alt={first.name} className="w-full h-full object-cover" /> : <Package className="w-7 h-7 text-brand-muted" />}
-      </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center gap-2 flex-wrap"><strong className="text-sm text-brand-tertiary truncate max-w-full">{first?.name || 'FasTRR checkout'}</strong><span className={`text-[11px] font-semibold ${session.status === 'cancelled' ? 'text-red-700' : 'text-amber-700'}`}>{session.status === 'cancelled' ? 'Abandoned' : 'Unfinished'}</span></div>
-        <p className="text-xs text-brand-muted">{session.items?.length || 0} product{session.items?.length === 1 ? '' : 's'} · ₹{Number(session.total || 0).toLocaleString('en-IN')} · {new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</p>
-        <p className="text-xs text-brand-tertiary truncate">{[session.customer_name, session.customer_email].filter(Boolean).join(' · ') || 'Customer contact not received'}</p>
-      </div>
-      <div className="flex flex-wrap gap-2 sm:justify-end shrink-0">
-        <button type="button" onClick={() => openCheckoutPanel(session, 'inspect')} className="px-3 py-2 rounded-lg border border-brand-border text-xs font-semibold text-brand-tertiary">Inspect</button>
-        <button type="button" onClick={() => openCheckoutPanel(session, 'email')} disabled={!canEmailCheckout(session)} title={!session.customer_email ? 'FasTRR has not supplied a customer email' : 'Available after the checkout ends or 15 minutes pass'} className="px-3 py-2 rounded-lg bg-[#352045] text-white text-xs font-semibold disabled:opacity-40">Send email</button>
-        <button type="button" onClick={() => openCheckoutPanel(session, 'history')} className="px-3 py-2 rounded-lg border border-brand-border text-xs font-semibold text-brand-primary">{Number(session.emails_sent_count || 0)} emails sent</button>
-      </div>
-    </article>;
+    return <tr key={session.id} className="hover:bg-[#FAF8FC] transition-colors">
+      <td className="px-4 py-3"><div className="flex items-center gap-3 min-w-0">
+        <button type="button" onClick={() => openCheckoutPanel(session, 'inspect')} aria-label={`Inspect ${first?.name || 'checkout products'}`} className="w-12 h-12 rounded-xl border border-brand-border bg-[#FAF8FC] overflow-hidden shrink-0 flex items-center justify-center">
+          {image ? <img src={image} alt="" className="w-full h-full object-cover" /> : <Package className="w-5 h-5 text-brand-muted" />}
+        </button>
+        <div className="min-w-0"><div className="font-semibold text-brand-tertiary truncate" title={first?.name}>{first?.name || 'FasTRR checkout'}{session.items?.length > 1 ? ` +${session.items.length - 1}` : ''}</div><div className="text-[10px] text-brand-muted">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</div></div>
+      </div></td>
+      <td className="px-4 py-3"><div className="font-semibold text-brand-tertiary">{session.customer_name || 'Customer not provided'}</div><div className="text-[10px] text-brand-muted truncate max-w-[220px]" title={session.customer_email}>{session.customer_email || 'Email not provided'}</div></td>
+      <td className="px-4 py-3 font-semibold text-brand-tertiary whitespace-nowrap">₹{Number(session.total || 0).toLocaleString('en-IN')}</td>
+      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap ${session.status === 'cancelled' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{session.status === 'cancelled' ? 'Abandoned' : 'Unfinished'}</span></td>
+      <td className="px-4 py-3 text-right"><div className="flex justify-end gap-2 whitespace-nowrap">
+        <button type="button" onClick={() => openCheckoutPanel(session, Number(session.emails_sent_count || 0) > 0 ? 'history' : 'email')} title="View email history and compose a recovery email" className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold flex items-center gap-1.5"><SendHorizontal className="w-3 h-3" /><span>Email</span><span className="px-1.5 rounded-full bg-purple-200/80 text-purple-700">{Number(session.emails_sent_count || 0)}</span></button>
+        <button type="button" onClick={() => openCheckoutPanel(session, 'inspect')} className="px-3 py-1.5 rounded-xl bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary text-xs font-semibold">Inspect</button>
+      </div></td>
+    </tr>;
   };
+  const renderCheckoutTable = (sessions) => <div className="rounded-2xl border border-brand-border overflow-hidden bg-white shadow-sm overflow-x-auto">
+    <table className="w-full min-w-[850px] text-left text-xs">
+      <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase"><tr>
+        <th className="px-4 py-3 w-[32%]">Checkout & Product</th><th className="px-4 py-3 w-[24%]">Customer</th><th className="px-4 py-3">Value</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
+      </tr></thead>
+      <tbody className="divide-y divide-brand-border/60">{sessions.map(renderCheckoutRow)}</tbody>
+    </table>
+  </div>;
 
   return (
     <div className="p-6 sm:p-8 space-y-6 w-full">
@@ -1693,20 +1703,20 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       </div>
 
       {/* VIEW MODE 1: ORDERS & SHIPMENTS */}
-      {activeOrdersViewMode === 'checkouts' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-4">
-        <div className="flex justify-between gap-4 items-center">
-          <p className="text-sm text-brand-muted">Latest 200 unfinished FasTRR checkouts. These are not ready for dispatch.</p>
-          <button type="button" disabled={sessionsLoading} onClick={loadCheckoutSessions} className="text-brand-primary font-semibold">Refresh</button>
+      {activeOrdersViewMode === 'checkouts' && <section className="space-y-3">
+        <div className="flex justify-between gap-4 items-center text-xs">
+          <p className="text-brand-muted">Incomplete checkouts are not ready for dispatch.</p>
+          <button type="button" disabled={sessionsLoading} onClick={loadCheckoutSessions} className="text-brand-primary font-semibold inline-flex items-center gap-1"><RefreshCw className={`w-3.5 h-3.5 ${sessionsLoading ? 'animate-spin' : ''}`} />Refresh</button>
         </div>
         {sessionsError && <p role="alert">{sessionsError}</p>}
-        {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : <div className="grid gap-3">{checkoutSessions.map(renderCheckoutCard)}</div>}
+        {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : renderCheckoutTable(checkoutSessions)}
       </section>}
       {activeOrdersViewMode === 'orders' && (
         <div className="space-y-6">
           {paymentStatusFilter === 'unpaid_pending' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-3">
             <div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-brand-tertiary">FasTRR unfinished checkouts ({incompleteFastrrSessions.length})</h2><button type="button" onClick={loadCheckoutSessions} disabled={sessionsLoading} className="text-xs font-semibold text-brand-primary">Refresh</button></div>
             {sessionsError && <p role="alert" className="text-sm text-red-700">{sessionsError}</p>}
-            {sessionsLoading ? <p className="text-sm">Loading FasTRR checkouts…</p> : incompleteFastrrSessions.length === 0 ? <p className="text-sm text-brand-muted">No unfinished FasTRR checkouts found.</p> : incompleteFastrrSessions.map(renderCheckoutCard)}
+            {sessionsLoading ? <p className="text-sm">Loading FasTRR checkouts…</p> : incompleteFastrrSessions.length === 0 ? <p className="text-sm text-brand-muted">No unfinished FasTRR checkouts found.</p> : renderCheckoutTable(incompleteFastrrSessions)}
           </section>}
           {/* Filter Toolbar */}
           <div className="bg-white rounded-2xl p-4 border border-brand-border space-y-4 shadow-2xs">
@@ -5363,34 +5373,46 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         </div>
       )}
 
-      {checkoutPanel && <div role="dialog" aria-modal="true" aria-label="FasTRR checkout details" className="fixed inset-0 z-[120] bg-white flex flex-col">
+      {checkoutPanel && checkoutPanelMode === 'inspect' && <div role="dialog" aria-modal="true" aria-label="FasTRR checkout products" className="fixed inset-0 z-[120] bg-white flex flex-col">
         <header className="border-b border-brand-border px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
           <div className="min-w-0"><p className="text-[11px] uppercase tracking-widest text-brand-primary font-bold">FasTRR checkout</p><h2 className="font-editorial font-bold text-xl text-brand-tertiary truncate">{checkoutPanel.items?.[0]?.name || 'Incomplete checkout'}</h2></div>
-          <button type="button" onClick={() => setCheckoutPanel(null)} aria-label="Close checkout details" className="p-2 rounded-xl border border-brand-border"><X className="w-5 h-5" /></button>
+          <button type="button" onClick={() => setCheckoutPanel(null)} aria-label="Close product inspection" className="p-2 rounded-xl border border-brand-border"><X className="w-5 h-5" /></button>
         </header>
-        <nav className="px-4 sm:px-8 py-3 border-b border-brand-border flex flex-wrap gap-2">
-          <button type="button" onClick={() => setCheckoutPanelMode('inspect')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${checkoutPanelMode === 'inspect' ? 'bg-[#352045] text-white' : 'bg-[#FAF8FC] text-brand-tertiary'}`}>Inspect products</button>
-          <button type="button" onClick={() => openCheckoutPanel(checkoutPanel, 'email')} disabled={!canEmailCheckout(checkoutPanel)} className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-40 ${checkoutPanelMode === 'email' ? 'bg-[#352045] text-white' : 'bg-[#FAF8FC] text-brand-tertiary'}`}>Send email</button>
-          <button type="button" onClick={() => openCheckoutPanel(checkoutPanel, 'history')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${checkoutPanelMode === 'history' ? 'bg-[#352045] text-white' : 'bg-[#FAF8FC] text-brand-tertiary'}`}>Email history ({checkoutEmailHistory.length || Number(checkoutPanel.emails_sent_count || 0)})</button>
-        </nav>
         <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
-          {checkoutPanelMode === 'inspect' && <div className="max-w-5xl mx-auto space-y-5">
+          <div className="max-w-5xl mx-auto space-y-5">
             <div className="grid gap-5 md:grid-cols-2">{(checkoutPanel.items || []).map((item, index) => <div key={`${item.name}-${index}`} className="rounded-2xl border border-brand-border overflow-hidden bg-white">
               <div className="aspect-square bg-[#FAF8FC] flex items-center justify-center">{item.image_url ? <img src={normalizeMediaUrl(item.image_url)} alt={item.name} className="w-full h-full object-contain" /> : <Package className="w-16 h-16 text-brand-muted" />}</div>
               <div className="p-4"><h3 className="font-semibold text-brand-tertiary">{item.name}</h3><p className="text-sm text-brand-muted mt-1">Quantity {item.quantity} · ₹{Number(item.price || 0).toLocaleString('en-IN')} each</p></div>
             </div>)}</div>
             <div className="border-t border-brand-border pt-4 flex flex-wrap justify-between gap-3 text-sm"><span>Checkout value <strong>₹{Number(checkoutPanel.total || 0).toLocaleString('en-IN')}</strong></span><span>{checkoutPanel.customer_email || 'Customer email not received'}</span></div>
             <p className="text-xs text-brand-muted break-all">Checkout ID: {checkoutPanel.id}{checkoutPanel.provider_order_id ? ` · FasTRR cart: ${checkoutPanel.provider_order_id}` : ''}</p>
-          </div>}
-          {checkoutPanelMode === 'email' && <div className="max-w-xl mx-auto rounded-2xl border border-brand-border p-5 space-y-4">
-            <h3 className="font-semibold text-brand-tertiary">Send customer email</h3><p className="text-sm text-brand-muted">To {checkoutPanel.customer_email}</p>
-            <label className="block text-sm font-medium text-brand-tertiary" htmlFor="fastrr-email-type">Email topic</label>
-            <select id="fastrr-email-type" value={checkoutEmailType} onChange={e => setCheckoutEmailType(e.target.value)} className="w-full border border-brand-border rounded-xl px-3 py-3 text-sm"><option value="order_failed">Payment incomplete / failed</option><option value="payment_reminder">Payment reminder</option></select>
-            <p className="text-xs text-brand-muted">This uses the Valerie email sender and records the result in the email log. It does not mark the checkout as an order.</p>
-            <button type="button" onClick={() => sendCheckoutEmail()} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="w-full py-3 rounded-xl bg-[#352045] text-white font-semibold disabled:opacity-50">{checkoutEmailBusy ? 'Sending…' : 'Send email'}</button>
-          </div>}
-          {checkoutPanelMode === 'history' && <div className="max-w-2xl mx-auto space-y-3"><h3 className="font-semibold text-brand-tertiary">Email history</h3>{checkoutHistoryLoading ? <p role="status" className="text-sm text-brand-muted">Loading email history…</p> : checkoutEmailHistory.length === 0 ? <p className="text-sm text-brand-muted">No emails recorded for this checkout.</p> : checkoutEmailHistory.map(log => <div key={log.id} className="rounded-xl border border-brand-border p-4 flex flex-wrap justify-between gap-2 text-sm"><div><strong>{log.email_type === 'order_failed' ? 'Payment incomplete / failed' : 'Payment reminder'}</strong><p className="text-brand-muted mt-1">{log.subject} · {log.recipient_email}</p><p className="text-xs text-brand-muted mt-1">{log.sent_at}</p></div><div className="flex items-center gap-3"><span className={log.status === 'sent' ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'}>{log.status}</span><button type="button" onClick={() => sendCheckoutEmail(log.email_type)} disabled={checkoutEmailBusy} className="text-brand-primary font-semibold disabled:opacity-50">Resend</button></div>{log.error_message && <p className="w-full text-xs text-red-700">{log.error_message}</p>}</div>)}</div>}
+          </div>
         </main>
+      </div>}
+
+      {checkoutPanel && checkoutPanelMode !== 'inspect' && <div role="dialog" aria-modal="true" aria-label="FasTRR customer emails" className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 border border-brand-border shadow-luxury space-y-5 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-border">
+            <div className="flex items-center gap-2.5"><div className="w-10 h-10 rounded-2xl bg-purple-100 text-brand-primary flex items-center justify-center"><Mail className="w-5 h-5" /></div><div><span className="text-[10px] font-caps tracking-widest uppercase text-brand-primary font-bold">Customer Email Concierge</span><h2 className="text-base font-editorial font-bold text-brand-tertiary">FasTRR Customer Emails</h2></div></div>
+            <button type="button" onClick={() => setCheckoutPanel(null)} aria-label="Close customer emails" className="p-1.5 text-brand-muted hover:text-brand-tertiary rounded-xl hover:bg-gray-100"><X className="w-4 h-4" /></button>
+          </div>
+          <div className="bg-[#FAF8FC] rounded-2xl p-4 border border-brand-border/80 text-xs flex flex-wrap items-center justify-between gap-3">
+            <div><span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider">Customer</span><div className="font-semibold text-sm text-brand-tertiary">{checkoutPanel.customer_name || 'Customer not provided'}</div><div className="text-brand-muted break-all">{checkoutPanel.customer_email || 'Email not provided'}</div></div>
+            <div className="text-right"><span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider">Checkout Value</span><div className="font-bold font-mono text-brand-tertiary">₹{Number(checkoutPanel.total || 0).toLocaleString('en-IN')}</div><span className="text-[10px] text-brand-primary font-semibold">{checkoutEmailHistory.filter(log => log.status === 'sent').length || Number(checkoutPanel.emails_sent_count || 0)} sent</span></div>
+          </div>
+          <div className="flex items-center gap-2 p-1 bg-[#FAF8FC] rounded-2xl border border-brand-border">
+            <button type="button" onClick={() => setCheckoutPanelMode('history')} className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 ${checkoutPanelMode === 'history' ? 'bg-[#26153D] text-white shadow-xs' : 'text-brand-tertiary hover:bg-white'}`}><History className="w-3.5 h-3.5" />Dispatched History <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">{checkoutEmailHistory.length || Number(checkoutPanel.emails_sent_count || 0)}</span></button>
+            <button type="button" onClick={() => setCheckoutPanelMode('email')} disabled={!canEmailCheckout(checkoutPanel)} className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 ${checkoutPanelMode === 'email' ? 'bg-[#26153D] text-white shadow-xs' : 'text-brand-tertiary hover:bg-white'}`}><Send className="w-3.5 h-3.5" />Compose Manual Email</button>
+          </div>
+          {checkoutPanelMode === 'email' && <div className="space-y-4 text-xs">
+            <div className="space-y-1.5"><label className="text-[11px] font-caps tracking-wider uppercase text-brand-tertiary font-bold" htmlFor="fastrr-email-type">Select Email Template *</label><select id="fastrr-email-type" value={checkoutEmailType} onChange={e => setCheckoutEmailType(e.target.value)} className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3.5 py-2.5 text-xs text-brand-tertiary focus:outline-none focus:border-brand-primary font-medium"><option value="order_failed">Payment Incomplete / Failed (Reassurance & Retry Link)</option><option value="payment_reminder">Payment Reminder (Incomplete Checkout Recovery Link)</option></select></div>
+            <p className="text-[11px] text-brand-muted">The checkout is incomplete. This email does not confirm an order or claim a payment was refunded.</p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-brand-border/60"><button type="button" onClick={() => setCheckoutPanel(null)} className="px-4 py-2 rounded-xl bg-gray-100 text-brand-tertiary font-semibold">Cancel</button><button type="button" onClick={() => sendCheckoutEmail()} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="px-5 py-2 rounded-xl bg-brand-primary hover:bg-brand-secondary text-white font-semibold flex items-center gap-1.5 disabled:opacity-50"><Send className="w-3.5 h-3.5" />{checkoutEmailBusy ? 'Dispatching…' : 'Send Email Now'}</button></div>
+          </div>}
+          {checkoutPanelMode === 'history' && <div className="space-y-3">
+            {checkoutHistoryLoading ? <div role="status" className="py-10 text-center text-xs text-brand-muted"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-primary" />Loading customer email history…</div> : checkoutEmailHistory.length === 0 ? <div className="p-8 rounded-2xl border border-dashed border-brand-border text-center bg-[#FAF8FC]"><Mail className="w-6 h-6 text-brand-primary mx-auto mb-2" /><h3 className="text-sm font-bold text-brand-tertiary">No Emails Dispatched Yet</h3><p className="text-xs text-brand-muted mt-1">Recovery emails are recorded here when sent.</p>{canEmailCheckout(checkoutPanel) && <button type="button" onClick={() => setCheckoutPanelMode('email')} className="mt-4 px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold">Compose First Email</button>}</div> : <div className="space-y-2.5 max-h-[46vh] overflow-y-auto pr-1">{checkoutEmailHistory.map(log => { const badge = getEmailTypeBadgeInfo(log.email_type); const Icon = badge.icon; return <div key={log.id} className="p-3.5 rounded-2xl border border-brand-border bg-[#FAF8FC] space-y-2 text-xs"><div className="flex items-center justify-between flex-wrap gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}><Icon className="w-3 h-3" />{badge.label}</span><div className="flex items-center gap-2"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.status === 'sent' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}`}>{log.status === 'sent' ? 'Sent (SMTP)' : 'Failed'}</span><button type="button" onClick={() => sendCheckoutEmail(log.email_type)} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="px-2 py-1 rounded-lg bg-white border border-brand-border text-brand-tertiary text-[10px] font-semibold disabled:opacity-40"><RefreshCw className="w-2.5 h-2.5 inline mr-1" />Resend</button></div></div><div className="font-semibold text-brand-tertiary">{log.subject}</div><div className="text-[11px] text-brand-muted">{log.recipient_email} · {formatDateTime(log.sent_at)}</div>{log.error_message && <p className="text-[11px] text-rose-700">{log.error_message}</p>}</div>; })}</div>}
+          </div>}
+        </div>
       </div>}
 
       {/* Product Visual Assurance Modal */}
