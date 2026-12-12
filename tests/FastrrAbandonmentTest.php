@@ -17,6 +17,11 @@ $contact = $pdo->query('SELECT customer_name, customer_phone, customer_email FRO
 if ($contact !== ['customer_name' => 'Test Customer', 'customer_phone' => '9023422392', 'customer_email' => 'test@example.com']) throw new RuntimeException('Customer details missing');
 $result = FastrrCheckout::recordAbandonment($pdo, ['data' => ['cart_data' => ['cart_id' => 'provider-test', 'custom_attributes' => ['checkout_session_id' => 'test-session']], 'customer_data' => ['name' => 'Updated Customer']]], true);
 if (($result['status'] ?? '') !== 'cancelled' || $pdo->query('SELECT customer_name FROM fastrr_checkout_sessions')->fetchColumn() !== 'Updated Customer') throw new RuntimeException('Abandon Cart webhook without an event was not recorded');
+$pdo->exec("UPDATE fastrr_checkout_sessions SET customer_phone = NULL");
+FastrrCheckout::recordAbandonment($pdo, ['cart_data' => ['cart_id' => 'provider-test', 'customer_data' => ['phone_number' => '+91 90234 22392']]], true);
+if ($pdo->query('SELECT customer_phone FROM fastrr_checkout_sessions')->fetchColumn() !== '9023422392') throw new RuntimeException('Nested FasTRR mobile was not recorded');
+FastrrCheckout::recordAbandonment($pdo, ['cart_data' => ['cart_id' => 'provider-test', 'customer_data' => ['phone_number' => '12345']]], true);
+if ($pdo->query('SELECT customer_phone FROM fastrr_checkout_sessions')->fetchColumn() !== '9023422392') throw new RuntimeException('Invalid mobile replaced a known customer mobile');
 $pdo->exec("UPDATE fastrr_checkout_sessions SET order_id = 1, status = 'completed'");
 FastrrCheckout::recordAbandonment($pdo, ['event' => 'CANCELLED', 'order_id' => 'provider-test']);
 if ($pdo->query('SELECT status FROM fastrr_checkout_sessions')->fetchColumn() !== 'completed') throw new RuntimeException('Late exit downgraded completed checkout');

@@ -1579,6 +1579,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
   };
 
   const canEmailCheckout = (session) => Boolean(session?.customer_email) && (session.status !== 'open' || Number(session.created_at) <= Math.floor(Date.now() / 1000) - 900);
+  const checkoutPhone = (session) => {
+    const digits = String(session?.customer_phone || '').replace(/\D/g, '');
+    const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+    return /^[6-9][0-9]{9}$/.test(local) ? local : '';
+  };
   const renderCheckoutRow = (session) => {
     const first = session.items?.[0];
     const image = first?.image_url ? normalizeMediaUrl(first.image_url) : '';
@@ -1589,7 +1594,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         </button>
         <div className="min-w-0"><div className="font-semibold text-brand-tertiary truncate" title={first?.name}>{first?.name || 'FasTRR checkout'}{session.items?.length > 1 ? ` +${session.items.length - 1}` : ''}</div><div className="text-[10px] text-brand-muted">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</div></div>
       </div></td>
-      <td className="px-4 py-3"><div className="font-semibold text-brand-tertiary">{session.customer_name || 'Customer not provided'}</div><div className="text-[10px] text-brand-muted truncate max-w-[220px]" title={session.customer_email}>{session.customer_email || 'Email not provided'}</div></td>
+      <td className="px-4 py-3"><div className="font-semibold text-brand-tertiary">{session.customer_name || 'Customer not provided'}</div><div className="text-[11px] font-medium text-brand-tertiary">{checkoutPhone(session) ? <a href={`tel:+91${checkoutPhone(session)}`} className="hover:text-brand-primary">+91 {checkoutPhone(session)}</a> : 'Mobile not supplied by FasTRR'}</div><div className="text-[10px] text-brand-muted truncate max-w-[220px]" title={session.customer_email}>{session.customer_email || 'Email not provided'}</div></td>
       <td className="px-4 py-3 font-semibold text-brand-tertiary whitespace-nowrap">₹{Number(session.total || 0).toLocaleString('en-IN')}</td>
       <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap ${session.status === 'cancelled' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{session.status === 'cancelled' ? 'Abandoned' : 'Unfinished'}</span></td>
       <td className="px-4 py-3 text-right"><div className="flex justify-end gap-2 whitespace-nowrap">
@@ -5384,7 +5389,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
               <div className="aspect-square bg-[#FAF8FC] flex items-center justify-center">{item.image_url ? <img src={normalizeMediaUrl(item.image_url)} alt={item.name} className="w-full h-full object-contain" /> : <Package className="w-16 h-16 text-brand-muted" />}</div>
               <div className="p-4"><h3 className="font-semibold text-brand-tertiary">{item.name}</h3><p className="text-sm text-brand-muted mt-1">Quantity {item.quantity} · ₹{Number(item.price || 0).toLocaleString('en-IN')} each</p></div>
             </div>)}</div>
-            <div className="border-t border-brand-border pt-4 flex flex-wrap justify-between gap-3 text-sm"><span>Checkout value <strong>₹{Number(checkoutPanel.total || 0).toLocaleString('en-IN')}</strong></span><span>{checkoutPanel.customer_email || 'Customer email not received'}</span></div>
+            <div className="border-t border-brand-border pt-4 flex flex-wrap justify-between gap-3 text-sm"><span>Checkout value <strong>₹{Number(checkoutPanel.total || 0).toLocaleString('en-IN')}</strong></span><span>{checkoutPhone(checkoutPanel) ? `+91 ${checkoutPhone(checkoutPanel)}` : 'Mobile not supplied by FasTRR'}</span><span>{checkoutPanel.customer_email || 'Customer email not received'}</span></div>
             <p className="text-xs text-brand-muted break-all">Checkout ID: {checkoutPanel.id}{checkoutPanel.provider_order_id ? ` · FasTRR cart: ${checkoutPanel.provider_order_id}` : ''}</p>
           </div>
         </main>
@@ -5397,7 +5402,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
             <button type="button" onClick={() => setCheckoutPanel(null)} aria-label="Close customer emails" className="p-1.5 text-brand-muted hover:text-brand-tertiary rounded-xl hover:bg-gray-100"><X className="w-4 h-4" /></button>
           </div>
           <div className="bg-[#FAF8FC] rounded-2xl p-4 border border-brand-border/80 text-xs flex flex-wrap items-center justify-between gap-3">
-            <div><span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider">Customer</span><div className="font-semibold text-sm text-brand-tertiary">{checkoutPanel.customer_name || 'Customer not provided'}</div><div className="text-brand-muted break-all">{checkoutPanel.customer_email || 'Email not provided'}</div></div>
+            <div><span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider">Customer</span><div className="font-semibold text-sm text-brand-tertiary">{checkoutPanel.customer_name || 'Customer not provided'}</div><div className="text-brand-tertiary">{checkoutPhone(checkoutPanel) ? `+91 ${checkoutPhone(checkoutPanel)}` : 'Mobile not supplied by FasTRR'}</div><div className="text-brand-muted break-all">{checkoutPanel.customer_email || 'Email not provided'}</div></div>
             <div className="text-right"><span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider">Checkout Value</span><div className="font-bold font-mono text-brand-tertiary">₹{Number(checkoutPanel.total || 0).toLocaleString('en-IN')}</div><span className="text-[10px] text-brand-primary font-semibold">{checkoutEmailHistory.filter(log => log.status === 'sent').length || Number(checkoutPanel.emails_sent_count || 0)} sent</span></div>
           </div>
           <div className="flex items-center gap-2 p-1 bg-[#FAF8FC] rounded-2xl border border-brand-border">

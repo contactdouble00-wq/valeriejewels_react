@@ -60,9 +60,17 @@ class FastrrCheckout {
         $customer = $payload['customer'] ?? $payload['customer_details'] ?? $payload['customer_data'] ?? $payload['cart_data']['customer'] ?? $payload['buyer'] ?? [];
         if (!is_array($customer)) $customer = [];
         $name = trim((string)($payload['customer_name'] ?? $customer['name'] ?? $customer['full_name'] ?? ''));
-        $phone = trim((string)($payload['customer_phone'] ?? $payload['phone'] ?? $payload['mobile'] ?? $customer['phone'] ?? $customer['mobile'] ?? ''));
+        $phone = '';
+        foreach ([$payload, $customer, $payload['cart_data']['customer'] ?? [], $payload['cart_data']['customer_data'] ?? [], $payload['cart_data']['customer_details'] ?? [], $payload['cart_data'] ?? []] as $source) {
+            if (!is_array($source)) continue;
+            foreach (['customer_phone', 'phone', 'mobile', 'phone_number', 'mobile_number', 'contact_number', 'contact'] as $key) {
+                if (empty($source[$key]) || !is_scalar($source[$key])) continue;
+                $digits = preg_replace('/\D/', '', (string)$source[$key]);
+                if (strlen($digits) === 12 && str_starts_with($digits, '91')) $digits = substr($digits, 2);
+                if (preg_match('/^[6-9][0-9]{9}$/', $digits)) { $phone = $digits; break 2; }
+            }
+        }
         $email = trim((string)($payload['customer_email'] ?? $payload['email'] ?? $customer['email'] ?? ''));
-        if ($phone !== '' && !preg_match('/^\+?[0-9][0-9\s-]{7,18}$/', $phone)) $phone = '';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $email = '';
         if (!$session) {
             // Authenticated provider events can arrive without our checkout_session_id.
