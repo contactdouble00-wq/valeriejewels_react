@@ -57,7 +57,8 @@ try {
     }
     $providerId = $decoded['result']['data']['order_id'] ?? null;
     if ($providerId) $pdo->prepare('UPDATE fastrr_checkout_sessions SET provider_order_id = ? WHERE id = ?')->execute([(string)$providerId, $reference]);
-    ApiResponse::success(['token' => $decoded['result']['token'], 'session_id' => $reference, 'provider' => 'shiprocket_fastrr']);
+    ApiResponse::success(['token' => $decoded['result']['token'], 'session_id' => $reference,
+        'contact_token' => hash_hmac('sha256', $reference, $secretKey), 'provider' => 'shiprocket_fastrr']);
 } catch (InvalidArgumentException $e) {
     ApiResponse::error($e->getMessage(), 422);
 } catch (Throwable $e) {

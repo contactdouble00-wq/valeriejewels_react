@@ -22,7 +22,26 @@ FastrrCheckout::recordAbandonment($pdo, ['cart_data' => ['cart_id' => 'provider-
 if ($pdo->query('SELECT customer_phone FROM fastrr_checkout_sessions')->fetchColumn() !== '9023422392') throw new RuntimeException('Nested FasTRR mobile was not recorded');
 FastrrCheckout::recordAbandonment($pdo, ['cart_data' => ['cart_id' => 'provider-test', 'customer_data' => ['phone_number' => '12345']]], true);
 if ($pdo->query('SELECT customer_phone FROM fastrr_checkout_sessions')->fetchColumn() !== '9023422392') throw new RuntimeException('Invalid mobile replaced a known customer mobile');
+$pdo->exec("UPDATE fastrr_checkout_sessions SET customer_name = NULL, customer_phone = NULL");
+FastrrCheckout::recordAbandonment($pdo, ['cart_id' => 'provider-test', 'customer_data' => ['firstName' => 'Yash', 'lastName' => 'Patel', 'phoneNo' => '+91 9023422392']], true);
+$contact = $pdo->query('SELECT customer_name, customer_phone FROM fastrr_checkout_sessions')->fetch(PDO::FETCH_ASSOC);
+if ($contact !== ['customer_name' => 'Yash Patel', 'customer_phone' => '9023422392']) throw new RuntimeException('FasTRR customer event fields were not recorded');
+$pdo->exec("UPDATE fastrr_checkout_sessions SET customer_name = NULL, customer_phone = NULL");
+FastrrCheckout::recordAbandonment($pdo, ['cart_data' => ['cart_id' => 'provider-test', 'customer_data' => ['first_name' => 'Nested', 'last_name' => 'Customer', 'phoneNo' => '9023422392']]], true);
+$contact = $pdo->query('SELECT customer_name, customer_phone FROM fastrr_checkout_sessions')->fetch(PDO::FETCH_ASSOC);
+if ($contact !== ['customer_name' => 'Nested Customer', 'customer_phone' => '9023422392']) throw new RuntimeException('Nested FasTRR customer name and phone were not recorded');
 $pdo->exec("UPDATE fastrr_checkout_sessions SET order_id = 1, status = 'completed'");
 FastrrCheckout::recordAbandonment($pdo, ['event' => 'CANCELLED', 'order_id' => 'provider-test']);
 if ($pdo->query('SELECT status FROM fastrr_checkout_sessions')->fetchColumn() !== 'completed') throw new RuntimeException('Late exit downgraded completed checkout');
+$id = str_repeat('a', 64);
+$pdo->prepare('INSERT INTO fastrr_checkout_sessions (id, quote_json, created_at) VALUES (?, ?, ?)')->execute([$id, '{}', time()]);
+$settings = ['fastrr_secret_key' => 'contact-test-secret'];
+$token = hash_hmac('sha256', $id, $settings['fastrr_secret_key']);
+try { FastrrCheckout::storeContact($pdo, ['session_id' => $id, 'contact_token' => 'invalid', 'phone' => '9023422392'], $settings); throw new RuntimeException('Invalid contact token accepted'); }
+catch (InvalidArgumentException $e) {}
+if (!FastrrCheckout::storeContact($pdo, ['session_id' => $id, 'contact_token' => $token, 'phone' => '+91 90234 22392', 'name' => 'New Customer'], $settings)) throw new RuntimeException('Signed checkout contact was not stored');
+$stmt = $pdo->prepare('SELECT customer_name, customer_phone FROM fastrr_checkout_sessions WHERE id = ?'); $stmt->execute([$id]);
+if ($stmt->fetch(PDO::FETCH_ASSOC) !== ['customer_name' => 'New Customer', 'customer_phone' => '9023422392']) throw new RuntimeException('Signed checkout contact was saved incorrectly');
+$pdo->prepare("UPDATE fastrr_checkout_sessions SET status = 'completed' WHERE id = ?")->execute([$id]);
+if (FastrrCheckout::storeContact($pdo, ['session_id' => $id, 'contact_token' => $token, 'phone' => '9888888888'], $settings)) throw new RuntimeException('Completed checkout contact was overwritten');
 echo "FasTRR abandonment checks passed\n";

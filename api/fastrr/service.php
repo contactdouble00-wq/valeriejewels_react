@@ -57,20 +57,29 @@ class FastrrCheckout {
         $lookup = $pdo->prepare('SELECT * FROM fastrr_checkout_sessions WHERE id = ? OR provider_order_id = ? LIMIT 1');
         $lookup->execute([$reference, $providerId]);
         $session = $lookup->fetch(PDO::FETCH_ASSOC);
-        $customer = $payload['customer'] ?? $payload['customer_details'] ?? $payload['customer_data'] ?? $payload['cart_data']['customer'] ?? $payload['buyer'] ?? [];
-        if (!is_array($customer)) $customer = [];
-        $name = trim((string)($payload['customer_name'] ?? $customer['name'] ?? $customer['full_name'] ?? ''));
+        $sources = [$payload, $payload['customer'] ?? [], $payload['customer_details'] ?? [],
+            $payload['customer_data'] ?? [], $payload['cart_data']['customer'] ?? [],
+            $payload['cart_data']['customer_data'] ?? [], $payload['cart_data']['customer_details'] ?? [],
+            $payload['buyer'] ?? [], $payload['cart_data'] ?? []];
+        $name = '';
+        $email = '';
         $phone = '';
-        foreach ([$payload, $customer, $payload['cart_data']['customer'] ?? [], $payload['cart_data']['customer_data'] ?? [], $payload['cart_data']['customer_details'] ?? [], $payload['cart_data'] ?? []] as $source) {
+        foreach ($sources as $source) {
             if (!is_array($source)) continue;
-            foreach (['customer_phone', 'phone', 'mobile', 'phone_number', 'mobile_number', 'contact_number', 'contact'] as $key) {
+            if ($name === '') {
+                $firstName = trim((string)($source['firstName'] ?? $source['first_name'] ?? ''));
+                $lastName = trim((string)($source['lastName'] ?? $source['last_name'] ?? ''));
+                $name = trim((string)($source['customer_name'] ?? $source['name'] ?? $source['full_name'] ?? trim($firstName . ' ' . $lastName)));
+            }
+            if ($email === '') $email = trim((string)($source['customer_email'] ?? $source['email'] ?? ''));
+            if ($phone !== '') continue;
+            foreach (['customer_phone', 'phone', 'mobile', 'phone_number', 'mobile_number', 'contact_number', 'contact', 'phoneNo'] as $key) {
                 if (empty($source[$key]) || !is_scalar($source[$key])) continue;
                 $digits = preg_replace('/\D/', '', (string)$source[$key]);
                 if (strlen($digits) === 12 && str_starts_with($digits, '91')) $digits = substr($digits, 2);
-                if (preg_match('/^[6-9][0-9]{9}$/', $digits)) { $phone = $digits; break 2; }
+                if (preg_match('/^[6-9][0-9]{9}$/', $digits)) { $phone = $digits; break; }
             }
         }
-        $email = trim((string)($payload['customer_email'] ?? $payload['email'] ?? $customer['email'] ?? ''));
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $email = '';
         if (!$session) {
             // Authenticated provider events can arrive without our checkout_session_id.
@@ -92,6 +101,25 @@ class FastrrCheckout {
             $stmt->execute([$reason, (int)$session['order_id']]);
         }
         return ['session_id' => $session['id'], 'status' => $nextStatus, 'order_id' => $session['order_id'] ? (int)$session['order_id'] : null];
+    }
+
+    public static function storeContact(PDO $pdo, array $input, array $settings): bool {
+        $id = trim((string)($input['session_id'] ?? ''));
+        $token = trim((string)($input['contact_token'] ?? ''));
+        $secret = trim((string)($settings['fastrr_secret_key'] ?? ''));
+        if (!preg_match('/^[a-f0-9]{64}$/', $id) || $token === '' || $secret === '' || !hash_equals(hash_hmac('sha256', $id, $secret), $token)) {
+            throw new InvalidArgumentException('Invalid checkout session.');
+        }
+        $digits = preg_replace('/\D/', '', (string)($input['phone'] ?? ''));
+        if (strlen($digits) === 12 && str_starts_with($digits, '91')) $digits = substr($digits, 2);
+        $phone = preg_match('/^[6-9][0-9]{9}$/', $digits) ? $digits : '';
+        $name = trim((string)($input['name'] ?? ''));
+        if (strlen($name) > 120) $name = '';
+        if ($phone === '' && $name === '') return false;
+        self::ensureTable($pdo);
+        $stmt = $pdo->prepare("UPDATE fastrr_checkout_sessions SET customer_name = COALESCE(NULLIF(?, ''), customer_name), customer_phone = COALESCE(NULLIF(?, ''), customer_phone) WHERE id = ? AND order_id IS NULL AND status <> 'completed' AND created_at >= ?");
+        $stmt->execute([$name, $phone, $id, time() - 86400]);
+        return $stmt->rowCount() > 0;
     }
 
     public static function authenticated(string $body, string $signature, string $token, array $settings): bool {

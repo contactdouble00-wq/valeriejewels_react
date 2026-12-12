@@ -786,6 +786,15 @@ export const apiService = {
     return result.data;
   },
 
+  async syncFastrrContact(sessionId, contactToken, contact) {
+    const response = await fetch(`${API_BASE_URL}/fastrr/contact.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, contact_token: contactToken, ...contact }),
+    });
+    if (!response.ok) throw new Error('FasTRR contact sync failed');
+  },
+
   /**
    * Server-side Checkout Calculation
    */
