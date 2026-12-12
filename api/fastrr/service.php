@@ -17,6 +17,7 @@ class FastrrCheckout {
             order_id BIGINT NULL, status VARCHAR(24) NOT NULL DEFAULT \'open\',
             abandon_reason VARCHAR(255) NULL, abandoned_at BIGINT NULL,
             customer_name VARCHAR(255) NULL, customer_phone VARCHAR(32) NULL, customer_email VARCHAR(255) NULL,
+            recovery_claimed_at BIGINT NULL,
             created_at BIGINT NOT NULL
         )');
         foreach ([
@@ -26,6 +27,7 @@ class FastrrCheckout {
             'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_name VARCHAR(255) NULL',
             'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_phone VARCHAR(32) NULL',
             'ALTER TABLE fastrr_checkout_sessions ADD COLUMN customer_email VARCHAR(255) NULL',
+            'ALTER TABLE fastrr_checkout_sessions ADD COLUMN recovery_claimed_at BIGINT NULL',
         ] as $alter) {
             try { $pdo->exec($alter); } catch (Throwable $e) { /* column already exists */ }
         }

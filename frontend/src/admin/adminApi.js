@@ -98,6 +98,8 @@ async function request(endpoint, options = {}) {
 }
 export const adminApi = {
   getFastrrSessions: () => request('/admin/orders.php?action=fastrr_sessions'),
+  getFastrrEmailHistory: async (sessionId) => (await request(`/admin/orders.php?action=fastrr_email_history&session_id=${encodeURIComponent(sessionId)}`)).data,
+  sendFastrrEmail: async (sessionId, emailType) => (await request('/admin/orders.php?action=send_fastrr_email', { method: 'POST', body: JSON.stringify({ session_id: sessionId, email_type: emailType }) })).data,
   // Auth
   async logout() {
     try {

@@ -204,11 +204,17 @@ class AutoRecoveryService
                 }
             }
 
+            require_once dirname(__DIR__) . '/fastrr/recovery.php';
+            $fastrrSent = 0;
+            try { $fastrrSent = FastrrRecovery::sweep($pdo, $limit); }
+            catch (Throwable $e) { error_log('[Fastrr] Recovery sweep failed: ' . $e->getMessage()); }
+
             return [
                 'success'          => true,
                 'status'           => 'completed',
                 'scanned_count'    => count($eligibleOrders),
                 'dispatched_count' => count($dispatched),
+                'fastrr_dispatched_count' => $fastrrSent,
                 'failed_count'     => count($failed),
                 'skipped_count'    => count($skipped),
                 'dispatched'       => $dispatched,

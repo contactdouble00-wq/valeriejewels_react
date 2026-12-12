@@ -14,7 +14,7 @@ class Database {
     private static bool $sqliteTablesChecked = false;
     private static bool $mysqlTablesChecked = false;
     // Bump when adding new DDL migrations inside ensureTablesExist().
-    private const MYSQL_SCHEMA_VERSION = '2026_12_11_card_title_v1';
+    private const MYSQL_SCHEMA_VERSION = '2026_12_12_fastrr_email_v1';
 
     /**
      * Retrieve the active PDO database connection singleton.
@@ -218,6 +218,8 @@ class Database {
             $emailLogCols = [
                 "ALTER TABLE `email_logs` MODIFY COLUMN `email_type` VARCHAR(100) NOT NULL",
                 "ALTER TABLE `email_logs` DROP INDEX `uq_order_email`",
+                "ALTER TABLE `email_logs` ADD COLUMN `checkout_session_id` VARCHAR(64) DEFAULT NULL",
+                "CREATE INDEX `idx_email_checkout_session` ON `email_logs` (`checkout_session_id`)",
             ];
             foreach ($emailLogCols as $sql) {
                 try { $pdo->exec($sql); } catch (Throwable $e) {}
@@ -420,6 +422,7 @@ class Database {
                 CREATE TABLE IF NOT EXISTS email_logs (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     order_id INTEGER NOT NULL,
+                    checkout_session_id TEXT,
                     email_type TEXT NOT NULL,
                     recipient_email TEXT NOT NULL,
                     recipient_name TEXT,
@@ -510,6 +513,7 @@ class Database {
 
             // Safe column additions for existing SQLite database files
             $migrations = [
+                "ALTER TABLE email_logs ADD COLUMN checkout_session_id TEXT DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN card_title TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE products ADD COLUMN pairs_count INTEGER DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN meta_title TEXT DEFAULT NULL",
@@ -547,6 +551,7 @@ class Database {
                     // Column already exists or table structure already migrated
                 }
             }
+            try { $pdo->exec('CREATE INDEX IF NOT EXISTS idx_email_checkout_session ON email_logs (checkout_session_id)'); } catch (Throwable $e) {}
 
             // Safe auto-backfill of delivery_provider and provider fields for existing orders
             try {

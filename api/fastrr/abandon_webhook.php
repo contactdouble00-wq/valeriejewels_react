@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once __DIR__ . '/service.php';
+require_once __DIR__ . '/recovery.php';
 handleCors();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') ApiResponse::error('Method not allowed.', 405);
 $raw = file_get_contents('php://input');
@@ -16,6 +17,9 @@ try {
     if (!is_array($payload)) ApiResponse::error('Invalid webhook payload.', 400);
     $result = FastrrCheckout::recordAbandonment($pdo, $payload, true);
     if (!empty($result['ignored'])) ApiResponse::error('Missing checkout or cart ID.', 422);
+    if (!empty($result['session_id']) && ($result['status'] ?? '') !== 'completed') {
+        try { FastrrRecovery::send($pdo, $result['session_id']); } catch (Throwable $e) { error_log('[Fastrr] Abandon email skipped: ' . $e->getMessage()); }
+    }
     ApiResponse::success($result);
 } catch (Throwable $e) {
     error_log('[Fastrr] Abandon Cart webhook failed: ' . $e->getMessage());

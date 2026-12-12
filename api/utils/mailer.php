@@ -586,7 +586,7 @@ class MailerService
     /**
      * Send email directly without requiring an order attachment (e.g. Test Emails, Admin Inquiries, Concierge)
      */
-    public static function sendDirect(string $toEmail, string $toName, string $subject, string $htmlBody, string $emailType = 'test_email', ?int $orderId = null): array
+    public static function sendDirect(string $toEmail, string $toName, string $subject, string $htmlBody, string $emailType = 'test_email', ?int $orderId = null, ?string $checkoutSessionId = null): array
     {
         $status = 'simulated';
         $errorMessage = null;
@@ -642,13 +642,14 @@ class MailerService
             $pdo = Database::getConnection();
             $insStmt = $pdo->prepare("
                 INSERT INTO email_logs (
-                    order_id, email_type, recipient_email, recipient_name, subject, status, error_message, sent_at
+                    order_id, checkout_session_id, email_type, recipient_email, recipient_name, subject, status, error_message, sent_at
                 ) VALUES (
-                    :order_id, :type, :email, :name, :subject, :status, :error, :sent_at
+                    :order_id, :session_id, :type, :email, :name, :subject, :status, :error, :sent_at
                 )
             ");
             $insStmt->execute([
-                ':order_id' => $orderId ?: 0,
+                ':order_id' => $orderId ?: (Database::getDriver() === 'sqlite' ? 0 : null),
+                ':session_id' => $checkoutSessionId,
                 ':type'     => $emailType,
                 ':email'    => $toEmail,
                 ':name'     => $toName,

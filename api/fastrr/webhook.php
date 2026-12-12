@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once __DIR__ . '/service.php';
+require_once __DIR__ . '/recovery.php';
 handleCors();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') ApiResponse::error('Method not allowed.', 405);
 $raw = file_get_contents('php://input');
@@ -17,7 +18,12 @@ try {
     // Abandon Cart / cancelled checkout events have no order yet; persist the
     // session state so the admin can distinguish an open checkout from a drop-off.
     $abandonment = FastrrCheckout::recordAbandonment($pdo, $payload);
-    if (!empty($abandonment['status'])) ApiResponse::success($abandonment);
+    if (!empty($abandonment['status'])) {
+        if (!empty($abandonment['session_id']) && $abandonment['status'] !== 'completed') {
+            try { FastrrRecovery::send($pdo, $abandonment['session_id']); } catch (Throwable $e) { error_log('[Fastrr] Recovery email skipped: ' . $e->getMessage()); }
+        }
+        ApiResponse::success($abandonment);
+    }
     $result = FastrrCheckout::record($pdo, $payload);
     FastrrCheckout::afterRecorded($pdo, $result, $settings);
     ApiResponse::success($result);

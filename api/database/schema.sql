@@ -322,6 +322,7 @@ CREATE TABLE `admin_activity_log` (
 CREATE TABLE `email_logs` (
     `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `order_id` BIGINT UNSIGNED DEFAULT NULL,
+    `checkout_session_id` VARCHAR(64) DEFAULT NULL,
     `email_type` ENUM('order_confirmation', 'order_shipped', 'order_cancelled', 'abandoned_cart') NOT NULL,
     `recipient_email` VARCHAR(150) NOT NULL,
     `recipient_name` VARCHAR(120) NOT NULL,
@@ -331,6 +332,7 @@ CREATE TABLE `email_logs` (
     `sent_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY `uq_order_email` (`order_id`, `email_type`),
     INDEX `idx_email_recipient` (`recipient_email`),
+    INDEX `idx_email_checkout_session` (`checkout_session_id`),
     CONSTRAINT `fk_email_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

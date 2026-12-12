@@ -20,14 +20,25 @@ if ($method === 'GET') {
     if ($action === 'fastrr_sessions') {
         require_once dirname(__DIR__) . '/fastrr/service.php';
         FastrrCheckout::ensureTable($pdo);
-        $sessions = $pdo->query("SELECT id, provider_order_id, status, abandon_reason, created_at, quote_json, customer_name, customer_phone, customer_email FROM fastrr_checkout_sessions WHERE order_id IS NULL AND status <> 'completed' ORDER BY created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+        $sessions = $pdo->query("SELECT s.id, s.provider_order_id, s.status, s.abandon_reason, s.created_at, s.quote_json, s.customer_name, s.customer_phone, s.customer_email, (SELECT COUNT(*) FROM email_logs el WHERE el.checkout_session_id = s.id AND el.status = 'sent') AS emails_sent_count FROM fastrr_checkout_sessions s WHERE s.order_id IS NULL AND s.status <> 'completed' ORDER BY s.created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($sessions as &$session) {
             $quote = json_decode($session['quote_json'], true) ?: [];
-            $session['items'] = array_map(static fn($item) => ['name' => $item['name'] ?? '', 'quantity' => $item['quantity'] ?? 1], $quote['items'] ?? []);
+            $session['items'] = array_map(static fn($item) => ['name' => $item['name'] ?? '', 'quantity' => $item['quantity'] ?? 1, 'price' => ($item['price'] ?? 0) / 100, 'image_url' => $item['image_url'] ?? ''], $quote['items'] ?? []);
+            $session['total'] = ($quote['total'] ?? 0) / 100;
             unset($session['quote_json']);
         }
         unset($session);
         ApiResponse::success($sessions);
+    }
+
+    if ($action === 'fastrr_email_history') {
+        $sessionId = (string)($_GET['session_id'] ?? '');
+        if (!preg_match('/^[a-f0-9]{64}$/', $sessionId)) ApiResponse::error('Invalid checkout ID.', 422);
+        require_once dirname(__DIR__) . '/fastrr/service.php';
+        FastrrCheckout::ensureTable($pdo);
+        $stmt = $pdo->prepare('SELECT id, email_type, recipient_email, subject, status, error_message, sent_at FROM email_logs WHERE checkout_session_id = ? ORDER BY id DESC');
+        $stmt->execute([$sessionId]);
+        ApiResponse::success($stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     // Action: Preview Email Template Formats
@@ -228,6 +239,7 @@ if ($method === 'GET') {
             SELECT 
                 el.id AS log_id,
                 el.order_id,
+                el.checkout_session_id,
                 el.email_type,
                 el.recipient_email,
                 COALESCE(NULLIF(el.recipient_name, ''), o.customer_name, 'Valued Customer') AS recipient_name,
@@ -235,7 +247,7 @@ if ($method === 'GET') {
                 el.status AS delivery_status,
                 el.error_message,
                 el.sent_at,
-                (SELECT COUNT(*) FROM email_logs WHERE (order_id IS NOT NULL AND el.order_id IS NOT NULL AND order_id = el.order_id) OR (el.recipient_email IS NOT NULL AND recipient_email = el.recipient_email)) AS customer_emails_count,
+                (SELECT COUNT(*) FROM email_logs WHERE (el.checkout_session_id IS NOT NULL AND checkout_session_id = el.checkout_session_id) OR (el.checkout_session_id IS NULL AND ((order_id IS NOT NULL AND el.order_id IS NOT NULL AND order_id = el.order_id) OR (el.recipient_email IS NOT NULL AND recipient_email = el.recipient_email)))) AS customer_emails_count,
                 (SELECT GROUP_CONCAT(DISTINCT email_type) FROM email_logs WHERE (order_id IS NOT NULL AND el.order_id IS NOT NULL AND order_id = el.order_id) OR (el.recipient_email IS NOT NULL AND recipient_email = el.recipient_email)) AS customer_email_types,
                 o.order_number,
                 COALESCE(o.customer_name, el.recipient_name) AS customer_name,
@@ -587,6 +599,17 @@ if ($method === 'GET') {
 
 $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 $action = $_GET['action'] ?? ($input['action'] ?? '');
+
+if ($action === 'send_fastrr_email' && $method === 'POST') {
+    $sessionId = (string)($input['session_id'] ?? '');
+    if (!preg_match('/^[a-f0-9]{64}$/', $sessionId)) ApiResponse::error('Invalid checkout ID.', 422);
+    require_once dirname(__DIR__) . '/fastrr/recovery.php';
+    try {
+        $result = FastrrRecovery::send($pdo, $sessionId, (string)($input['email_type'] ?? 'order_failed'), true);
+        AdminAuth::logActivity($adminUser['id'], 'send_fastrr_email', 'checkout', 0, ['session_id' => $sessionId, 'email_type' => $input['email_type'] ?? 'order_failed', 'status' => $result['status'] ?? 'unknown']);
+        ApiResponse::success($result);
+    } catch (InvalidArgumentException $e) { ApiResponse::error($e->getMessage(), 422); }
+}
 
 // Track existing AWBs only: this does not book, cancel or return shipments.
 if ($action === 'reconcile_carriers' && $method === 'POST') {
