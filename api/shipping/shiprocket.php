@@ -373,6 +373,8 @@ class ShiprocketService
             throw new Exception("Order #{$orderId} not found");
         }
 
+        if (!empty($order['checkout_state'])) throw new RuntimeException('Checkout is incomplete.');
+
         // Avoid duplicate Shiprocket order creation if already synced to live Shiprocket (numeric order ID)
         $existingSrId = trim($order['shiprocket_order_id'] ?? '');
         $isSandboxMock = strpos($existingSrId, 'SR-ORD-') === 0;

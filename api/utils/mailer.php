@@ -343,6 +343,10 @@ class MailerService
         $order = $stmt->fetch();
         if (!$order) throw new Exception("Order #{$orderId} not found");
 
+        if (!empty($order['checkout_state']) && ($order['gateway'] ?? '') === 'fastrr') {
+            require_once dirname(__DIR__) . '/fastrr/recovery.php';
+            return FastrrRecovery::send($pdo, $order['checkout_session_id'], 'order_failed', $force);
+        }
         $items = self::getOrderItemsWithImages($pdo, $orderId);
         $storeUrl = self::getStoreUrl();
 
@@ -403,6 +407,10 @@ class MailerService
         $order = $stmt->fetch();
         if (!$order) throw new Exception("Order #{$orderId} not found");
 
+        if (!empty($order['checkout_state']) && ($order['gateway'] ?? '') === 'fastrr') {
+            require_once dirname(__DIR__) . '/fastrr/recovery.php';
+            return FastrrRecovery::send($pdo, $order['checkout_session_id'], 'payment_reminder', $force);
+        }
         $items = self::getOrderItemsWithImages($pdo, $orderId);
         $storeUrl  = self::getStoreUrl();
         $reason    = 'Pending payment completion';

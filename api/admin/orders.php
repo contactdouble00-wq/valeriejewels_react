@@ -12,8 +12,11 @@ require_once dirname(__DIR__) . '/utils/auto_recovery.php';
 $adminUser = AdminAuth::authenticate(['admin', 'staff']);
 $pdo = Database::getConnection();
 $method = $_SERVER['REQUEST_METHOD'];
-
+require_once dirname(__DIR__) . '/fastrr/service.php';
+require_once dirname(__DIR__) . '/fastrr/unified_orders.php';
 try {
+FastrrCheckout::ensureTable($pdo);
+UnifiedCheckoutOrders::sync($pdo);
 // Handle GET: List, Single Order, or Email Template Preview
 if ($method === 'GET') {
     $action = $_GET['action'] ?? '';
@@ -448,6 +451,10 @@ if ($method === 'GET') {
         ");
         $itemStmt->execute([$id]);
         $order['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$order['items'] && !empty($order['checkout_snapshot'])) {
+            $snapshot = json_decode($order['checkout_snapshot'], true) ?: [];
+            $order['items'] = array_map(static fn($line) => ['product_name'=>$line['name'] ?? 'Checkout item', 'quantity'=>$line['quantity'] ?? 1, 'unit_price'=>($line['price'] ?? 0)/100, 'total_price'=>(($line['price'] ?? 0)*($line['quantity'] ?? 1))/100, 'primary_image'=>$line['image_url'] ?? '', 'product_id'=>null], $snapshot['items'] ?? []);
+        }
 
         // Fetch tracking events safely (ordered by latest event)
         try {
@@ -567,10 +574,10 @@ if ($method === 'GET') {
     $stmt = $pdo->prepare("
         SELECT 
             o.*,
-            (SELECT COUNT(*) FROM email_logs WHERE order_id = o.id OR (o.customer_email IS NOT NULL AND o.customer_email != '' AND recipient_email = o.customer_email)) AS emails_sent_count,
-            (SELECT email_type FROM email_logs WHERE order_id = o.id OR (o.customer_email IS NOT NULL AND o.customer_email != '' AND recipient_email = o.customer_email) ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_type,
-            (SELECT sent_at FROM email_logs WHERE order_id = o.id OR (o.customer_email IS NOT NULL AND o.customer_email != '' AND recipient_email = o.customer_email) ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_sent_at,
-            (SELECT GROUP_CONCAT(DISTINCT email_type) FROM email_logs WHERE order_id = o.id OR (o.customer_email IS NOT NULL AND o.customer_email != '' AND recipient_email = o.customer_email)) AS sent_email_types,
+            (SELECT COUNT(*) FROM email_logs WHERE order_id = o.id) AS emails_sent_count,
+            (SELECT email_type FROM email_logs WHERE order_id = o.id ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_type,
+            (SELECT sent_at FROM email_logs WHERE order_id = o.id ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_sent_at,
+            (SELECT GROUP_CONCAT(DISTINCT email_type) FROM email_logs WHERE order_id = o.id) AS sent_email_types,
             (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS items_count,
             (SELECT oi.product_name FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id ASC LIMIT 1) AS first_item_name,
             (SELECT p.sku FROM order_items oi LEFT JOIN products p ON oi.product_id = p.id WHERE oi.order_id = o.id ORDER BY oi.id ASC LIMIT 1) AS first_item_sku,
@@ -593,12 +600,27 @@ if ($method === 'GET') {
     ");
     $stmt->execute($params);
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($orders as &$row) {
+        if (!empty($row['checkout_snapshot'])) {
+            $snapshot = json_decode($row['checkout_snapshot'], true) ?: [];
+            $first = $snapshot['items'][0] ?? [];
+            $row['first_item_name'] = $row['first_item_name'] ?: ($first['name'] ?? 'Checkout items unavailable');
+            $row['first_item_image'] = $row['first_item_image'] ?: ($first['image_url'] ?? '');
+            $row['items_count'] = max((int)$row['items_count'], count($snapshot['items'] ?? []));
+        }
+    }
+    unset($row);
 
     ApiResponse::success($orders, 'Orders retrieved successfully');
 }
 
 $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 $action = $_GET['action'] ?? ($input['action'] ?? '');
+if (in_array($action, ['sync_razorpay', 'mark_payment_status', 'sync_shiprocket', 'sync_justshyp', 'sync_shipment', 'update_status'], true)) {
+    $guard = $pdo->prepare('SELECT checkout_state FROM orders WHERE id = ?');
+    $guard->execute([(int)($input['order_id'] ?? $input['id'] ?? 0)]);
+    if (in_array($guard->fetchColumn(), ['abandoned', 'unfinished'], true)) ApiResponse::error('Complete the FasTRR checkout before fulfillment or payment changes.', 409);
+}
 
 if ($action === 'send_fastrr_email' && $method === 'POST') {
     $sessionId = (string)($input['session_id'] ?? '');
@@ -1153,6 +1175,7 @@ if ($isDeleteAction) {
             $delItems->execute([$ordId]);
 
             // 4. Delete the order record itself
+            $pdo->prepare('UPDATE fastrr_checkout_sessions SET admin_deleted = 1, unified_order_id = NULL WHERE unified_order_id = ?')->execute([$ordId]);
             $delOrder->execute([$ordId]);
 
             // 5. Audit trail in admin activity log
@@ -1330,6 +1353,7 @@ if ($action === 'send_customer_email') {
         ApiResponse::error('Order not found', 404);
     }
 
+    if (!empty($order['checkout_state']) && !in_array($emailType, ['order_failed', 'payment_reminder'], true)) ApiResponse::error('Only recovery emails are available until this checkout is completed.', 422);
     // If admin provided an updated or real recipient email, update the order record
     $explicitEmail = trim($input['recipient_email'] ?? '');
     if (!empty($explicitEmail) && filter_var($explicitEmail, FILTER_VALIDATE_EMAIL)) {
@@ -1337,6 +1361,7 @@ if ($action === 'send_customer_email') {
             $updEmailStmt = $pdo->prepare("UPDATE orders SET customer_email = ? WHERE id = ?");
             $updEmailStmt->execute([$explicitEmail, $orderId]);
             $order['customer_email'] = $explicitEmail;
+            if (!empty($order['checkout_session_id'])) $pdo->prepare('UPDATE fastrr_checkout_sessions SET customer_email=? WHERE id=?')->execute([$explicitEmail, $order['checkout_session_id']]);
         }
     }
 

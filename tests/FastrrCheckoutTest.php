@@ -23,7 +23,8 @@ CREATE TABLE coupons (id INTEGER PRIMARY KEY, code TEXT, discount_type TEXT, dis
 CREATE TABLE orders (id INTEGER PRIMARY KEY, order_number TEXT UNIQUE, customer_name TEXT, customer_email TEXT, customer_phone TEXT,
 shipping_address_line1 TEXT, shipping_address_line2 TEXT, city TEXT, state TEXT, pincode TEXT,
 payment_type TEXT CHECK(payment_type IN ('full_prepaid','partial','cod')), payment_status TEXT, order_status TEXT,
-subtotal REAL, discount_amount REAL, shipping_fee REAL, total_amount REAL, amount_paid_upfront REAL, amount_due_on_delivery REAL, fastrr_order_id TEXT);
+subtotal REAL, discount_amount REAL, shipping_fee REAL, total_amount REAL, amount_paid_upfront REAL, amount_due_on_delivery REAL, fastrr_order_id TEXT, created_at TEXT);
+CREATE TABLE email_logs (id INTEGER PRIMARY KEY, order_id INTEGER, checkout_session_id TEXT);
 CREATE TABLE order_tracking_events (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT, title TEXT, description TEXT);
 CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, variant_id INTEGER, product_name TEXT, variant_title TEXT, quantity INTEGER, unit_price REAL, total_price REAL);
 INSERT INTO products VALUES (1,'Earrings',999,20,1),(2,'Necklace',500,20,1),(3,'Hidden',100,5,0);
@@ -91,15 +92,15 @@ $partial['cart_data']=['custom_attributes'=>['checkout_session_id'=>'partial-ses
 rejects(fn()=>FastrrCheckout::record($pdo,$partial), 'Missing deposit proof accepted');
 $partial['payment_type']='CASH_ON_DELIVERY';
 $partial['payments']=[['status'=>'SUCCESS','amount_received'=>49]];
-FastrrCheckout::record($pdo,$partial);
-check((float)$pdo->query('SELECT amount_due_on_delivery FROM orders WHERE id=2')->fetchColumn()===551.0, 'Partial balance incorrect');
-check($pdo->query('SELECT payment_type FROM orders WHERE id=2')->fetchColumn()==='partial', 'Fastrr COD-with-advance payload was not recognized as partial');
+$partialResult = FastrrCheckout::record($pdo,$partial);
+check((float)$pdo->query('SELECT amount_due_on_delivery FROM orders WHERE id=' . $partialResult['order_id'])->fetchColumn()===551.0, 'Partial balance incorrect');
+check($pdo->query('SELECT payment_type FROM orders WHERE id=' . $partialResult['order_id'])->fetchColumn()==='partial', 'Fastrr COD-with-advance payload was not recognized as partial');
 check((int)$pdo->query('SELECT stock_quantity FROM product_variants WHERE id=1')->fetchColumn()===7, 'Variant stock incorrect');
 storeQuote($pdo,'stock-session',$q);
 $pdo->exec('UPDATE products SET stock_quantity=0 WHERE id=1');
 $stock=$payload; $stock['order_id']='provider-3'; $stock['cart_data']['custom_attributes']['checkout_session_id']='stock-session';
 rejects(fn()=>FastrrCheckout::record($pdo,$stock), 'Out-of-stock order committed');
-check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===2 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===1, 'Transaction rollback failed');
+check((int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn()===3 && (int)$pdo->query('SELECT used_count FROM coupons WHERE id=1')->fetchColumn()===2, 'Transaction rollback failed');
 
 // Test Fastrr prepaid discount deduction + alternate address field names
 $pdo->exec('UPDATE products SET stock_quantity=10 WHERE id=1');
@@ -116,8 +117,8 @@ $prepaidWithDisc = [
     'cart_data' => ['custom_attributes' => ['checkout_session_id' => 'prepaid-disc-session'], 'items' => [['variant_id' => '3', 'quantity' => 2]]],
 ];
 $resPrepaid = FastrrCheckout::record($pdo, $prepaidWithDisc);
-check($resPrepaid['order_id'] === 3, 'Prepaid discount order not recorded');
-check((float)$pdo->query('SELECT discount_amount FROM orders WHERE id=3')->fetchColumn() === 100.0, 'Prepaid discount not added to discount_amount');
+check($resPrepaid['order_id'] === 4, 'Prepaid discount order not recorded');
+check((float)$pdo->query('SELECT discount_amount FROM orders WHERE id=4')->fetchColumn() === 100.0, 'Prepaid discount not added to discount_amount');
 
 // Arbitrary unverified discount (e.g. 500 instead of 50) must still be rejected
 storeQuote($pdo, 'prepaid-bad-disc', $q);

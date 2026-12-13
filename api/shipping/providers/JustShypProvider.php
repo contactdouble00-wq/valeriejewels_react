@@ -594,6 +594,8 @@ class JustShypProvider implements DeliveryProviderInterface
             return ['success' => false, 'provider' => 'justshyp', 'message' => "Order #{$orderId} not found"];
         }
 
+        if (!empty($order['checkout_state'])) return ['success'=>false, 'message'=>'Checkout is incomplete.'];
+
         // Idempotency: If this order already has a JustShyp AWB or provider_awb with delivery_provider = 'justshyp', retrieve details
         if ($order['delivery_provider'] === 'justshyp' && !empty($order['provider_awb'])) {
             $existingAwb = $order['provider_awb'];

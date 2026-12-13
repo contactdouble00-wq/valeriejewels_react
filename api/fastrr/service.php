@@ -83,7 +83,7 @@ class FastrrCheckout {
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $email = '';
         if (!$session) {
             // Authenticated provider events can arrive without our checkout_session_id.
-            if ($providerId === '') return ['ignored' => true];
+            if ($providerId === '' || (self::settings($pdo)['checkout_engine'] ?? '') !== 'shiprocket_fastrr') return ['ignored' => true];
             $pdo->prepare('INSERT INTO fastrr_checkout_sessions (id, quote_json, provider_order_id, created_at) VALUES (?, ?, ?, ?)')
                 ->execute([bin2hex(random_bytes(32)), '{}', $providerId, time()]);
             $lookup->execute([$reference, $providerId]);
@@ -483,6 +483,8 @@ class FastrrCheckout {
         };
         if ($type !== 'cod' && !in_array($paymentStatus, ['SUCCESS', 'CAPTURED', 'PAID'], true)) return ['ignored' => true];
         self::ensureTable($pdo);
+        require_once __DIR__ . '/unified_orders.php';
+        UnifiedCheckoutOrders::schema($pdo);
         $pdo->beginTransaction();
         try {
             $lock = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
@@ -550,8 +552,19 @@ class FastrrCheckout {
                 $stmt->execute([$q['coupon_id']]);
                 if ($stmt->rowCount() !== 1) throw new InvalidArgumentException('Coupon usage limit reached.');
             }
+            UnifiedCheckoutOrders::sync($pdo, $session['id']);
+            $linked = $pdo->prepare('SELECT unified_order_id FROM fastrr_checkout_sessions WHERE id=?');
+            $linked->execute([$session['id']]);
+            $session['unified_order_id'] = $linked->fetchColumn();
             $number = 'VJ-' . strtoupper(bin2hex(random_bytes(6)));
-            $stmt = $pdo->prepare("INSERT INTO orders (order_number, customer_name, customer_email, customer_phone,
+            $existingOrderId = (int)($session['unified_order_id'] ?? 0);
+            if ($existingOrderId) {
+                $numberStmt = $pdo->prepare('SELECT order_number FROM orders WHERE id = ?');
+                $numberStmt->execute([$existingOrderId]);
+                $number = $numberStmt->fetchColumn();
+                if (!$number) throw new RuntimeException('Checkout order no longer exists.');
+            }
+            $stmt = $pdo->prepare($existingOrderId ? "UPDATE orders SET order_number=?, customer_name=?, customer_email=?, customer_phone=?, shipping_address_line1=?, shipping_address_line2=?, city=?, state=?, pincode=?, payment_type=?, payment_status=?, order_status='confirmed', subtotal=?, discount_amount=?, shipping_fee=?, total_amount=?, amount_paid_upfront=?, amount_due_on_delivery=?, fastrr_order_id=?, checkout_state=NULL WHERE id=$existingOrderId AND gateway='fastrr'" : "INSERT INTO orders (order_number, customer_name, customer_email, customer_phone,
                 shipping_address_line1, shipping_address_line2, city, state, pincode, payment_type, payment_status,
                 order_status, subtotal, discount_amount, shipping_fee, total_amount, amount_paid_upfront,
                 amount_due_on_delivery, fastrr_order_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?, ?, ?)");
@@ -559,7 +572,9 @@ class FastrrCheckout {
                 $city, $state, $pincode, $type,
                 $type === 'cod' ? 'pending' : ($type === 'partial' ? 'partial_paid' : 'paid'),
                 $q['subtotal'] / 100, ($q['discount'] + $extraDiscount) / 100, $shippingFee / 100, $total / 100, $paid / 100, ($total - $paid) / 100, $providerId]);
-            $orderId = (int)$pdo->lastInsertId();
+            $orderId = $existingOrderId ?: (int)$pdo->lastInsertId();
+            $pdo->prepare("UPDATE orders SET gateway='fastrr', checkout_session_id=? WHERE id=?")->execute([$session['id'], $orderId]);
+            if ($existingOrderId) $pdo->prepare('DELETE FROM order_items WHERE order_id=?')->execute([$orderId]);
             $insert = $pdo->prepare('INSERT INTO order_items (order_id, product_id, variant_id, product_name, variant_title, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($q['items'] as $line) foreach ($line['components'] as $c) {
                 $table = $c['variant_id'] ? 'product_variants' : 'products';

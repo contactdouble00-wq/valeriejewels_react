@@ -62,6 +62,9 @@ $userId   = $authUser ? (int)$authUser['id'] : null;
 
 try {
     $pdo = Database::getConnection();
+    $engineQuery = $pdo->query("SELECT `value` FROM site_settings WHERE `key`='payment_settings'");
+    $engineSettings = json_decode($engineQuery->fetchColumn() ?: '{}', true);
+    if (($engineSettings['checkout_engine'] ?? '') === 'shiprocket_fastrr') ApiResponse::error('Please use the active FasTRR checkout.', 409);
     $pdo->beginTransaction();
 
     // 1. Recalculate order totals strictly server-side

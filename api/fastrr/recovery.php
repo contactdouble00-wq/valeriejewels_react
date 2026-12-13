@@ -10,6 +10,7 @@ class FastrrRecovery {
         $stmt->execute([$sessionId]);
         $session = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$session) throw new InvalidArgumentException('Checkout not found.');
+        if (!empty($session['admin_deleted'])) throw new InvalidArgumentException('Checkout was deleted.');
         if ($session['order_id'] !== null || $session['status'] === 'completed') throw new InvalidArgumentException('This checkout is already an order.');
         if ($session['status'] === 'open' && (int)$session['created_at'] > time() - 900) throw new InvalidArgumentException('Checkout is still active.');
         $email = trim((string)$session['customer_email']);
@@ -36,7 +37,7 @@ class FastrrRecovery {
         $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
         $message = $type === 'payment_reminder' ? 'Your checkout is still waiting to be completed.' : 'Your checkout ended before an order was confirmed.';
         $html = '<!doctype html><html><body style="margin:0;padding:28px 12px;background:#f8f6fa;color:#26153d;font:15px Arial,sans-serif"><table role="presentation" style="max-width:560px;width:100%;margin:auto;background:#fff;border:1px solid #e7dfed;border-radius:16px;padding:28px"><tr><td><h1 style="margin:0 0 24px;color:#8366b0;letter-spacing:5px;font:28px Georgia,serif">VALERIÉ</h1><h2 style="font-size:21px;margin:0 0 14px">' . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</h2><p>Hello ' . $safeName . ',</p><p>' . $message . ' We have not confirmed an order for this checkout.</p><table role="presentation" style="width:100%;margin:20px 0">' . $rows . '</table><p>If you would still like these pieces, you can return to the store and start a new secure checkout.</p><p><a href="https://valeriejewels.in/" style="display:inline-block;padding:13px 22px;background:#352045;color:white;text-decoration:none;border-radius:9px">Return to Valerie</a></p><p style="font-size:12px;color:#736981">If a bank or UPI app shows a debit, please contact us with the transaction reference before trying again.</p></td></tr></table></body></html>';
-        return MailerService::sendDirect($email, $name, $subject, $html, $type, null, $sessionId);
+        return MailerService::sendDirect($email, $name, $subject, $html, $type, !empty($session['unified_order_id']) ? (int)$session['unified_order_id'] : null, $sessionId);
     }
 
     public static function sweep(PDO $pdo, int $limit = 10): int {

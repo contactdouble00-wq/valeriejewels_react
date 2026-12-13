@@ -17,6 +17,8 @@ try {
     if (!is_array($payload)) ApiResponse::error('Invalid webhook payload.', 400);
     $result = FastrrCheckout::recordAbandonment($pdo, $payload, true);
     if (!empty($result['ignored'])) ApiResponse::error('Missing checkout or cart ID.', 422);
+    require_once __DIR__ . '/unified_orders.php';
+    if (!empty($result['session_id'])) UnifiedCheckoutOrders::sync($pdo, $result['session_id']);
     if (!empty($result['session_id']) && ($result['status'] ?? '') !== 'completed') {
         try { FastrrRecovery::send($pdo, $result['session_id']); } catch (Throwable $e) { error_log('[Fastrr] Abandon email skipped: ' . $e->getMessage()); }
     }

@@ -19,6 +19,8 @@ try {
     // session state so the admin can distinguish an open checkout from a drop-off.
     $abandonment = FastrrCheckout::recordAbandonment($pdo, $payload);
     if (!empty($abandonment['status'])) {
+        require_once __DIR__ . '/unified_orders.php';
+        if (!empty($abandonment['session_id'])) UnifiedCheckoutOrders::sync($pdo, $abandonment['session_id']);
         if (!empty($abandonment['session_id']) && $abandonment['status'] !== 'completed') {
             try { FastrrRecovery::send($pdo, $abandonment['session_id']); } catch (Throwable $e) { error_log('[Fastrr] Recovery email skipped: ' . $e->getMessage()); }
         }

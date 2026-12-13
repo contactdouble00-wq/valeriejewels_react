@@ -40,6 +40,8 @@ try {
         ApiResponse::error('Order not found.', 404);
     }
 
+    if (($order['gateway'] ?? '') === 'fastrr') ApiResponse::error('Please resume checkout through FasTRR.', 409);
+
     $pStatus = strtolower($order['payment_status'] ?? '');
     $oStatus = strtolower($order['order_status'] ?? '');
     $currentType = strtolower($order['payment_type'] ?? '');

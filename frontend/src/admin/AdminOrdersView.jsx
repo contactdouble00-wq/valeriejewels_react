@@ -47,6 +47,8 @@ import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
+  const [gatewayFilter, setGatewayFilter] = useState('all');
+  const [abandonedOnly, setAbandonedOnly] = useState(false);
   const [checkoutSessions, setCheckoutSessions] = useState([]);
   const [checkoutPanel, setCheckoutPanel] = useState(null);
   const [checkoutPanelMode, setCheckoutPanelMode] = useState('inspect');
@@ -360,9 +362,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
   const unsyncedOrders = orders.filter((o) => !isShiprocketSyncedOrder(o));
 
   // In Orders view: display unsynced orders by default to shift synced orders to separate section
-  const displayOrders = ordersSyncSegment === 'unsynced'
+  const displayOrders = (ordersSyncSegment === 'unsynced'
     ? unsyncedOrders
-    : (ordersSyncSegment === 'synced' ? syncedOrders : orders);
+    : (ordersSyncSegment === 'synced' ? syncedOrders : orders)).filter(o => (gatewayFilter === 'all' || o.gateway === gatewayFilter) && (!abandonedOnly || (['pending', 'failed'].includes(o.payment_status) && !['confirmed', 'processing', 'shipped', 'delivered'].includes(o.order_status))));
 
   // Filtered list for the dedicated Synced Shipments Section
   const filteredSyncedOrders = syncedOrders.filter((ord) => {
@@ -1584,33 +1586,6 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
     return /^[6-9][0-9]{9}$/.test(local) ? local : '';
   };
-  const renderCheckoutRow = (session) => {
-    const first = session.items?.[0];
-    const image = first?.image_url ? normalizeMediaUrl(first.image_url) : '';
-    return <tr key={session.id} className="hover:bg-[#FAF8FC] transition-colors">
-      <td className="px-4 py-3"><div className="flex items-center gap-3 min-w-0">
-        <button type="button" onClick={() => openCheckoutPanel(session, 'inspect')} aria-label={`Inspect ${first?.name || 'checkout products'}`} className="w-12 h-12 rounded-xl border border-brand-border bg-[#FAF8FC] overflow-hidden shrink-0 flex items-center justify-center">
-          {image ? <img src={image} alt="" className="w-full h-full object-cover" /> : <Package className="w-5 h-5 text-brand-muted" />}
-        </button>
-        <div className="min-w-0"><div className="font-semibold text-brand-tertiary truncate" title={first?.name}>{first?.name || 'FasTRR checkout'}{session.items?.length > 1 ? ` +${session.items.length - 1}` : ''}</div><div className="text-[10px] text-brand-muted">{new Date(Number(session.created_at) * 1000).toLocaleString('en-IN')}</div></div>
-      </div></td>
-      <td className="px-4 py-3"><div className="font-semibold text-brand-tertiary">{session.customer_name || 'Customer not provided'}</div><div className="text-[11px] font-medium text-brand-tertiary">{checkoutPhone(session) ? <a href={`tel:+91${checkoutPhone(session)}`} className="hover:text-brand-primary">+91 {checkoutPhone(session)}</a> : 'Mobile not supplied by FasTRR'}</div><div className="text-[10px] text-brand-muted truncate max-w-[220px]" title={session.customer_email}>{session.customer_email || 'Email not provided'}</div></td>
-      <td className="px-4 py-3 font-semibold text-brand-tertiary whitespace-nowrap">₹{Number(session.total || 0).toLocaleString('en-IN')}</td>
-      <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap ${session.status === 'cancelled' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{session.status === 'cancelled' ? 'Abandoned' : 'Unfinished'}</span></td>
-      <td className="px-4 py-3 text-right"><div className="flex justify-end gap-2 whitespace-nowrap">
-        <button type="button" onClick={() => openCheckoutPanel(session, Number(session.emails_sent_count || 0) > 0 ? 'history' : 'email')} title="View email history and compose a recovery email" className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold flex items-center gap-1.5"><SendHorizontal className="w-3 h-3" /><span>Email</span><span className="px-1.5 rounded-full bg-purple-200/80 text-purple-700">{Number(session.emails_sent_count || 0)}</span></button>
-        <button type="button" onClick={() => openCheckoutPanel(session, 'inspect')} className="px-3 py-1.5 rounded-xl bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary text-xs font-semibold">Inspect</button>
-      </div></td>
-    </tr>;
-  };
-  const renderCheckoutTable = (sessions) => <div className="rounded-2xl border border-brand-border overflow-hidden bg-white shadow-sm overflow-x-auto">
-    <table className="w-full min-w-[850px] text-left text-xs">
-      <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase"><tr>
-        <th className="px-4 py-3 w-[32%]">Checkout & Product</th><th className="px-4 py-3 w-[24%]">Customer</th><th className="px-4 py-3">Value</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
-      </tr></thead>
-      <tbody className="divide-y divide-brand-border/60">{sessions.map(renderCheckoutRow)}</tbody>
-    </table>
-  </div>;
 
   return (
     <div className="p-6 sm:p-8 space-y-6 w-full">
@@ -1639,9 +1614,6 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
         {/* View Switcher Tabs (3 Dedicated Sections to Eliminate Mismatch) */}
         <div className="flex items-center space-x-1.5 bg-[#FAF8FC] p-1.5 rounded-2xl border border-brand-border self-start md:self-auto shadow-2xs flex-wrap gap-y-1">
           {/* Tab 1: Orders & Fulfillment (Unsynced / Awaiting Dispatch) */}
-          <button type="button" onClick={() => { setActiveOrdersViewMode('checkouts'); loadCheckoutSessions(); }} className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${activeOrdersViewMode === 'checkouts' ? 'bg-[#26153D] text-white' : 'text-brand-tertiary hover:bg-white'}`}>
-            FasTRR Incomplete Checkouts ({incompleteFastrrSessions.length})
-          </button>
           <button
             type="button"
             onClick={() => setActiveOrdersViewMode('orders')}
@@ -1708,21 +1680,12 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       </div>
 
       {/* VIEW MODE 1: ORDERS & SHIPMENTS */}
-      {activeOrdersViewMode === 'checkouts' && <section className="space-y-3">
-        <div className="flex justify-between gap-4 items-center text-xs">
-          <p className="text-brand-muted">Incomplete checkouts are not ready for dispatch.</p>
-          <button type="button" disabled={sessionsLoading} onClick={loadCheckoutSessions} className="text-brand-primary font-semibold inline-flex items-center gap-1"><RefreshCw className={`w-3.5 h-3.5 ${sessionsLoading ? 'animate-spin' : ''}`} />Refresh</button>
-        </div>
-        {sessionsError && <p role="alert">{sessionsError}</p>}
-        {sessionsLoading ? <p role="status">Loading checkouts…</p> : checkoutSessions.length === 0 ? <p>No incomplete FasTRR checkouts found.</p> : renderCheckoutTable(checkoutSessions)}
-      </section>}
       {activeOrdersViewMode === 'orders' && (
         <div className="space-y-6">
-          {paymentStatusFilter === 'unpaid_pending' && <section className="bg-white rounded-2xl border border-brand-border p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-brand-tertiary">FasTRR unfinished checkouts ({incompleteFastrrSessions.length})</h2><button type="button" onClick={loadCheckoutSessions} disabled={sessionsLoading} className="text-xs font-semibold text-brand-primary">Refresh</button></div>
-            {sessionsError && <p role="alert" className="text-sm text-red-700">{sessionsError}</p>}
-            {sessionsLoading ? <p className="text-sm">Loading FasTRR checkouts…</p> : incompleteFastrrSessions.length === 0 ? <p className="text-sm text-brand-muted">No unfinished FasTRR checkouts found.</p> : renderCheckoutTable(incompleteFastrrSessions)}
-          </section>}
+          <div className="flex items-center gap-4 text-sm">
+            <label>Gateway <select aria-label="Gateway" value={gatewayFilter} onChange={e => { setGatewayFilter(e.target.value); setSelectedOrderIds([]); }} className="ml-2 border border-brand-border rounded-lg p-2 bg-white"><option value="all">All</option><option value="razorpay">Razorpay</option><option value="fastrr">Fastrr</option></select></label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={abandonedOnly} onChange={e => { setAbandonedOnly(e.target.checked); setSelectedOrderIds([]); }} />Abandoned only</label>
+          </div>
           {/* Filter Toolbar */}
           <div className="bg-white rounded-2xl p-4 border border-brand-border space-y-4 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -2275,6 +2238,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         <div className="min-w-0">
                           <div className="font-mono font-bold text-brand-tertiary flex items-center space-x-1">
                             <span>#{ord.order_number}</span>
+                            {['pending', 'failed'].includes(ord.payment_status) && <img src={`/assets/payment-gateways/${ord.gateway === 'fastrr' ? 'fastrr.svg' : 'razorpay.png'}`} alt={ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'} title={`Abandoned via ${ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'}`} className="w-7 h-7 object-contain rounded border border-brand-border bg-white p-1" />}
                           </div>
                           {ord.first_item_name && (
                             <div className="text-[11px] font-medium text-brand-tertiary truncate max-w-[170px]" title={ord.first_item_name}>
@@ -2302,7 +2266,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     {/* Customer Info */}
                     <td className="py-3.5 px-4 align-middle min-w-[170px]">
                       <div className="space-y-0.5">
-                        <div className="font-semibold text-brand-tertiary">{ord.customer_name}</div>
+                        <div className="font-semibold text-brand-tertiary">{ord.customer_name || 'Customer not provided'}</div>
                         <div className="text-[10px] text-brand-muted">{ord.customer_phone}</div>
                         <div className="text-[10px] text-brand-muted">{ord.city}, {ord.pincode}</div>
                       </div>
@@ -2336,7 +2300,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     {/* Fulfillment Status */}
                     <td className="py-3.5 px-4 text-center align-middle min-w-[140px]">
                       <div className="inline-flex items-center justify-center">
-                        {renderStatusBadge(ord.order_status)}
+                        {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
                       </div>
                     </td>
 
@@ -2378,7 +2342,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         </div>
                       ) : (
                         <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
-                          <span>Ready to Sync</span>
+                          <span>{ord.checkout_state ? 'Checkout incomplete' : 'Ready to Sync'}</span>
                         </span>
                       )}
                     </td>
@@ -2416,7 +2380,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             }
                             handleSyncShiprocket(ord.id);
                           }}
-                          disabled={syncingSrId === ord.id || syncingJsId === ord.id}
+                          disabled={Boolean(ord.checkout_state) || syncingSrId === ord.id || syncingJsId === ord.id}
                           title={
                             ord.payment_status === 'pending' && ord.payment_type !== 'cod'
                               ? 'Payment pending. Confirm payment before shipping.'
@@ -2451,7 +2415,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             }
                             handleSyncJustShyp(ord.id);
                           }}
-                          disabled={syncingJsId === ord.id || syncingSrId === ord.id}
+                          disabled={Boolean(ord.checkout_state) || syncingJsId === ord.id || syncingSrId === ord.id}
                           title={
                             ord.delivery_provider === 'justshyp' && ord.provider_awb
                               ? 'Re-sync with JustShyp live panel'
@@ -2472,7 +2436,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   : 'Sync to JustShyp')}
                           </span>
                         </button>
-                        {((ord.payment_status === 'pending' || ord.payment_status === 'failed' || ord.payment_status === 'unpaid') && ord.payment_type !== 'cod') && (
+                        {(ord.gateway !== 'fastrr' && (ord.payment_status === 'pending' || ord.payment_status === 'failed' || ord.payment_status === 'unpaid') && ord.payment_type !== 'cod') && (
                           <button
                             type="button"
                             onClick={() => handleSyncRazorpay(ord.id)}
@@ -2487,6 +2451,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         <button
                           type="button"
                           onClick={() => openEmailModal(ord)}
+                          disabled={Boolean(ord.checkout_state) && !ord.customer_email}
                           title={`Customer Emails: ${ord.emails_sent_count || 0} sent (Click to view history & sent types)`}
                           className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group shrink-0 whitespace-nowrap"
                         >
@@ -2808,6 +2773,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             <div className="min-w-0">
                               <div className="font-mono font-bold text-brand-tertiary flex items-center space-x-1">
                                 <span>#{ord.order_number}</span>
+                            {['pending', 'failed'].includes(ord.payment_status) && <img src={`/assets/payment-gateways/${ord.gateway === 'fastrr' ? 'fastrr.svg' : 'razorpay.png'}`} alt={ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'} title={`Abandoned via ${ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'}`} className="w-7 h-7 object-contain rounded border border-brand-border bg-white p-1" />}
                               </div>
                               {ord.first_item_name && (
                                 <div className="text-[11px] font-medium text-brand-tertiary truncate max-w-[170px]" title={ord.first_item_name}>
@@ -2835,7 +2801,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         {/* Customer & Destination */}
                         <td className="py-3.5 px-4 align-middle min-w-[200px]">
                           <div className="space-y-0.5">
-                            <div className="font-semibold text-brand-tertiary">{ord.customer_name}</div>
+                            <div className="font-semibold text-brand-tertiary">{ord.customer_name || 'Customer not provided'}</div>
                             <div className="text-[10px] text-brand-muted">{ord.customer_phone}</div>
                             <div className="text-[10px] text-brand-muted truncate max-w-[190px]" title={`${ord.city || ''}, ${ord.state || ''} ${ord.pincode || ''}`}>
                               {[ord.city, ord.state, ord.pincode].filter(Boolean).join(', ') || 'N/A'}
@@ -2969,7 +2935,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         {/* Fulfillment Status */}
                         <td className="py-3.5 px-4 text-center align-middle min-w-[140px]">
                           <div className="inline-flex items-center justify-center">
-                            {renderStatusBadge(ord.order_status)}
+                            {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
                           </div>
                         </td>
 
@@ -2994,6 +2960,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             <button
                               type="button"
                               onClick={() => openEmailModal(ord)}
+                          disabled={Boolean(ord.checkout_state) && !ord.customer_email}
                               title={`Customer Emails: ${ord.emails_sent_count || 0} sent (Click to view history & sent types)`}
                               className="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group"
                             >
@@ -3029,7 +2996,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   handleSyncShiprocket(ord.id);
                                 }
                               }}
-                              disabled={syncingSrId === ord.id || syncingJsId === ord.id}
+                              disabled={Boolean(ord.checkout_state) || syncingSrId === ord.id || syncingJsId === ord.id}
                               title={`Re-sync order details with ${ord.delivery_provider === 'justshyp' ? 'JustShyp' : 'Shiprocket'} API`}
                               className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 text-blue-700 text-xs font-semibold transition-all flex items-center space-x-1 shadow-2xs cursor-pointer disabled:opacity-50"
                             >
@@ -3428,7 +3395,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                               {(log.order_id || log.checkout_session_id) && (
                                 <button
                                   type="button"
-                                  onClick={() => log.checkout_session_id ? openCheckoutPanel(checkoutSessions.find(session => session.id === log.checkout_session_id) || { id: log.checkout_session_id, items: [], customer_email: log.recipient_email, emails_sent_count: log.customer_emails_count }, 'history') : openEmailModal({
+                                  onClick={() => !log.order_id && log.checkout_session_id ? openCheckoutPanel(checkoutSessions.find(session => session.id === log.checkout_session_id) || { id: log.checkout_session_id, items: [], customer_email: log.recipient_email, emails_sent_count: log.customer_emails_count }, 'history') : openEmailModal({
                                     id: log.order_id,
                                     order_number: log.order_number,
                                     customer_name: log.customer_name || log.recipient_name,
@@ -4502,13 +4469,13 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     onChange={(e) => setSelectedEmailType(e.target.value)}
                     className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3.5 py-2.5 text-xs text-brand-tertiary focus:outline-none focus:border-brand-primary font-medium"
                   >
-                    <option value="order_confirmation">✦ Order Confirmation / Successful (Full Recap + Gift Callout)</option>
-                    <option value="order_status_update">🚚 Status Update & Milestone (Live Badge + Live Tracking)</option>
-                    <option value="order_on_hold">⏱ Order Temporarily On Hold (Concierge Notice & WhatsApp)</option>
+                    <option disabled={Boolean(targetEmailOrder?.checkout_state)} value="order_confirmation">✦ Order Confirmation / Successful (Full Recap + Gift Callout)</option>
+                    <option disabled={Boolean(targetEmailOrder?.checkout_state)} value="order_status_update">🚚 Status Update & Milestone (Live Badge + Live Tracking)</option>
+                    <option disabled={Boolean(targetEmailOrder?.checkout_state)} value="order_on_hold">⏱ Order Temporarily On Hold (Concierge Notice & WhatsApp)</option>
                     <option value="payment_reminder">💳 Payment Reminder (Incomplete Checkout Recovery Link)</option>
                     <option value="order_failed">✕ Payment Incomplete / Failed (Reassurance & Retry Link)</option>
-                    <option value="order_shipped">✈️ Order Shipped (Air Express & AWB Tracking)</option>
-                    <option value="order_cancelled">🛑 Order Cancelled & Refund Notice</option>
+                    <option disabled={Boolean(targetEmailOrder?.checkout_state)} value="order_shipped">✈️ Order Shipped (Air Express & AWB Tracking)</option>
+                    <option disabled={Boolean(targetEmailOrder?.checkout_state)} value="order_cancelled">🛑 Order Cancelled & Refund Notice</option>
                   </select>
                 </div>
 
