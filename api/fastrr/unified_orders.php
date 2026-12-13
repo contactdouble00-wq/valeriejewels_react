@@ -37,6 +37,11 @@ class UnifiedCheckoutOrders {
                     foreach ($q['items'] ?? [] as $line) foreach ($line['components'] ?? [] as $c) {
                         $exists = $pdo->prepare('SELECT id FROM products WHERE id = ?'); $exists->execute([$c['product_id']]);
                         if (!$exists->fetchColumn()) continue; // The immutable snapshot still preserves deleted catalogue items.
+                        if (!empty($c['variant_id'])) {
+                            $variant = $pdo->prepare('SELECT id FROM product_variants WHERE id = ? AND product_id = ?');
+                            $variant->execute([$c['variant_id'], $c['product_id']]);
+                            if (!$variant->fetchColumn()) $c['variant_id'] = null;
+                        }
                         $qty = max(1, (int)$c['quantity']);
                         $itemInsert->execute([$orderId, $c['product_id'], $c['variant_id'], $c['name'], $c['variant_title'], $qty, $c['total'] / $qty / 100, $c['total'] / 100]);
                     }
