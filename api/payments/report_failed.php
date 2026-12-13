@@ -39,6 +39,9 @@ try {
     if (!$order) {
         ApiResponse::error('Order not found', 404);
     }
+    if (($order['gateway'] ?? 'razorpay') !== 'razorpay') {
+        ApiResponse::error('This checkout is managed by FasTRR.', 409);
+    }
 
     // Do not mark failed if order is already paid or confirmed
     if ($order['payment_status'] === 'paid' || $order['payment_status'] === 'partial_paid' || 

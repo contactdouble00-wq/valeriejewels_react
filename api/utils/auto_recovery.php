@@ -141,6 +141,7 @@ class AutoRecoveryService
                   AND o.payment_status NOT IN ('paid', 'partial_paid')
                   AND o.order_status NOT IN ('confirmed', 'shipped', 'delivered', 'cancelled')
                   AND o.customer_email IS NOT NULL
+                  AND o.gateway <> 'fastrr'
                   AND o.customer_email != ''
                   AND o.customer_email NOT LIKE '%@valerieclient.in'
                   AND {$timeCondition}

@@ -216,6 +216,7 @@ class Database {
 
             // Ensure email_logs columns and indexes support all recovery email types
             $emailLogCols = [
+                "ALTER TABLE `orders` ADD COLUMN `gateway` VARCHAR(16) NOT NULL DEFAULT 'razorpay'",
                 "ALTER TABLE `email_logs` MODIFY COLUMN `email_type` VARCHAR(100) NOT NULL",
                 "ALTER TABLE `email_logs` DROP INDEX `uq_order_email`",
                 "ALTER TABLE `email_logs` ADD COLUMN `checkout_session_id` VARCHAR(64) DEFAULT NULL",
@@ -513,6 +514,7 @@ class Database {
 
             // Safe column additions for existing SQLite database files
             $migrations = [
+                "ALTER TABLE orders ADD COLUMN gateway TEXT NOT NULL DEFAULT 'razorpay'",
                 "ALTER TABLE email_logs ADD COLUMN checkout_session_id TEXT DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN card_title TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE products ADD COLUMN pairs_count INTEGER DEFAULT NULL",
