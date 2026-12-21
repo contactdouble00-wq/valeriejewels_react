@@ -163,6 +163,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
 
   const videoRefMobile = useRef(null);
   const videoRefDesktop = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   // Track active viewport (desktop >= 768px vs mobile < 768px) to prevent dual playback/audio
   const [isDesktop, setIsDesktop] = useState(() => {
@@ -500,6 +501,28 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
   }, [mediaItems]);
 
   const activeMedia = mediaItems[selectedMediaIndex] || mediaItems[0];
+  const videoPosterUrl = useMemo(
+    () => mediaItems.find((item) => item.type !== 'video')?.url || null,
+    [mediaItems]
+  );
+
+  useEffect(() => {
+    setVideoReady(false);
+  }, [activeMedia?.url]);
+
+  const handleVideoLoadedMetadata = (e) => {
+    const v = e.currentTarget;
+    v.defaultMuted = true;
+    v.muted = isMuted;
+    const p = v.play();
+    if (p !== undefined) {
+      p.then(() => setIsPlaying(true)).catch(() => {
+        v.muted = true;
+        setIsMuted(true);
+        v.play().then(() => setIsPlaying(true)).catch(() => {});
+      });
+    }
+  };
 
   const handleAttachVideo = (el, viewType) => {
     if (viewType === 'desktop') {
@@ -824,37 +847,44 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                   !isDesktop ? (
                     <div
                       onClick={togglePlay}
-                      className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer select-none bg-black overflow-hidden"
+                      className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer select-none bg-[#FAF8FC] overflow-hidden"
                     >
+                      {!videoReady && videoPosterUrl && (
+                        <img
+                          src={videoPosterUrl}
+                          alt={product.name || 'Valerie Jewels'}
+                          className="absolute inset-0 w-full h-full object-cover rounded-2xl"
+                        />
+                      )}
+                      {!videoReady && (
+                        <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] font-semibold tracking-wide flex items-center space-x-1.5 pointer-events-none">
+                          <span className="w-2.5 h-2.5 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                          <span>Loading reel...</span>
+                        </div>
+                      )}
                       {/* Full-bleed Vertical Video Reel that fills the square player */}
                       <video
                         key={`video-mobile-${activeMedia.url}`}
                         ref={(el) => handleAttachVideo(el, 'mobile')}
                         src={activeMedia.url}
+                        poster={videoPosterUrl || undefined}
                         muted={isMuted}
                         defaultMuted
                         autoPlay
                         loop
                         playsInline
                         preload="auto"
-                        onLoadedMetadata={(e) => {
-                          const v = e.currentTarget;
-                          v.defaultMuted = true;
-                          v.muted = isMuted;
-                          const p = v.play();
-                          if (p !== undefined) {
-                            p.then(() => setIsPlaying(true)).catch(() => {
-                              v.muted = true;
-                              setIsMuted(true);
-                              v.play().then(() => setIsPlaying(true)).catch(() => {});
-                            });
-                          }
+                        onLoadedMetadata={handleVideoLoadedMetadata}
+                        onLoadedData={() => setVideoReady(true)}
+                        onCanPlay={() => setVideoReady(true)}
+                        onPlay={() => {
+                          setVideoReady(true);
+                          setIsPlaying(true);
                         }}
-                        onPlay={() => setIsPlaying(true)}
                         onPause={() => {
                           if (!isDesktop) setIsPlaying(false);
                         }}
-                        className="w-full h-full object-cover rounded-2xl"
+                        className={`w-full h-full object-cover rounded-2xl transition-opacity duration-200 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
                       />
 
 
@@ -988,7 +1018,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       <div className="w-full h-full rounded-[9px] overflow-hidden bg-[#1f1b26] flex items-center justify-center relative">
                         {isVideo ? (
                           <>
-                            <video src={item.url} muted className="w-full h-full object-cover pointer-events-none" />
+                            <video src={item.url} poster={videoPosterUrl || undefined} preload="none" muted className="w-full h-full object-cover pointer-events-none" />
                             <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
                               <div className="w-4 h-4 rounded-full bg-white/90 text-brand-tertiary flex items-center justify-center shadow-xs">
                                 <Play className="w-2 h-2 fill-current ml-0.5" />
@@ -1462,37 +1492,44 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     isDesktop ? (
                       <div
                         onClick={togglePlay}
-                        className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer select-none bg-black overflow-hidden"
+                        className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer select-none bg-[#FAF8FC] overflow-hidden"
                       >
+                        {!videoReady && videoPosterUrl && (
+                          <img
+                            src={videoPosterUrl}
+                            alt={product.name || 'Valerie Jewels'}
+                            className="absolute inset-0 w-full h-full object-cover rounded-3xl"
+                          />
+                        )}
+                        {!videoReady && (
+                          <div className="absolute top-4 right-4 z-20 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-semibold tracking-wide flex items-center space-x-1.5 pointer-events-none">
+                            <span className="w-3 h-3 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                            <span>Loading reel...</span>
+                          </div>
+                        )}
                         {/* Full-bleed Vertical Reel Player */}
                         <video
                           key={`video-desktop-${activeMedia.url}`}
                           ref={(el) => handleAttachVideo(el, 'desktop')}
                           src={activeMedia.url}
+                          poster={videoPosterUrl || undefined}
                           muted={isMuted}
                           defaultMuted
                           autoPlay
                           loop
                           playsInline
                           preload="auto"
-                          onLoadedMetadata={(e) => {
-                            const v = e.currentTarget;
-                            v.defaultMuted = true;
-                            v.muted = isMuted;
-                            const p = v.play();
-                            if (p !== undefined) {
-                              p.then(() => setIsPlaying(true)).catch(() => {
-                                v.muted = true;
-                                setIsMuted(true);
-                                v.play().then(() => setIsPlaying(true)).catch(() => {});
-                              });
-                            }
+                          onLoadedMetadata={handleVideoLoadedMetadata}
+                          onLoadedData={() => setVideoReady(true)}
+                          onCanPlay={() => setVideoReady(true)}
+                          onPlay={() => {
+                            setVideoReady(true);
+                            setIsPlaying(true);
                           }}
-                          onPlay={() => setIsPlaying(true)}
                           onPause={() => {
                             if (isDesktop) setIsPlaying(false);
                           }}
-                          className="w-full h-full object-cover rounded-3xl shadow-xl"
+                          className={`w-full h-full object-cover rounded-3xl shadow-xl transition-opacity duration-200 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
                         />
 
 
@@ -1625,7 +1662,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                         <div className="w-full h-full rounded-xl overflow-hidden bg-[#1b1822] flex items-center justify-center relative">
                           {isVideo ? (
                             <>
-                              <video src={item.url} muted className="w-full h-full object-cover pointer-events-none" />
+                              <video src={item.url} poster={videoPosterUrl || undefined} preload="none" muted className="w-full h-full object-cover pointer-events-none" />
                               <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
                                 <div className="w-5 h-5 rounded-full bg-white/95 text-brand-tertiary flex items-center justify-center shadow-xs">
                                   <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
