@@ -524,40 +524,6 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
     }
   };
 
-  const handleAttachVideo = (el, viewType) => {
-    if (viewType === 'desktop') {
-      videoRefDesktop.current = el;
-    } else {
-      videoRefMobile.current = el;
-    }
-    if (!el) return;
-
-    // Direct DOM-level property assignment to guarantee bypass of browser autoplay policies
-    el.defaultMuted = true;
-    el.muted = isMuted;
-    el.playsInline = true;
-
-    // Immediately trigger playback
-    const startPlay = () => {
-      el.muted = isMuted;
-      const p = el.play();
-      if (p !== undefined) {
-        p.then(() => {
-          setIsPlaying(true);
-        }).catch(() => {
-          // If browser blocked with sound, force mute and retry instantly
-          el.muted = true;
-          setIsMuted(true);
-          el.play().then(() => {
-            setIsPlaying(true);
-          }).catch(() => {});
-        });
-      }
-    };
-
-    startPlay();
-  };
-
   const toggleMute = (e) => {
     e?.stopPropagation?.();
     const next = !isMuted;
@@ -865,7 +831,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                       {/* Full-bleed Vertical Video Reel that fills the square player */}
                       <video
                         key={`video-mobile-${activeMedia.url}`}
-                        ref={(el) => handleAttachVideo(el, 'mobile')}
+                        ref={videoRefMobile}
                         src={activeMedia.url}
                         poster={videoPosterUrl || undefined}
                         muted={isMuted}
@@ -1510,7 +1476,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                         {/* Full-bleed Vertical Reel Player */}
                         <video
                           key={`video-desktop-${activeMedia.url}`}
-                          ref={(el) => handleAttachVideo(el, 'desktop')}
+                          ref={videoRefDesktop}
                           src={activeMedia.url}
                           poster={videoPosterUrl || undefined}
                           muted={isMuted}

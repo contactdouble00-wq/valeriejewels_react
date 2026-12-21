@@ -20,3 +20,14 @@
     Order Allow,Deny
     Allow from all
 </FilesMatch>
+
+# Keep video files uncompressed for byte-range streaming and cache them
+<FilesMatch "(?i)\.(mp4|mov|webm|m4v)$">
+    <IfModule mod_env.c>
+        SetEnv no-gzip 1
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header set Accept-Ranges "bytes"
+        Header set Cache-Control "public, max-age=2592000"
+    </IfModule>
+</FilesMatch>

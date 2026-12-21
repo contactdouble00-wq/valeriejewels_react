@@ -3,6 +3,17 @@ import { ShoppingBag, Eye, Heart, Layers } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import { normalizeMediaUrl } from '../utils/mediaUtils';
 
+const prefetchedVideos = new Set();
+const prefetchVideo = (url) => {
+  if (!url || typeof document === 'undefined' || prefetchedVideos.has(url)) return;
+  prefetchedVideos.add(url);
+  const link = document.createElement('link');
+  link.rel = 'prefetch';
+  link.as = 'video';
+  link.href = url;
+  document.head.appendChild(link);
+};
+
 export default function ProductCard({ product, onQuickView, onAddToCart }) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const wishlisted = isInWishlist(product?.id);
@@ -58,7 +69,11 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
   };
 
   return (
-    <div className="luxury-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between group h-full relative">
+    <div
+      onMouseEnter={() => cardVideoUrl && prefetchVideo(cardVideoUrl)}
+      onTouchStart={() => cardVideoUrl && prefetchVideo(cardVideoUrl)}
+      className="luxury-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between group h-full relative"
+    >
       <div>
         {/* Product Image Stage: Crisp 1:1 Square Ratio - clicking views product */}
         <a
