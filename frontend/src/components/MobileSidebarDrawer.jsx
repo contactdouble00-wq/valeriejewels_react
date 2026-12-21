@@ -10,6 +10,8 @@ import {
   Tag,
   Gift,
   ArrowRight,
+  Sparkles,
+  Phone,
 } from 'lucide-react';
 import InstagramIcon from './InstagramIcon';
 import { useSiteContent } from '../context/SiteContentContext';
@@ -25,6 +27,8 @@ export default function MobileSidebarDrawer({
   wishlistCount = 0,
   openTracking,
   openAuthModal,
+  onOpenAbout,
+  onOpenContact,
   isAuthenticated = false,
   user = null,
 }) {
@@ -263,6 +267,40 @@ export default function MobileSidebarDrawer({
                 </div>
                 <ChevronRight className="w-4 h-4 text-brand-muted/50" />
               </button>
+
+              {/* About VALERIÉ */}
+              {onOpenAbout && (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onOpenAbout();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl text-left font-sans text-sm font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <Sparkles className="w-4 h-4 text-brand-primary" />
+                    <span>About VALERIÉ</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-brand-muted/50" />
+                </button>
+              )}
+
+              {/* Contact Us */}
+              {onOpenContact && (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onOpenContact();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl text-left font-sans text-sm font-medium text-brand-tertiary hover:bg-brand-surface hover:text-brand-primary flex items-center justify-between transition-colors"
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <Phone className="w-4 h-4 text-brand-primary" />
+                    <span>Contact Us</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-brand-muted/50" />
+                </button>
+              )}
             </div>
 
 

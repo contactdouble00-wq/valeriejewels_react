@@ -31,6 +31,7 @@ export default function Footer({
   onOpenPolicy,
   onOpenFaqs,
   onOpenContact,
+  onOpenAbout,
   onNavigateHome,
   setSelectedCategory,
   openPdp,
@@ -249,10 +250,11 @@ export default function Footer({
             <ul className="space-y-2.5 type-footer-link text-neutral-600 font-normal">
               <li>
                 <a
-                  href="/about"
+                  href="/about-us"
                   onClick={(e) => {
                     e.preventDefault();
-                    if (onOpenPolicy) onOpenPolicy('about');
+                    if (onOpenAbout) onOpenAbout();
+                    else if (onOpenPolicy) onOpenPolicy('about');
                     else if (onOpenContact) onOpenContact();
                   }}
                   className="hover:text-brand-primary transition-colors block"
@@ -470,10 +472,11 @@ export default function Footer({
               <ul className="pb-3.5 space-y-2.5 type-footer-link text-neutral-600 animate-in fade-in duration-150">
                 <li>
                   <a
-                    href="/about"
+                    href="/about-us"
                     onClick={(e) => {
                       e.preventDefault();
-                      if (onOpenPolicy) onOpenPolicy('about');
+                      if (onOpenAbout) onOpenAbout();
+                      else if (onOpenPolicy) onOpenPolicy('about');
                       else if (onOpenContact) onOpenContact();
                     }}
                     className="block hover:text-brand-primary"

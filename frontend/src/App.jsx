@@ -46,6 +46,7 @@ import FaqPage from './components/FaqPage';
 import MobileHeroSlider from './components/MobileHeroSlider';
 import OrderConfirmationPage from './components/OrderConfirmationPage';
 import ContactPage from './components/ContactPage';
+import AboutPage from './components/AboutPage';
 import AnnouncementBanner from './components/AnnouncementBanner';
 import Footer from './components/Footer';
 import { initPixelWithMatching } from './utils/metaPixel';
@@ -71,6 +72,7 @@ function StorefrontContent({
   onOpenPolicy,
   onOpenFaqs,
   onOpenContact,
+  onOpenAbout,
   isOrderConfirmation = false,
   isOrderFailed = false,
   onNavigateHome,
@@ -218,6 +220,7 @@ function StorefrontContent({
           '/earrings', '/necklaces', '/rings', '/bracelets', '/combos',
           '/jhumka-boxes', '/jhumka-box', '/jhumkha-box',
           '/contact-us', '/contact', '/contactus',
+          '/about', '/about-us', '/aboutus', '/pages/about', '/pages/about-us',
           '/shorts', '/reels', '/videos',
           '/shipping-policy', '/shipping', '/refund-policy', '/return-policy', '/returns',
           '/privacy-policy', '/terms-and-conditions', '/terms', '/policies',
@@ -895,6 +898,17 @@ function StorefrontContent({
 
 
               <a
+                href="/about-us"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onOpenAbout) onOpenAbout();
+                }}
+                className="transition-colors py-1 whitespace-nowrap hover:text-brand-primary"
+              >
+                About Us
+              </a>
+
+              <a
                 href="/contact-us"
                 onClick={(e) => {
                   e.preventDefault();
@@ -1361,6 +1375,8 @@ function StorefrontContent({
         wishlistCount={wishlistCount}
         openTracking={openTracking}
         openAuthModal={openAuthModal}
+        onOpenAbout={onOpenAbout}
+        onOpenContact={onOpenContact}
         isAuthenticated={isAuthenticated}
         user={user}
       />
@@ -1439,6 +1455,7 @@ function StorefrontContent({
         onOpenPolicy={onOpenPolicy}
         onOpenFaqs={onOpenFaqs}
         onOpenContact={onOpenContact}
+        onOpenAbout={onOpenAbout}
         onNavigateHome={onNavigateHome}
         setSelectedCategory={setSelectedCategory}
         openPdp={openPdp}
@@ -1506,6 +1523,19 @@ export default function App() {
       hash === '#contact'
     ) {
       return 'contact';
+    }
+
+    // 2b. About Us Route (/about, /about-us, /aboutus, /pages/about, /pages/about-us, #about, #about-us)
+    if (
+      rawPath === '/about' ||
+      rawPath === '/about-us' ||
+      rawPath === '/aboutus' ||
+      rawPath === '/pages/about' ||
+      rawPath === '/pages/about-us' ||
+      hash === '#about' ||
+      hash === '#about-us'
+    ) {
+      return 'about';
     }
 
     // 3. Legal Policy Routes
@@ -1616,6 +1646,9 @@ export default function App() {
     if (currentRoute === 'contact') {
       canonical = 'https://valeriejewels.in/contact-us';
       title = 'Contact Us | Customer Care & Atelier Concierge | Valerie Jewels';
+    } else if (currentRoute === 'about') {
+      canonical = 'https://valeriejewels.in/about-us';
+      title = 'About Us | Our Story & Rajkot Atelier | Valerie Jewels';
     } else if (currentRoute === 'faqs') {
       canonical = 'https://valeriejewels.in/faqs';
       title = 'Frequently Asked Questions (FAQs) | Valerie Jewels';
@@ -1682,6 +1715,35 @@ export default function App() {
             />
           </React.Suspense>
         </ErrorBoundary>
+      );
+    }
+
+    if (currentRoute === 'about') {
+      return (
+        <AboutPage
+          onReturnToStore={() => {
+            window.history.pushState(null, '', '/');
+            window.location.hash = '';
+            setCurrentRoute('store');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenContact={() => {
+            window.history.pushState(null, '', '/contact-us');
+            window.location.hash = '#contact-us';
+            setCurrentRoute('contact');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenTracking={(orderNum) => {
+            window.history.pushState(null, '', orderNum ? `/track/${orderNum}` : '/track');
+            setCurrentRoute('store');
+          }}
+          onOpenFaqs={() => {
+            window.history.pushState(null, '', '/faqs');
+            window.location.hash = '#faqs';
+            setCurrentRoute('faqs');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       );
     }
 
@@ -1826,6 +1888,12 @@ export default function App() {
           window.history.pushState(null, '', '/contact-us');
           window.location.hash = '#contact-us';
           setCurrentRoute('contact');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenAbout={() => {
+          window.history.pushState(null, '', '/about-us');
+          window.location.hash = '#about-us';
+          setCurrentRoute('about');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenAdmin={() => {
