@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once __DIR__ . '/service.php';
+require_once __DIR__ . '/unified_orders.php';
 handleCors();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') ApiResponse::error('Method not allowed.', 405);
 $id = (string)($_GET['session_id'] ?? '');
@@ -10,12 +11,13 @@ if (!preg_match('/^[a-f0-9]{64}$/', $id)) ApiResponse::error('Invalid session.',
 try {
     $pdo = Database::getConnection();
     FastrrCheckout::ensureTable($pdo);
-    $stmt = $pdo->prepare('SELECT s.provider_order_id, s.status AS session_status, s.abandon_reason, o.order_number, o.payment_status FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = s.order_id WHERE s.id = ?');
+    UnifiedCheckoutOrders::schema($pdo);
+    $stmt = $pdo->prepare('SELECT s.provider_order_id, s.status AS session_status, s.abandon_reason, o.order_number, o.payment_status, o.checkout_state FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = COALESCE(s.order_id, s.unified_order_id) WHERE s.id = ?');
     $stmt->execute([$id]); $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row) ApiResponse::error('Session not found.', 404);
     // A cancelled checkout can still have a captured payment if the provider's
     // exit event raced its paid event. Always verify the provider order.
-    if (empty($row['order_number']) && !empty($row['provider_order_id'])) {
+    if (($row['checkout_state'] ?? null) !== null && !empty($row['provider_order_id'])) {
         $settings = FastrrCheckout::settings($pdo);
         $synced = FastrrCheckout::syncSession($pdo, (string)$row['provider_order_id'], $settings);
         if (!empty($synced['order_id'])) {
@@ -24,7 +26,8 @@ try {
         }
     }
     ApiResponse::success([
-        'confirmed' => !empty($row['order_number']),
+        'confirmed' => !empty($row['order_number']) && empty($row['checkout_state']),
+        'payment_received' => in_array($row['payment_status'] ?? '', ['paid', 'partial_paid'], true),
         'order_number' => $row['order_number'],
         'payment_status' => $row['payment_status'],
         'session_status' => $row['session_status'] ?? 'open',

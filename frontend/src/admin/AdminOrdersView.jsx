@@ -152,6 +152,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
   const [fastrrPlatformId, setFastrrPlatformId] = useState('');
   const [reconcilingFastrr, setReconcilingFastrr] = useState(false);
   const [fastrrReconcileResult, setFastrrReconcileResult] = useState('');
+  const [fastrrPaymentId, setFastrrPaymentId] = useState('');
   const [updatingPaymentId, setUpdatingPaymentId] = useState(null);
 
   // Status transition state
@@ -1148,9 +1149,12 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     setReconcilingFastrr(true);
     setFastrrReconcileResult('');
     try {
-      const result = await adminApi.reconcileFastrrOrder(id);
-      setFastrrReconcileResult(`Verified FasTRR order ${result.order_number || result.order_id}`);
+      const result = await adminApi.reconcileFastrrOrder(id, fastrrPaymentId.trim());
+      setFastrrReconcileResult(result.checkout_state === 'payment_review'
+        ? `Payment received for ${result.order_number || result.order_id}. Delivery details still require review before dispatch.`
+        : `Verified FasTRR order ${result.order_number || result.order_id}`);
       setFastrrPlatformId('');
+      setFastrrPaymentId('');
       await loadOrders();
     } catch (error) {
       setFastrrReconcileResult(error.message || 'FasTRR order could not be verified');
@@ -1710,6 +1714,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
           <form onSubmit={handleReconcileFastrr} className="flex flex-wrap items-center gap-2 text-xs" aria-label="Verify a FasTRR platform order">
             <label htmlFor="fastrr-platform-order" className="font-semibold text-brand-tertiary">Missing FasTRR order?</label>
             <input id="fastrr-platform-order" value={fastrrPlatformId} onChange={e => setFastrrPlatformId(e.target.value)} placeholder="FasTRR platform order ID" className="min-w-56 rounded-lg border border-brand-border bg-white px-3 py-2" />
+            <input aria-label="Razorpay payment ID for captured payment review" value={fastrrPaymentId} onChange={e => setFastrrPaymentId(e.target.value)} placeholder="Razorpay payment ID (if captured)" className="min-w-56 rounded-lg border border-brand-border bg-white px-3 py-2" />
             <button type="submit" disabled={reconcilingFastrr || !fastrrPlatformId.trim()} className="rounded-lg bg-brand-tertiary px-3 py-2 font-semibold text-white disabled:opacity-50">{reconcilingFastrr ? 'Verifying…' : 'Verify with FasTRR'}</button>
           </form>
           {fastrrReconcileResult && <p role="status" className="rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-tertiary">{fastrrReconcileResult}</p>}
@@ -2327,7 +2332,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     {/* Fulfillment Status */}
                     <td className="py-3.5 px-4 text-center align-middle min-w-[140px]">
                       <div className="inline-flex items-center justify-center">
-                        {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
+                        {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'payment_review' ? 'Paid · address review' : ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
                       </div>
                     </td>
 
@@ -2962,7 +2967,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         {/* Fulfillment Status */}
                         <td className="py-3.5 px-4 text-center align-middle min-w-[140px]">
                           <div className="inline-flex items-center justify-center">
-                            {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
+                            {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'payment_review' ? 'Paid · address review' : ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
                           </div>
                         </td>
 

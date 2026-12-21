@@ -2,7 +2,7 @@
 /** Keeps hosted checkout identity and email history when it becomes an order. */
 class UnifiedCheckoutOrders {
     public static function schema(PDO $pdo): void {
-        foreach (['orders' => ["gateway VARCHAR(16) NOT NULL DEFAULT 'razorpay'", 'checkout_session_id VARCHAR(64) NULL', 'checkout_state VARCHAR(24) NULL', 'checkout_snapshot LONGTEXT NULL'], 'fastrr_checkout_sessions' => ["gateway VARCHAR(16) NOT NULL DEFAULT 'fastrr'", 'unified_order_id BIGINT NULL', 'admin_deleted INTEGER NOT NULL DEFAULT 0']] as $table => $columns) {
+        foreach (['orders' => ["gateway VARCHAR(16) NOT NULL DEFAULT 'razorpay'", 'checkout_session_id VARCHAR(64) NULL', 'checkout_state VARCHAR(24) NULL', 'checkout_snapshot LONGTEXT NULL', 'razorpay_payment_id VARCHAR(100) NULL'], 'fastrr_checkout_sessions' => ["gateway VARCHAR(16) NOT NULL DEFAULT 'fastrr'", 'unified_order_id BIGINT NULL', 'admin_deleted INTEGER NOT NULL DEFAULT 0']] as $table => $columns) {
             foreach ($columns as $definition) {
                 $column = explode(' ', $definition)[0];
                 try { $pdo->query("SELECT $column FROM $table LIMIT 0"); }

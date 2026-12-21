@@ -619,6 +619,27 @@ $action = $_GET['action'] ?? ($input['action'] ?? '');
 if ($action === 'reconcile_fastrr' && $method === 'POST') {
     $providerId = trim((string)($input['provider_order_id'] ?? ''));
     if (!preg_match('/^[a-zA-Z0-9_-]{12,100}$/', $providerId)) ApiResponse::error('A valid FasTRR platform order ID is required.', 422);
+    $paymentId = trim((string)($input['payment_id'] ?? ''));
+    if ($paymentId !== '') {
+        require_once dirname(__DIR__) . '/fastrr/payment_review.php';
+        $paymentSettings = FastrrCheckout::settings($pdo);
+        try {
+            $completed = FastrrCheckout::syncSession($pdo, $providerId, $paymentSettings);
+            if ($completed) {
+                FastrrCheckout::afterRecorded($pdo, $completed, $paymentSettings);
+                AdminAuth::logActivity($adminUser['id'], 'reconcile_fastrr', 'order', (int)$completed['order_id'], ['provider_order_id' => $providerId]);
+                ApiResponse::success($completed, 'FasTRR order verified and synchronized.');
+            }
+            $result = FastrrPaymentReview::reconcile($pdo, $providerId, $paymentId, $paymentSettings);
+            AdminAuth::logActivity($adminUser['id'], 'reconcile_fastrr_payment', 'order', (int)$result['order_id'], ['provider_order_id' => $providerId, 'payment_id' => $paymentId]);
+            ApiResponse::success($result, !empty($result['already_completed']) ? 'Order was already completed.' : 'Captured payment verified. Order is on hold until FasTRR supplies delivery details.');
+        } catch (InvalidArgumentException $e) {
+            ApiResponse::error($e->getMessage(), 409);
+        } catch (Throwable $e) {
+            error_log('[Fastrr] Payment review verification failed: ' . $e->getMessage());
+            ApiResponse::error('Payment verification is temporarily unavailable.', 503);
+        }
+    }
     $settings = FastrrCheckout::settings($pdo);
     if (empty($settings['fastrr_app_id']) || empty($settings['fastrr_secret_key'])) ApiResponse::error('FasTRR credentials are unavailable.', 503);
     $json = json_encode(['order_id' => $providerId, 'timestamp' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -641,7 +662,7 @@ if ($action === 'reconcile_fastrr' && $method === 'POST') {
 if (in_array($action, ['sync_razorpay', 'mark_payment_status', 'sync_shiprocket', 'sync_justshyp', 'sync_shipment', 'update_status'], true)) {
     $guard = $pdo->prepare('SELECT checkout_state FROM orders WHERE id = ?');
     $guard->execute([(int)($input['order_id'] ?? $input['id'] ?? 0)]);
-    if (in_array($guard->fetchColumn(), ['abandoned', 'unfinished'], true)) ApiResponse::error('Complete the FasTRR checkout before fulfillment or payment changes.', 409);
+    if ($guard->fetchColumn()) ApiResponse::error('Complete the FasTRR checkout before fulfillment or payment changes.', 409);
 }
 
 if ($action === 'send_fastrr_email' && $method === 'POST') {
