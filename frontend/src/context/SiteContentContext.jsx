@@ -94,7 +94,7 @@ const DEFAULT_SITE_CONTENT = {
     perk1Title: 'Free Velvet Keepsake Box',
     perk1Desc: 'Luxury royal unboxing packaging included complimentary with all festive orders.',
     perk2Title: 'Extra ₹50 OFF + Free Gift',
-    perk2Desc: 'Instant discount & complimentary zircon necklace on 1-Click Fastrr Prepaid.',
+    perk2Desc: 'Instant discount & assured gift worth ₹399 on 1-Click Fastrr Prepaid.',
     perk3Title: 'Shiprocket Priority Express',
     perk3Desc: 'Priority dispatch & insured delivery across 29,000+ Indian pincodes.',
   },

@@ -236,7 +236,7 @@ export default function PolicyPage({
 
         <span>
           ALL INDIA FREE EXPRESS DELIVERY (5–7 WORKING DAYS) •{' '}
-          <span className="text-amber-300 font-bold">FREE ZIRCON NECKLACE</span> +{' '}
+          <span className="text-amber-300 font-bold">ASSURED GIFT WORTH ₹399</span> +{' '}
           <span className="text-emerald-300 font-bold">₹50 OFF ON PREPAID</span>
         </span>
       </div>
@@ -321,7 +321,7 @@ export default function PolicyPage({
             </div>
             <div>
               <span className="text-[11px] font-caps tracking-wider uppercase text-brand-muted block font-semibold">Prepaid Bonus</span>
-              <span className="text-xs font-bold text-purple-900">Free Zircon Necklace + ₹50 OFF</span>
+              <span className="text-xs font-bold text-purple-900">Assured Gift Worth ₹399 + ₹50 OFF</span>
             </div>
           </div>
         </div>
@@ -414,7 +414,7 @@ export default function PolicyPage({
                 <p className="text-xs text-emerald-950 font-light leading-relaxed">
                   • <strong>5–7 Working Days Delivery:</strong> Seamless delivery to 29,000+ pin codes via Shiprocket, Blue Dart, and Delhivery.<br />
                   • <strong>100% Free Shipping:</strong> ₹0 shipping cost on all jewelry pieces across India.<br />
-                  • <strong>Prepaid Gift &amp; Discount:</strong> Get an extra ₹50 instant discount + a free luxury Zircon Solitaire Necklace on all prepaid orders.
+                  • <strong>Prepaid Gift &amp; Discount:</strong> Get an extra ₹50 instant discount + an Assured Gift worth ₹399 on all prepaid orders.
                 </p>
               </div>
             )}

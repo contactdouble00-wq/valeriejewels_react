@@ -36,7 +36,7 @@ export default function FestivalOfferSection({
   const perk1Title = fOffer.perk1Title || 'Free Velvet Keepsake Box';
   const perk1Desc = fOffer.perk1Desc || 'Luxury royal unboxing packaging included complimentary with all festive orders.';
   const perk2Title = fOffer.perk2Title || 'Extra ₹50 OFF + Free Gift';
-  const perk2Desc = fOffer.perk2Desc || 'Instant discount & complimentary zircon necklace on 1-Click Fastrr Prepaid.';
+  const perk2Desc = fOffer.perk2Desc || 'Instant discount & assured gift worth ₹399 on 1-Click Fastrr Prepaid.';
   const perk3Title = fOffer.perk3Title || 'Shiprocket Priority Express';
   const perk3Desc = fOffer.perk3Desc || 'Priority dispatch & insured delivery across 29,000+ Indian pincodes.';
 

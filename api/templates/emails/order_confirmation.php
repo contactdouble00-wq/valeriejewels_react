@@ -162,7 +162,7 @@ foreach ($items as $it) {
                 <tr>
                   <td width="30" valign="middle" style="font-size: 22px; text-align: center;">✨</td>
                   <td valign="middle" style="font-size: 12px; color: #5B21B6; line-height: 18px;">
-                    <strong>Prepaid Order Privilege:</strong> 100% paid online. Your shipment includes our <strong>Complimentary Anti-Tarnish Zircon Necklace</strong> and signature velvet travel pouch!
+                    <strong>Prepaid Order Privilege:</strong> 100% paid online. Your shipment includes an <strong>Assured Gift worth ₹399</strong> and signature velvet travel pouch!
                   </td>
                 </tr>
               </table>

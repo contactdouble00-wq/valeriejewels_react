@@ -221,7 +221,7 @@ $isPrepaid = ($order['payment_type'] ?? '') === 'full_prepaid';
                 <tr>
                   <td width="30" valign="middle" style="font-size: 20px; text-align: center;">✨</td>
                   <td valign="middle" style="font-size: 12px; color: #5B21B6; line-height: 18px;">
-                    <strong>Prepaid Order Privilege:</strong> Includes a <strong>Complimentary Anti-Tarnish Zircon Necklace</strong> gift and signature velvet travel pouch!
+                    <strong>Prepaid Order Privilege:</strong> Includes an <strong>Assured Gift worth ₹399</strong> and signature velvet travel pouch!
                   </td>
                 </tr>
               </table>

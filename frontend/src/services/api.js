@@ -714,7 +714,7 @@ export const apiService = {
     return {
       gateway_mode: 'sandbox',
       prepaid_discount: 50,
-      prepaid_gift_title: 'Free Zircon Necklace',
+      prepaid_gift_title: 'Assured Gift Worth ₹399',
       prepaid_gift_subtitle: 'Included complimentary with all prepaid orders',
       online_payment_enabled: true,
       partial_cod_enabled: true,

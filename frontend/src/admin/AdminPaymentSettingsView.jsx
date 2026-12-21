@@ -61,7 +61,7 @@ export default function AdminPaymentSettingsView() {
     sms_provider: 'fast2sms',
     fast2sms_otp_id: '',
     prepaid_discount: 50,
-    prepaid_gift_title: 'Free Zircon Necklace',
+    prepaid_gift_title: 'Assured Gift Worth ₹399',
     prepaid_gift_subtitle: 'Included complimentary with all prepaid orders',
     online_payment_enabled: true,
     partial_cod_enabled: true,
@@ -1217,7 +1217,7 @@ export default function AdminPaymentSettingsView() {
                 type="text"
                 value={settings.prepaid_gift_title}
                 onChange={(e) => setSettings({ ...settings, prepaid_gift_title: e.target.value })}
-                placeholder="Free Zircon Necklace"
+                placeholder="Assured Gift Worth ₹399"
                 className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3 py-2 text-xs text-brand-tertiary font-medium"
               />
               <p className="text-[10.5px] text-brand-muted font-light">

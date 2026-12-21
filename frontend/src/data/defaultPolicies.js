@@ -23,7 +23,7 @@ export const DEFAULT_POLICIES = {
     quickHighlights: {
       deliveryTimeline: '5–7 working days',
       shippingFee: '100% Free Shipping Across All India',
-      prepaidPerk: 'Complimentary Free Zircon Necklace + Extra ₹50 Instant Discount',
+      prepaidPerk: 'Assured Gift Worth ₹399 + Extra ₹50 Instant Discount',
       returnWindow: '5–7 Business Days',
       unboxingRequirement: 'Mandatory 360° Uncut Unboxing Video for Damaged/Missing Claims',
     },
@@ -54,9 +54,9 @@ export const DEFAULT_POLICIES = {
       },
       {
         id: 'prepaid-perks',
-        heading: '4. Exclusive Prepaid Order Perks (Free Zircon Necklace + ₹50 OFF)',
+        heading: '4. Exclusive Prepaid Order Perks (Assured Gift Worth ₹399 + ₹50 OFF)',
         content:
-          'To encourage seamless digital transactions and avoid COD handling friction, all prepaid orders (UPI, Google Pay, PhonePe, Paytm, Credit/Debit Cards, NetBanking) automatically qualify for:\n• Extra ₹50 Instant Flat Discount applied automatically during checkout.\n• Complimentary Luxury Zircon Solitaire Necklace packed inside your parcel as an atelier token.\n• Priority express dispatch handling.',
+          'To encourage seamless digital transactions and avoid COD handling friction, all prepaid orders (UPI, Google Pay, PhonePe, Paytm, Credit/Debit Cards, NetBanking) automatically qualify for:\n• Extra ₹50 Instant Flat Discount applied automatically during checkout.\n• Assured Gift worth ₹399 packed inside your parcel as an atelier token.\n• Priority express dispatch handling.',
       },
       {
         id: 'courier-tracking',
@@ -94,7 +94,7 @@ export const DEFAULT_POLICIES = {
         id: 'eligibility',
         heading: '3. Return Eligibility Criteria',
         content:
-          'To be eligible for a return or replacement:\n• The jewelry piece must be in its original, unworn, and unblemished condition.\n• Must include all original brand packaging, velvet gift boxes, authenticity guarantee cards, and tags.\n• Free promotional gifts (such as the complimentary Zircon Necklace) must be returned if the entire order is being refunded.\n• Personalized or custom-engraved pieces are non-returnable unless defective on arrival.',
+          'To be eligible for a return or replacement:\n• The jewelry piece must be in its original, unworn, and unblemished condition.\n• Must include all original brand packaging, velvet gift boxes, authenticity guarantee cards, and tags.\n• Complimentary promotional gifts (such as the Assured Gift worth ₹399) must be returned if the entire order is being refunded.\n• Personalized or custom-engraved pieces are non-returnable unless defective on arrival.',
       },
       {
         id: 'return-process',
@@ -194,7 +194,7 @@ export const DEFAULT_POLICIES = {
         id: 'shipping-commitments',
         heading: '4. Delivery Commitments & Promotional Offers',
         content:
-          '• Standard delivery timeline is 5 to 7 working days nationwide.\n• All orders qualify for free delivery across India (₹0 shipping fee).\n• Prepaid orders (UPI, Cards, NetBanking) qualify for an extra ₹50 instant checkout discount and a complimentary Zircon Solitaire Necklace. VALERIÉ reserves the right to substitute promotional gifts of equivalent or higher retail value if stock requires.\n• Customers must provide an accurate shipping address with PIN code. Any redelivery expenses incurred due to incorrect address information provided by the customer shall be borne by the customer.',
+          '• Standard delivery timeline is 5 to 7 working days nationwide.\n• All orders qualify for free delivery across India (₹0 shipping fee).\n• Prepaid orders (UPI, Cards, NetBanking) qualify for an extra ₹50 instant checkout discount and an Assured Gift worth ₹399. VALERIÉ reserves the right to substitute promotional gifts of equivalent or higher retail value if stock requires.\n• Customers must provide an accurate shipping address with PIN code. Any redelivery expenses incurred due to incorrect address information provided by the customer shall be borne by the customer.',
       },
       {
         id: 'unboxing-requirement-terms',

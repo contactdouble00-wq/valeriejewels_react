@@ -118,7 +118,7 @@ export default function FaqPage({ onReturnToStore, onNavigatePolicy }) {
       <div className="bg-[#FAF7FC] border-b border-brand-border text-brand-tertiary text-[10.5px] sm:text-[11px] font-medium py-2 px-4 text-center tracking-wider uppercase flex items-center justify-center space-x-2">
 
         <span>
-          FREE DELIVERY ACROSS ALL INDIA (5-7 WORKING DAYS) • FREE ZIRCON NECKLACE ON PREPAID ORDERS
+          FREE DELIVERY ACROSS ALL INDIA (5-7 WORKING DAYS) • ASSURED GIFT WORTH ₹399 ON PREPAID ORDERS
         </span>
       </div>
 
@@ -200,7 +200,7 @@ export default function FaqPage({ onReturnToStore, onNavigatePolicy }) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search questions (e.g. shipping time, anti-tarnish, zircon necklace, COD, returns)..."
+                placeholder="Search questions (e.g. shipping time, anti-tarnish, assured gift, COD, returns)..."
                 className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-white border border-brand-border focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 text-xs sm:text-sm text-brand-tertiary placeholder:text-brand-muted/70 shadow-sm outline-none transition-all"
               />
               {searchQuery && (
@@ -237,7 +237,7 @@ export default function FaqPage({ onReturnToStore, onNavigatePolicy }) {
 
             </div>
             <div>
-              <div className="text-xs font-bold text-brand-tertiary">Free Zircon Necklace Gift</div>
+              <div className="text-xs font-bold text-brand-tertiary">Assured Gift Worth ₹399</div>
               <div className="text-[11px] text-brand-muted font-light">+ ₹50 Extra Instant Discount on Prepaid</div>
             </div>
           </div>

@@ -87,7 +87,7 @@ export default function CheckoutModal({
     partial_advance: 49,
     cod_fee: 0,
     cod_available: false,
-    checkout_banner_text: 'GET A FREE ZIRCON BRACELET WORTH ₹399 WHEN YOU PAY ONLINE',
+    checkout_banner_text: 'GET AN ASSURED GIFT WORTH ₹399 WHEN YOU PAY ONLINE',
     exit_intent_enabled: true,
     exit_intent_title: 'Wait! Are you sure you want to exit?',
     exit_intent_message: 'High-demand handcrafted pieces in your bag might sell out before your next visit.',

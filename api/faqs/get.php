@@ -107,7 +107,7 @@ try {
                 'id' => 'faq-3',
                 'category' => 'Orders & Payments',
                 'q' => 'What special benefits do I get on Prepaid orders?',
-                'a' => 'When you pay via 1-Click Fastrr Prepaid (UPI / Google Pay / PhonePe / Paytm / Credit & Debit Cards / NetBanking), you automatically receive:\n1. A complimentary Free Zircon Necklace gift included in your box.\n2. An instant ₹50 additional discount on your order total.',
+                'a' => 'When you pay via 1-Click Fastrr Prepaid (UPI / Google Pay / PhonePe / Paytm / Credit & Debit Cards / NetBanking), you automatically receive:\n1. An Assured Gift worth ₹399 included in your box.\n2. An instant ₹50 additional discount on your order total.',
                 'isActive' => true,
                 'priority' => 3
             ],

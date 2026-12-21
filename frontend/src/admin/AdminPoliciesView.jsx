@@ -71,7 +71,7 @@ export default function AdminPoliciesView() {
   };
 
   const handleResetToDefault = () => {
-    if (window.confirm('Reset all policy text and parameters back to standard regulatory defaults (5-7 days shipping, Free zircon necklace on prepaid, DPDP Act 2023)?')) {
+    if (window.confirm('Reset all policy text and parameters back to standard regulatory defaults (5-7 days shipping, Assured Gift worth ₹399 on prepaid, DPDP Act 2023)?')) {
       setPolicies(DEFAULT_POLICIES);
       setFeedback({ type: 'success', message: 'Restored standard legal defaults. Click "Save Policies" to commit changes to database.' });
     }
@@ -299,10 +299,10 @@ export default function AdminPoliciesView() {
             </label>
             <input
               type="text"
-              value={policies.meta?.quickHighlights?.prepaidPerk || 'Complimentary Free Zircon Necklace + Extra ₹50 Instant Discount'}
+              value={policies.meta?.quickHighlights?.prepaidPerk || 'Assured Gift Worth ₹399 + Extra ₹50 Instant Discount'}
               onChange={(e) => handleQuickHighlightChange('prepaidPerk', e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-brand-border text-xs font-semibold text-purple-900 focus:outline-none focus:ring-1 focus:ring-brand-primary"
-              placeholder="e.g. Free Zircon Necklace + ₹50 OFF"
+              placeholder="e.g. Assured Gift Worth ₹399 + ₹50 OFF"
             />
             <span className="text-[10px] text-brand-muted font-light block">Applied on UPI, Cards, NetBanking payments</span>
           </div>
