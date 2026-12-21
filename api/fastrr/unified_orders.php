@@ -15,7 +15,9 @@ class UnifiedCheckoutOrders {
     }
     public static function sync(PDO $pdo, ?string $id = null): void {
         self::schema($pdo);
-        $stmt = $pdo->prepare('SELECT id FROM fastrr_checkout_sessions' . ($id ? ' WHERE id = ?' : ''));
+        // Normal checkout events sync their own session. The list view only
+        // needs to migrate sessions that have never been linked to an order.
+        $stmt = $pdo->prepare('SELECT id FROM fastrr_checkout_sessions' . ($id ? ' WHERE id = ?' : ' WHERE unified_order_id IS NULL AND order_id IS NULL AND admin_deleted = 0'));
         $stmt->execute($id ? [$id] : []);
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $sessionId) {
             $own = !$pdo->inTransaction();

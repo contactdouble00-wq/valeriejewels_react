@@ -15,10 +15,10 @@ $method = $_SERVER['REQUEST_METHOD'];
 require_once dirname(__DIR__) . '/fastrr/service.php';
 require_once dirname(__DIR__) . '/fastrr/unified_orders.php';
 try {
-FastrrCheckout::ensureTable($pdo);
-UnifiedCheckoutOrders::sync($pdo);
 // Handle GET: List, Single Order, or Email Template Preview
 if ($method === 'GET') {
+    FastrrCheckout::ensureTable($pdo);
+    UnifiedCheckoutOrders::sync($pdo);
     $action = $_GET['action'] ?? '';
     if ($action === 'fastrr_sessions') {
         require_once dirname(__DIR__) . '/fastrr/service.php';
