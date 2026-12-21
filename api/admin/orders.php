@@ -657,6 +657,15 @@ if ($action === 'reconcile_fastrr' && $method === 'POST') {
         ApiResponse::success($result, 'FasTRR order verified and synchronized.');
     } catch (InvalidArgumentException $e) {
         ApiResponse::error('FasTRR order could not be reconciled: ' . $e->getMessage(), 409);
+    } catch (PDOException $e) {
+        error_log('[Fastrr] Order reconciliation database conflict: ' . $e->getMessage());
+        $detail = $e->getMessage();
+        $key = '';
+        if (preg_match('/UNIQUE constraint failed: ([A-Za-z0-9_., ]+)/', $detail, $matches)
+            || preg_match('/for key [\'`"]([A-Za-z0-9_.]+)[\'`"]/', $detail, $matches)) {
+            $key = trim($matches[1]);
+        }
+        ApiResponse::error($key !== '' ? 'FasTRR order conflicts with an existing ' . $key . ' record.' : 'FasTRR order conflicts with an existing record.', 409);
     }
 }
 if (in_array($action, ['sync_razorpay', 'mark_payment_status', 'sync_shiprocket', 'sync_justshyp', 'sync_shipment', 'update_status'], true)) {
