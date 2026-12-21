@@ -151,6 +151,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
   const [syncingRzpId, setSyncingRzpId] = useState(null);
   const [fastrrPlatformId, setFastrrPlatformId] = useState('');
   const [reconcilingFastrr, setReconcilingFastrr] = useState(false);
+  const [fastrrReconcileResult, setFastrrReconcileResult] = useState('');
   const [updatingPaymentId, setUpdatingPaymentId] = useState(null);
 
   // Status transition state
@@ -1145,13 +1146,14 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     const id = fastrrPlatformId.trim();
     if (!id) return;
     setReconcilingFastrr(true);
+    setFastrrReconcileResult('');
     try {
       const result = await adminApi.reconcileFastrrOrder(id);
-      showToast(`Verified FasTRR order ${result.order_number || result.order_id}`);
+      setFastrrReconcileResult(`Verified FasTRR order ${result.order_number || result.order_id}`);
       setFastrrPlatformId('');
       await loadOrders();
     } catch (error) {
-      showToast(error.message || 'FasTRR order could not be verified');
+      setFastrrReconcileResult(error.message || 'FasTRR order could not be verified');
     } finally {
       setReconcilingFastrr(false);
     }
@@ -1710,6 +1712,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
             <input id="fastrr-platform-order" value={fastrrPlatformId} onChange={e => setFastrrPlatformId(e.target.value)} placeholder="FasTRR platform order ID" className="min-w-56 rounded-lg border border-brand-border bg-white px-3 py-2" />
             <button type="submit" disabled={reconcilingFastrr || !fastrrPlatformId.trim()} className="rounded-lg bg-brand-tertiary px-3 py-2 font-semibold text-white disabled:opacity-50">{reconcilingFastrr ? 'Verifying…' : 'Verify with FasTRR'}</button>
           </form>
+          {fastrrReconcileResult && <p role="status" className="rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-tertiary">{fastrrReconcileResult}</p>}
           {/* Filter Toolbar */}
           <div className="bg-white rounded-2xl p-4 border border-brand-border space-y-4 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
