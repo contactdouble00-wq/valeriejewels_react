@@ -343,7 +343,6 @@ export function setProductSeo(product, selectedVariant = null) {
       },
     ],
   } : null;
-
   const graphItems = [
     {
       '@type': 'Product',

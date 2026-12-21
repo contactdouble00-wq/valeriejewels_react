@@ -11,6 +11,7 @@ set_time_limit(60);
 require_once dirname(__DIR__) . '/utils/cors.php';
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/utils/auto_recovery.php';
+require_once dirname(__DIR__) . '/utils/razorpay_reconcile.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 handleCors();
@@ -51,6 +52,19 @@ try {
             'payment_status' => $order['payment_status'],
             'order_status'   => $order['order_status'],
         ], 'Order is already completed/confirmed');
+    }
+
+    // Authoritative check: UPI/app-switch payments often settle right as modal dismisses.
+    $reconciled = reconcileOrderWithRazorpay($pdo, $order);
+    if (!empty($reconciled['verified'])) {
+        $healed = $reconciled['order'];
+        ApiResponse::success([
+            'order_id'       => $healed['id'],
+            'order_number'   => $healed['order_number'],
+            'payment_status' => $healed['payment_status'],
+            'order_status'   => $healed['order_status'],
+            'email_sent'     => false,
+        ], 'Payment verified with Razorpay; order confirmed');
     }
 
     // Update order status to failed

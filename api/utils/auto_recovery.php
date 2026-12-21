@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/razorpay_reconcile.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 class AutoRecoveryService
@@ -42,6 +43,16 @@ class AutoRecoveryService
                     'success' => false,
                     'status'  => 'already_completed',
                     'message' => "Order #{$orderId} is already completed/paid",
+                ];
+            }
+
+            // Never email "unpaid/failed" if Razorpay already captured/authorized the payment.
+            $reconciled = reconcileOrderWithRazorpay($pdo, $order);
+            if (!empty($reconciled['verified'])) {
+                return [
+                    'success' => false,
+                    'status'  => 'already_completed',
+                    'message' => "Order #{$orderId} verified as paid on Razorpay",
                 ];
             }
 

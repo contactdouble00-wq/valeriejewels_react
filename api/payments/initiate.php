@@ -368,6 +368,7 @@ try {
             'receipt'  => $orderNumber,
             'notes'    => [
                 'valerie_order_id' => (string)$orderId,
+                'order_number'     => $orderNumber,
                 'customer_phone'   => $customerPhone,
                 'customer_name'    => $customerName,
                 'payment_type'     => $paymentType,
