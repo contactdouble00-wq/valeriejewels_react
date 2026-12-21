@@ -1029,6 +1029,12 @@ function StorefrontContent({
                     </div>
                   )}
 
+                  {(Boolean(content?.heroBanner?.upToDiscountPercent && String(content.heroBanner.upToDiscountPercent).trim().replace(/%+$/, ''))) && (
+                    <div className="text-lg sm:text-xl lg:text-2xl font-extrabold tracking-wide uppercase text-brand-primary leading-tight">
+                      UP TO {String(content.heroBanner.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF
+                    </div>
+                  )}
+
                   {(Boolean(content?.heroBanner?.headline?.trim()) || Boolean(content?.heroBanner?.accentText?.trim())) && (
                     <h1 className="type-hero font-cormorant text-brand-tertiary">
                       {Boolean(content?.heroBanner?.headline?.trim()) && (

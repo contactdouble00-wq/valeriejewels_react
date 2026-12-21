@@ -174,6 +174,7 @@ try {
         ],
         'heroBanner' => [
             'badgeText'       => '',
+            'upToDiscountPercent' => '',
             'headline'        => 'YOUR STYLE,',
             'accentText'      => 'FINISHED BEAUTIFULLY.',
             'subtitle'        => "Thoughtfully crafted jewellery with timeless silhouettes,\nbeautiful detailing, and an effortless feel.",
@@ -189,7 +190,6 @@ try {
         ],
         'jhumkaHero' => [
             'badgeText'  => '🔥 Customer Bestsellers • Most Loved Pieces',
-            'upToDiscountPercent' => '',
             'titleLine1' => 'Our Curated',
             'titleLine2' => 'Bestseller Collection',
             'subtitle'   => 'Our highest rated handcrafted pieces and viral jewelry, curated for everyday luxury and timeless elegance.',

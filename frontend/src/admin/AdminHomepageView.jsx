@@ -80,6 +80,7 @@ const FACTORY_DEFAULTS = {
   },
   heroBanner: {
     badgeText: '',
+    upToDiscountPercent: '',
     headline: 'YOUR STYLE,',
     accentText: 'FINISHED BEAUTIFULLY.',
     subtitle: 'Thoughtfully crafted jewellery with timeless silhouettes,\nbeautiful detailing, and an effortless feel.',
@@ -95,7 +96,6 @@ const FACTORY_DEFAULTS = {
   },
   jhumkaHero: {
     badgeText: '🔥 Customer Bestsellers • Most Loved Pieces',
-    upToDiscountPercent: '',
     titleLine1: 'Our Curated',
     titleLine2: 'Bestseller Collection',
     subtitle: 'Our highest rated handcrafted pieces and viral jewelry, curated for everyday luxury and timeless elegance.',
@@ -2383,6 +2383,11 @@ export default function AdminHomepageView() {
                       <span>{formData.heroBanner.badgeText.trim()}</span>
                     </div>
                   )}
+                  {Boolean(String(formData.heroBanner.upToDiscountPercent ?? '').trim().replace(/%+$/, '')) && (
+                    <div className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-brand-primary leading-tight">
+                      UP TO {String(formData.heroBanner.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF
+                    </div>
+                  )}
                   <h4 className="text-2xl sm:text-3xl font-cormorant font-medium text-brand-tertiary leading-snug">
                     {Boolean(formData.heroBanner.headline?.trim()) && (
                       <>{formData.heroBanner.headline.trim()} </>
@@ -2493,6 +2498,31 @@ export default function AdminHomepageView() {
                     <p className="text-[11px] text-brand-muted">
                       Displayed inside the purple badge directly above the main title.
                     </p>
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-brand-tertiary block">
+                        UP TO [__]% OFF Highlight (Above Headline)
+                      </label>
+                      <span className="text-[10px] text-brand-muted">
+                        {String(formData.heroBanner?.upToDiscountPercent ?? '').trim().replace(/%+$/, '')
+                          ? `Preview: UP TO ${String(formData.heroBanner.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF`
+                          : 'Leave empty to hide'}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">UP TO</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.heroBanner?.upToDiscountPercent ?? ''}
+                        onChange={(e) => updateNested('heroBanner', 'upToDiscountPercent', e.target.value)}
+                        placeholder="e.g. 50"
+                        className="w-28 px-3.5 py-2.5 rounded-xl border border-brand-border text-xs font-bold text-brand-primary focus:outline-none focus:border-brand-primary"
+                      />
+                      <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">% OFF</span>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -3050,31 +3080,6 @@ export default function AdminHomepageView() {
                   placeholder="e.g. 🔥 Customer Bestsellers • Most Loved Pieces"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-xs focus:outline-none focus:border-brand-primary"
                 />
-              </div>
-
-              <div className="sm:col-span-2 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-brand-tertiary block">
-                    UP TO [__]% OFF Highlight (Above Title)
-                  </label>
-                  <span className="text-[10px] text-brand-muted">
-                    {String(formData.jhumkaHero?.upToDiscountPercent ?? '').trim().replace(/%+$/, '')
-                      ? `Preview: UP TO ${String(formData.jhumkaHero.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF`
-                      : 'Leave empty to hide'}
-                  </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">UP TO</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={formData.jhumkaHero?.upToDiscountPercent ?? ''}
-                    onChange={(e) => updateNested('jhumkaHero', 'upToDiscountPercent', e.target.value)}
-                    placeholder="e.g. 50"
-                    className="w-28 px-3.5 py-2.5 rounded-xl border border-brand-border text-xs font-bold text-brand-primary focus:outline-none focus:border-brand-primary"
-                  />
-                  <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">% OFF</span>
-                </div>
               </div>
 
               <div className="space-y-1.5">
