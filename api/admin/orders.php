@@ -20,6 +20,15 @@ if ($method === 'GET') {
     FastrrCheckout::ensureTable($pdo);
     UnifiedCheckoutOrders::sync($pdo);
     $action = $_GET['action'] ?? '';
+    if ($action === 'fastrr_lookup') {
+        $providerId = trim((string)($_GET['provider_order_id'] ?? ''));
+        if (!preg_match('/^[a-zA-Z0-9_-]{12,100}$/', $providerId)) ApiResponse::error('Invalid FasTRR order ID.', 422);
+        $sessions = $pdo->prepare('SELECT id, provider_order_id, order_id, unified_order_id, status, LENGTH(quote_json) AS quote_length FROM fastrr_checkout_sessions WHERE provider_order_id = ?');
+        $sessions->execute([$providerId]);
+        $orders = $pdo->prepare('SELECT id, order_number, gateway, payment_status, order_status, checkout_state, checkout_session_id FROM orders WHERE fastrr_order_id = ?');
+        $orders->execute([$providerId]);
+        ApiResponse::success(['sessions' => $sessions->fetchAll(PDO::FETCH_ASSOC), 'orders' => $orders->fetchAll(PDO::FETCH_ASSOC)]);
+    }
     if ($action === 'fastrr_sessions') {
         require_once dirname(__DIR__) . '/fastrr/service.php';
         FastrrCheckout::ensureTable($pdo);
