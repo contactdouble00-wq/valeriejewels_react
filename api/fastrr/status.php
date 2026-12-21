@@ -13,7 +13,9 @@ try {
     $stmt = $pdo->prepare('SELECT s.provider_order_id, s.status AS session_status, s.abandon_reason, o.order_number, o.payment_status FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = s.order_id WHERE s.id = ?');
     $stmt->execute([$id]); $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row) ApiResponse::error('Session not found.', 404);
-    if (empty($row['order_number']) && !empty($row['provider_order_id']) && ($row['session_status'] ?? 'open') !== 'cancelled') {
+    // A cancelled checkout can still have a captured payment if the provider's
+    // exit event raced its paid event. Always verify the provider order.
+    if (empty($row['order_number']) && !empty($row['provider_order_id'])) {
         $settings = FastrrCheckout::settings($pdo);
         $synced = FastrrCheckout::syncSession($pdo, (string)$row['provider_order_id'], $settings);
         if (!empty($synced['order_id'])) {

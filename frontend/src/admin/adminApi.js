@@ -528,6 +528,14 @@ export const adminApi = {
     return res.data || res;
   },
 
+  async reconcileFastrrOrder(providerOrderId) {
+    const res = await request('/admin/orders.php?action=reconcile_fastrr', {
+      method: 'POST',
+      body: JSON.stringify({ provider_order_id: providerOrderId }),
+    });
+    return res.data || res;
+  },
+
   async markOrderPaymentStatus(orderId, paymentStatus, options = {}) {
     const res = await request('/admin/orders.php?action=mark_payment_status', {
       method: 'POST',

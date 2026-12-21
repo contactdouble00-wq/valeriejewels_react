@@ -616,6 +616,28 @@ if ($method === 'GET') {
 
 $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 $action = $_GET['action'] ?? ($input['action'] ?? '');
+if ($action === 'reconcile_fastrr' && $method === 'POST') {
+    $providerId = trim((string)($input['provider_order_id'] ?? ''));
+    if (!preg_match('/^[a-zA-Z0-9_-]{12,100}$/', $providerId)) ApiResponse::error('A valid FasTRR platform order ID is required.', 422);
+    $settings = FastrrCheckout::settings($pdo);
+    if (empty($settings['fastrr_app_id']) || empty($settings['fastrr_secret_key'])) ApiResponse::error('FasTRR credentials are unavailable.', 503);
+    $json = json_encode(['order_id' => $providerId, 'timestamp' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $response = FastrrCheckout::postSignedJson('https://checkout-api.shiprocket.com/api/v1/custom-platform-order/details', $json, trim($settings['fastrr_app_id']), trim($settings['fastrr_secret_key']));
+    if (($response['http'] ?? 0) !== 200 || empty($response['decoded']['ok']) || !is_array($response['decoded']['result'] ?? null)) {
+        ApiResponse::error('FasTRR could not verify this order. Check the platform order ID and try again.', 502);
+    }
+    try {
+        $returnedId = (string)($response['decoded']['result']['order_id'] ?? '');
+        if ($returnedId !== $providerId) ApiResponse::error('FasTRR returned a different platform order ID.', 409);
+        $result = FastrrCheckout::record($pdo, $response['decoded']['result']);
+        if (!empty($result['ignored'])) ApiResponse::error('FasTRR has not reported this order as paid and completed.', 409);
+        FastrrCheckout::afterRecorded($pdo, $result, $settings);
+        AdminAuth::logActivity($adminUser['id'], 'reconcile_fastrr', 'order', (int)$result['order_id'], ['provider_order_id' => $providerId]);
+        ApiResponse::success($result, 'FasTRR order verified and synchronized.');
+    } catch (InvalidArgumentException $e) {
+        ApiResponse::error('FasTRR order could not be reconciled: ' . $e->getMessage(), 409);
+    }
+}
 if (in_array($action, ['sync_razorpay', 'mark_payment_status', 'sync_shiprocket', 'sync_justshyp', 'sync_shipment', 'update_status'], true)) {
     $guard = $pdo->prepare('SELECT checkout_state FROM orders WHERE id = ?');
     $guard->execute([(int)($input['order_id'] ?? $input['id'] ?? 0)]);

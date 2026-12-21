@@ -149,6 +149,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
 
   // Razorpay live sync state
   const [syncingRzpId, setSyncingRzpId] = useState(null);
+  const [fastrrPlatformId, setFastrrPlatformId] = useState('');
+  const [reconcilingFastrr, setReconcilingFastrr] = useState(false);
   const [updatingPaymentId, setUpdatingPaymentId] = useState(null);
 
   // Status transition state
@@ -1138,6 +1140,23 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     }
   };
 
+  const handleReconcileFastrr = async (event) => {
+    event.preventDefault();
+    const id = fastrrPlatformId.trim();
+    if (!id) return;
+    setReconcilingFastrr(true);
+    try {
+      const result = await adminApi.reconcileFastrrOrder(id);
+      showToast(`Verified FasTRR order ${result.order_number || result.order_id}`);
+      setFastrrPlatformId('');
+      await loadOrders();
+    } catch (error) {
+      showToast(error.message || 'FasTRR order could not be verified');
+    } finally {
+      setReconcilingFastrr(false);
+    }
+  };
+
   const handleMarkPaymentStatus = async (orderId, paymentStatus, customAmt = null) => {
     try {
       setUpdatingPaymentId(orderId);
@@ -1686,6 +1705,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
             <label>Gateway <select aria-label="Gateway" value={gatewayFilter} onChange={e => { setGatewayFilter(e.target.value); setSelectedOrderIds([]); }} className="ml-2 border border-brand-border rounded-lg p-2 bg-white"><option value="all">All</option><option value="razorpay">Razorpay</option><option value="fastrr">Fastrr</option></select></label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={abandonedOnly} onChange={e => { setAbandonedOnly(e.target.checked); setSelectedOrderIds([]); }} />Abandoned only</label>
           </div>
+          <form onSubmit={handleReconcileFastrr} className="flex flex-wrap items-center gap-2 text-xs" aria-label="Verify a FasTRR platform order">
+            <label htmlFor="fastrr-platform-order" className="font-semibold text-brand-tertiary">Missing FasTRR order?</label>
+            <input id="fastrr-platform-order" value={fastrrPlatformId} onChange={e => setFastrrPlatformId(e.target.value)} placeholder="FasTRR platform order ID" className="min-w-56 rounded-lg border border-brand-border bg-white px-3 py-2" />
+            <button type="submit" disabled={reconcilingFastrr || !fastrrPlatformId.trim()} className="rounded-lg bg-brand-tertiary px-3 py-2 font-semibold text-white disabled:opacity-50">{reconcilingFastrr ? 'Verifying…' : 'Verify with FasTRR'}</button>
+          </form>
           {/* Filter Toolbar */}
           <div className="bg-white rounded-2xl p-4 border border-brand-border space-y-4 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
