@@ -31,6 +31,8 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
 
   // Header element visibility checks (strictly driven by Admin Panel; hidden if empty)
   const hasBadge = Boolean(jHero.badgeText?.trim());
+  const upToDiscountValue = String(jHero.upToDiscountPercent ?? '').trim().replace(/%+$/, '');
+  const hasUpToDiscount = Boolean(upToDiscountValue);
   const hasTitle1 = Boolean(jHero.titleLine1?.trim());
   const hasTitle2 = Boolean(jHero.titleLine2?.trim());
   const hasTitle = hasTitle1 || hasTitle2;
@@ -41,7 +43,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
   const showAmazon = content?.amazonStore?.enabled !== false;
   const hasDesktopBadges = hasPill1 || hasPill2 || hasPill3 || showAmazon;
   const hasMobileBadges = hasPill1 || hasPill2 || hasPill3;
-  const hasHeaderContent = hasBadge || hasTitle || hasSubtitle || hasDesktopBadges || hasMobileBadges;
+  const hasHeaderContent = hasBadge || hasUpToDiscount || hasTitle || hasSubtitle || hasDesktopBadges || hasMobileBadges;
 
   // Guarantee strip visibility checks (hidden if empty)
   const hasOfferPrefix = Boolean(strip.promoPrefix?.trim());
@@ -106,7 +108,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
       {/* Hero Ad Header Banner (Driven directly by Admin Panel; hidden if empty) */}
       {hasHeaderContent && (
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-6 border-b border-brand-border/60 pb-4 sm:pb-6">
-          {(hasBadge || hasTitle || hasSubtitle) && (
+          {(hasBadge || hasUpToDiscount || hasTitle || hasSubtitle) && (
             <div className="space-y-2 sm:space-y-3 max-w-2xl">
               {/* Badge */}
               {hasBadge && (
@@ -115,6 +117,13 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                   <span className="font-bold whitespace-normal leading-tight text-left">
                     {jHero.badgeText.trim()}
                   </span>
+                </div>
+              )}
+
+              {/* Up To % Off Highlight */}
+              {hasUpToDiscount && (
+                <div className="text-base sm:text-xl lg:text-2xl font-extrabold tracking-wide uppercase text-brand-primary leading-tight">
+                  UP TO {upToDiscountValue}% OFF
                 </div>
               )}
 

@@ -95,6 +95,7 @@ const FACTORY_DEFAULTS = {
   },
   jhumkaHero: {
     badgeText: '🔥 Customer Bestsellers • Most Loved Pieces',
+    upToDiscountPercent: '',
     titleLine1: 'Our Curated',
     titleLine2: 'Bestseller Collection',
     subtitle: 'Our highest rated handcrafted pieces and viral jewelry, curated for everyday luxury and timeless elegance.',
@@ -3049,6 +3050,31 @@ export default function AdminHomepageView() {
                   placeholder="e.g. 🔥 Customer Bestsellers • Most Loved Pieces"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-brand-border text-xs focus:outline-none focus:border-brand-primary"
                 />
+              </div>
+
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-brand-tertiary block">
+                    UP TO [__]% OFF Highlight (Above Title)
+                  </label>
+                  <span className="text-[10px] text-brand-muted">
+                    {String(formData.jhumkaHero?.upToDiscountPercent ?? '').trim().replace(/%+$/, '')
+                      ? `Preview: UP TO ${String(formData.jhumkaHero.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF`
+                      : 'Leave empty to hide'}
+                  </span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">UP TO</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formData.jhumkaHero?.upToDiscountPercent ?? ''}
+                    onChange={(e) => updateNested('jhumkaHero', 'upToDiscountPercent', e.target.value)}
+                    placeholder="e.g. 50"
+                    className="w-28 px-3.5 py-2.5 rounded-xl border border-brand-border text-xs font-bold text-brand-primary focus:outline-none focus:border-brand-primary"
+                  />
+                  <span className="text-xs font-extrabold text-brand-tertiary uppercase tracking-wide">% OFF</span>
+                </div>
               </div>
 
               <div className="space-y-1.5">

@@ -189,6 +189,7 @@ try {
         ],
         'jhumkaHero' => [
             'badgeText'  => '🔥 Customer Bestsellers • Most Loved Pieces',
+            'upToDiscountPercent' => '',
             'titleLine1' => 'Our Curated',
             'titleLine2' => 'Bestseller Collection',
             'subtitle'   => 'Our highest rated handcrafted pieces and viral jewelry, curated for everyday luxury and timeless elegance.',
