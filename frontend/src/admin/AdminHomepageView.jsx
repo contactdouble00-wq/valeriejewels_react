@@ -2388,13 +2388,13 @@ export default function AdminHomepageView() {
                       UP TO {String(formData.heroBanner.upToDiscountPercent).trim().replace(/%+$/, '')}% OFF
                     </div>
                   )}
-                  <h4 className="text-2xl sm:text-3xl font-cormorant font-medium text-brand-tertiary leading-snug">
+                  <h4 className="text-2xl sm:text-3xl home-hero-headline text-brand-tertiary">
                     {Boolean(formData.heroBanner.headline?.trim()) && (
                       <>{formData.heroBanner.headline.trim()} </>
                     )}
                     {Boolean(formData.heroBanner.headline?.trim()) && Boolean(formData.heroBanner.accentText?.trim()) && <br />}
                     {Boolean(formData.heroBanner.accentText?.trim()) && (
-                      <span className="font-cormorant font-normal text-brand-primary">{formData.heroBanner.accentText.trim()}</span>
+                      <span className="text-brand-primary">{formData.heroBanner.accentText.trim()}</span>
                     )}
                   </h4>
                   {Boolean(formData.heroBanner.subtitle?.trim()) && (

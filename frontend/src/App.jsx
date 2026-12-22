@@ -1036,13 +1036,13 @@ function StorefrontContent({
                   )}
 
                   {(Boolean(content?.heroBanner?.headline?.trim()) || Boolean(content?.heroBanner?.accentText?.trim())) && (
-                    <h1 className="type-hero font-cormorant text-brand-tertiary">
+                    <h1 className="type-hero home-hero-headline text-brand-tertiary">
                       {Boolean(content?.heroBanner?.headline?.trim()) && (
                         <>{content.heroBanner.headline.trim()} </>
                       )}
                       {Boolean(content?.heroBanner?.headline?.trim()) && Boolean(content?.heroBanner?.accentText?.trim()) && <br />}
                       {Boolean(content?.heroBanner?.accentText?.trim()) && (
-                        <span className="font-cormorant font-normal text-brand-primary tracking-[0.02em]">
+                        <span className="text-brand-primary">
                           {content.heroBanner.accentText.trim()}
                         </span>
                       )}
