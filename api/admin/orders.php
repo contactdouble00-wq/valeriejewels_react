@@ -573,7 +573,7 @@ if ($method === 'GET') {
 
     // Preserve RTO status for reporting; never rewrite fulfillment facts during a list request.
 
-    // Autonomous payment recovery sweep: automatically emails pending (>5 mins) and failed orders
+    // Autonomous payment recovery sweep: emails eligible checkouts after six hours.
     try {
         AutoRecoveryService::runSweep(10, 5, false);
     } catch (Throwable $sweepEx) {}
@@ -584,6 +584,8 @@ if ($method === 'GET') {
         SELECT 
             o.*,
             (SELECT COUNT(*) FROM email_logs WHERE order_id = o.id) AS emails_sent_count,
+            (SELECT COUNT(*) FROM email_logs WHERE order_id = o.id AND email_type IN ('order_failed', 'payment_reminder') AND status IN ('sent', 'simulated')) AS recovery_emails_sent_count,
+            (SELECT abandoned_at FROM fastrr_checkout_sessions WHERE id = o.checkout_session_id LIMIT 1) AS fastrr_abandoned_at,
             (SELECT email_type FROM email_logs WHERE order_id = o.id ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_type,
             (SELECT sent_at FROM email_logs WHERE order_id = o.id ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_email_sent_at,
             (SELECT GROUP_CONCAT(DISTINCT email_type) FROM email_logs WHERE order_id = o.id) AS sent_email_types,
@@ -610,6 +612,10 @@ if ($method === 'GET') {
     $stmt->execute($params);
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
     foreach ($orders as &$row) {
+        $started = strtotime((string)($row['created_at'] ?? '')) ?: 0;
+        if ($row['gateway'] === 'fastrr') $started = max($started, (int)($row['fastrr_abandoned_at'] ?? 0));
+        elseif (in_array($row['payment_status'] ?? '', ['failed', 'unpaid'], true)) $started = max($started, strtotime((string)($row['updated_at'] ?? '')) ?: 0);
+        $row['recovery_send_at'] = $started > 0 ? gmdate('Y-m-d\TH:i:s\Z', $started + AutoRecoveryService::RECOVERY_DELAY_SECONDS) : null;
         if (!empty($row['checkout_snapshot'])) {
             $snapshot = json_decode($row['checkout_snapshot'], true) ?: [];
             $first = $snapshot['items'][0] ?? [];

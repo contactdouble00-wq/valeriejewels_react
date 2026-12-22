@@ -47,6 +47,11 @@ import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
+  const [recoveryClock, setRecoveryClock] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setRecoveryClock(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [gatewayFilter, setGatewayFilter] = useState('all');
   const [abandonedOnly, setAbandonedOnly] = useState(false);
   const [checkoutSessions, setCheckoutSessions] = useState([]);
@@ -1541,6 +1546,19 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     }
   };
 
+  const recoveryCountdown = (order) => {
+    if (!order.recovery_send_at || !['pending', 'failed', 'unpaid'].includes(order.payment_status)
+      || ['confirmed', 'shipped', 'delivered', 'cancelled'].includes(order.order_status)
+      || order.payment_type === 'cod' || Number(order.recovery_emails_sent_count) > 0
+      || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(order.customer_email || '')
+      || String(order.customer_email).toLowerCase().endsWith('@valerieclient.in')) return null;
+    const minutes = Math.ceil((new Date(order.recovery_send_at).getTime() - recoveryClock) / 60000);
+    if (!Number.isFinite(minutes)) return null;
+    return minutes > 0
+      ? `Recovery email in ${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+      : 'Recovery email due · next sweep';
+  };
+
   const openCancelModal = (order) => {
     if (!order) return;
     setCancelRefundType('no_refund');
@@ -2326,6 +2344,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             <span className="whitespace-nowrap">Prepaid</span>
                           )}
                         </div>
+                        {recoveryCountdown(ord) && (
+                          <div className="flex items-center gap-1 text-[10px] font-medium text-amber-700" title={`Eligible after ${formatDateTime(ord.recovery_send_at)}; sent on the next recovery run`}>
+                            <Clock className="w-3 h-3" />{recoveryCountdown(ord)}
+                          </div>
+                        )}
                       </div>
                     </td>
 
@@ -2961,6 +2984,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                 <span>Prepaid</span>
                               )}
                             </div>
+                            {recoveryCountdown(ord) && (
+                              <div className="flex items-center gap-1 text-[10px] font-medium text-amber-700" title={`Eligible after ${formatDateTime(ord.recovery_send_at)}; sent on the next recovery run`}>
+                                <Clock className="w-3 h-3" />{recoveryCountdown(ord)}
+                              </div>
+                            )}
                           </div>
                         </td>
 

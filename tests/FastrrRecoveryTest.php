@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../api/fastrr/recovery.php';
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo->exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, payment_status TEXT)');
 $pdo->exec('CREATE TABLE email_logs (id INTEGER PRIMARY KEY, checkout_session_id TEXT, email_type TEXT, status TEXT)');
 FastrrCheckout::ensureTable($pdo);
 $id = str_repeat('a', 64);
@@ -10,6 +11,9 @@ $check(fn() => FastrrRecovery::send($pdo, $id, 'order_confirmation'));
 $pdo->exec("UPDATE fastrr_checkout_sessions SET status = 'completed' WHERE id = '$id'");
 $check(fn() => FastrrRecovery::send($pdo, $id));
 $pdo->exec("UPDATE fastrr_checkout_sessions SET status = 'cancelled' WHERE id = '$id'");
+$scheduled = FastrrRecovery::send($pdo, $id);
+if (($scheduled['status'] ?? '') !== 'scheduled' || FastrrRecovery::sweep($pdo) !== 0) throw new RuntimeException('Recovery email was not delayed');
+$pdo->prepare('UPDATE fastrr_checkout_sessions SET created_at = ? WHERE id = ?')->execute([time() - 7 * 3600, $id]);
 $pdo->exec("INSERT INTO email_logs (checkout_session_id, email_type, status) VALUES ('$id', 'order_failed', 'sent')");
 $result = FastrrRecovery::send($pdo, $id);
 if (($result['status'] ?? '') !== 'skipped' || FastrrRecovery::sweep($pdo) !== 0) throw new RuntimeException('Recovery email deduplication failed');

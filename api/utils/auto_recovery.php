@@ -11,10 +11,11 @@ require_once dirname(__DIR__) . '/config/database.php';
 
 class AutoRecoveryService
 {
+    public const RECOVERY_DELAY_SECONDS = 21600;
     private static string $lockFile = __DIR__ . '/.auto_recovery_sweep.lock';
 
     /**
-     * Send recovery email for a single specific order immediately.
+     * Schedule automatic recovery for a single order, or send it when due.
      * Used by report_failed.php, webhook.php, and admin status updates.
      */
     public static function sendForOrder(int $orderId, ?string $reason = null, bool $force = false): array
@@ -44,6 +45,17 @@ class AutoRecoveryService
                     'status'  => 'already_completed',
                     'message' => "Order #{$orderId} is already completed/paid",
                 ];
+            }
+
+            // Staff can explicitly send now; automatic recovery waits six hours.
+            if (!$force) {
+                $started = strtotime((string)($order['created_at'] ?? '')) ?: time();
+                if (in_array($order['payment_status'] ?? '', ['failed', 'unpaid'], true)) {
+                    $started = max($started, strtotime((string)($order['updated_at'] ?? '')) ?: 0);
+                }
+                if (time() < $started + self::RECOVERY_DELAY_SECONDS) {
+                    return ['success' => true, 'status' => 'scheduled', 'send_after' => gmdate('Y-m-d\TH:i:s\Z', $started + self::RECOVERY_DELAY_SECONDS)];
+                }
             }
 
             // Never email "unpaid/failed" if Razorpay already captured/authorized the payment.
@@ -129,20 +141,10 @@ class AutoRecoveryService
                 ];
             }
 
-            // Build time filter:
-            // 1) Failed orders are eligible immediately (0 mins).
-            // 2) Pending/unpaid orders are eligible after $minPendingMinutes grace period.
-            if ($driver === 'sqlite') {
-                $timeCondition = "(
-                    (o.payment_status = 'failed' OR o.order_status = 'failed')
-                    OR o.created_at <= datetime('now', '-{$minPendingMinutes} minutes')
-                )";
-            } else {
-                $timeCondition = "(
-                    (o.payment_status = 'failed' OR o.order_status = 'failed')
-                    OR o.created_at <= DATE_SUB(NOW(), INTERVAL {$minPendingMinutes} MINUTE)
-                )";
-            }
+            // Both failed and pending payments must wait six hours.
+            $minPendingMinutes = max(360, $minPendingMinutes);
+            $timeCondition = 'o.created_at <= ?';
+            $cutoff = date('Y-m-d H:i:s', time() - $minPendingMinutes * 60);
 
             $query = "
                 SELECT o.id, o.order_number, o.customer_name, o.customer_email, o.customer_phone, 
@@ -165,7 +167,7 @@ class AutoRecoveryService
                 LIMIT " . (int)$limit;
 
             $stmt = $pdo->prepare($query);
-            $stmt->execute();
+            $stmt->execute([$cutoff]);
             $eligibleOrders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $dispatched = [];
@@ -190,9 +192,9 @@ class AutoRecoveryService
                         ? 'Payment authorization was interrupted or cancelled'
                         : 'Pending checkout completion — reserved pieces';
 
-                    $res = MailerService::sendOrderFailed($ordId, $reason, false);
+                    $res = self::sendForOrder($ordId, $reason, false);
 
-                    if (!empty($res['success'])) {
+                    if (($res['status'] ?? '') === 'sent') {
                         $dispatched[] = [
                             'order_id'       => $ordId,
                             'order_number'   => $ord['order_number'],
@@ -200,6 +202,8 @@ class AutoRecoveryService
                             'status'         => $res['status'] ?? 'sent',
                             'log_id'         => $res['log_id'] ?? null,
                         ];
+                    } elseif (in_array($res['status'] ?? '', ['already_completed', 'skipped', 'scheduled'], true)) {
+                        $skipped[] = ['order_id' => $ordId, 'order_number' => $ord['order_number'], 'reason' => $res['status']];
                     } else {
                         $failed[] = [
                             'order_id'       => $ordId,

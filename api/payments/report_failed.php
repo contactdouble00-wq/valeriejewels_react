@@ -1,8 +1,7 @@
 <?php
 /**
- * VALERIE JEWELS — Instant Payment Failure / Drop-Off Reporter
- * Automatically marks order as failed and immediately dispatches the luxury recovery email.
- * Runs with ignore_user_abort to ensure email delivery even if user closes the tab or navigates.
+ * VALERIE JEWELS — Payment Failure / Drop-Off Reporter
+ * Marks the order as failed; automatic recovery is sent after the grace period.
  */
 
 ignore_user_abort(true);
@@ -78,7 +77,7 @@ try {
     ");
     $upStmt->execute([':id' => $order['id']]);
 
-    // Dispatch luxury conversion email via AutoRecoveryService (strictly idempotent)
+    // Schedule automatic recovery via AutoRecoveryService (strictly idempotent).
     $emailResult = AutoRecoveryService::sendForOrder((int)$order['id'], $reason);
 
     ApiResponse::success([
@@ -86,10 +85,10 @@ try {
         'order_number'   => $order['order_number'],
         'payment_status' => 'failed',
         'order_status'   => 'failed',
-        'email_sent'     => !empty($emailResult['success']),
+        'email_sent'     => ($emailResult['status'] ?? '') === 'sent',
         'email_status'   => $emailResult['status'] ?? 'unknown',
         'log_id'         => $emailResult['log_id'] ?? null,
-    ], 'Payment failure noted and automatic customer recovery dispatched');
+    ], 'Payment failure noted; customer recovery scheduled');
 
 } catch (Throwable $e) {
     ApiResponse::error('Failed to process payment status update: ' . $e->getMessage(), 500);
