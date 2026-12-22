@@ -341,8 +341,8 @@ if ($action === 'duplicate') {
     $newName = $orig['name'] . ' (Copy)';
 
     $insStmt = $pdo->prepare("
-        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title, feed_color, feed_size, feed_gender, feed_age_group)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
     $insStmt->execute([
         $orig['category_id'],
@@ -363,6 +363,10 @@ if ($action === 'duplicate') {
         $newName,
         $orig['meta_description'],
         $orig['card_title'] ?? '',
+        $orig['feed_color'] ?? null,
+        $orig['feed_size'] ?? null,
+        $orig['feed_gender'] ?? null,
+        $orig['feed_age_group'] ?? null,
     ]);
     $newProductId = $pdo->lastInsertId();
 
@@ -531,7 +535,11 @@ if ($isUpdateAction) {
             video_url = :vid,
             is_active = :active,
             meta_title = :meta_t,
-            meta_description = :meta_d
+            meta_description = :meta_d,
+            feed_color = :feed_color,
+            feed_size = :feed_size,
+            feed_gender = :feed_gender,
+            feed_age_group = :feed_age_group
         WHERE id = :id
     ");
 
@@ -566,6 +574,10 @@ if ($isUpdateAction) {
         ':active'     => isset($input['is_active']) ? (int)$input['is_active'] : 1,
         ':meta_t'     => $input['meta_title'] ?? '',
         ':meta_d'     => $input['meta_description'] ?? '',
+        ':feed_color' => trim((string)($input['feed_color'] ?? '')) ?: null,
+        ':feed_size' => trim((string)($input['feed_size'] ?? '')) ?: null,
+        ':feed_gender' => in_array($input['feed_gender'] ?? '', ['male', 'female', 'unisex'], true) ? $input['feed_gender'] : null,
+        ':feed_age_group' => in_array($input['feed_age_group'] ?? '', ['newborn', 'infant', 'toddler', 'kids', 'adult'], true) ? $input['feed_age_group'] : null,
     ]);
 
     // Update images if provided
@@ -741,8 +753,8 @@ if ($method === 'POST') {
     $pairsCount = isset($input['pairs_count']) && $input['pairs_count'] !== '' ? (int)$input['pairs_count'] : null;
 
     $stmt = $pdo->prepare("
-        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, pairs_count, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title)
-        VALUES (:cat, :name, :slug, :short_desc, :desc, :mrp, :price, :cost, :sku, :stock, :pairs, :anti, :mat, :best, :vid, :active, :meta_t, :meta_d, :card_title)
+        INSERT INTO products (category_id, name, slug, short_description, description, mrp, price, cost_price, sku, stock_quantity, pairs_count, is_anti_tarnish, material, is_bestseller, video_url, is_active, meta_title, meta_description, card_title, feed_color, feed_size, feed_gender, feed_age_group)
+        VALUES (:cat, :name, :slug, :short_desc, :desc, :mrp, :price, :cost, :sku, :stock, :pairs, :anti, :mat, :best, :vid, :active, :meta_t, :meta_d, :card_title, :feed_color, :feed_size, :feed_gender, :feed_age_group)
     ");
     $finalVideoUrl = !empty($input['video_url']) ? preg_replace('#^(https?://[^/]+)?/uploads/#i', '$1/api/uploads/', trim($input['video_url'])) : null;
     if (empty($finalVideoUrl) && !empty($input['images']) && is_array($input['images'])) {
@@ -775,6 +787,10 @@ if ($method === 'POST') {
         ':active'     => isset($input['is_active']) ? (int)$input['is_active'] : 1,
         ':meta_t'     => $input['meta_title'] ?? ($name . ' | Valerie Jewels'),
         ':meta_d'     => $input['meta_description'] ?? ($input['short_description'] ?? ''),
+        ':feed_color' => trim((string)($input['feed_color'] ?? '')) ?: null,
+        ':feed_size' => trim((string)($input['feed_size'] ?? '')) ?: null,
+        ':feed_gender' => in_array($input['feed_gender'] ?? '', ['male', 'female', 'unisex'], true) ? $input['feed_gender'] : null,
+        ':feed_age_group' => in_array($input['feed_age_group'] ?? '', ['newborn', 'infant', 'toddler', 'kids', 'adult'], true) ? $input['feed_age_group'] : null,
     ]);
 
     $newId = $pdo->lastInsertId();

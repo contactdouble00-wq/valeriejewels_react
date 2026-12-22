@@ -988,6 +988,10 @@ export default function AdminProductsView({ currentUser }) {
                 slug: isMystery ? 'luxury-mystery-jar-surprise-jewelry' : '',
                 meta_title: isMystery ? 'Luxury Mystery Jar | Valerie Jewels' : '',
                 meta_description: '',
+                feed_color: '',
+                feed_size: '',
+                feed_gender: '',
+                feed_age_group: '',
                 images: [],
                 variants: isMystery
                   ? [
@@ -2237,6 +2241,40 @@ export default function AdminProductsView({ currentUser }) {
                         className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3 py-2 text-brand-tertiary"
                       />
                       <p className="text-[10px] text-brand-muted">Shown in Google search results. Aim for 120–160 characters.</p>
+                    </div>
+                    <div className="border-t border-brand-border pt-4 space-y-3">
+                      <div>
+                        <p className="font-semibold text-brand-tertiary">Google product feed attributes</p>
+                        <p className="text-[10px] text-brand-muted">Only fill attributes that describe this product. Blank fields are omitted from the feed.</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {[
+                          ['feed_color', 'Colour', 'e.g. Silver'],
+                          ['feed_size', 'Size', 'e.g. One size'],
+                        ].map(([field, label, placeholder]) => (
+                          <label key={field} className="space-y-1">
+                            <span className="font-semibold text-brand-tertiary">{label}</span>
+                            <input type="text" value={editingProduct[field] || ''}
+                              onChange={(e) => setEditingProduct({ ...editingProduct, [field]: e.target.value })}
+                              placeholder={placeholder} maxLength={120}
+                              className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3 py-2 text-brand-tertiary" />
+                          </label>
+                        ))}
+                        {[
+                          ['feed_gender', 'Gender', ['Male', 'Female', 'Unisex']],
+                          ['feed_age_group', 'Age group', ['Newborn', 'Infant', 'Toddler', 'Kids', 'Adult']],
+                        ].map(([field, label, choices]) => (
+                          <label key={field} className="space-y-1">
+                            <span className="font-semibold text-brand-tertiary">{label}</span>
+                            <select value={editingProduct[field] || ''}
+                              onChange={(e) => setEditingProduct({ ...editingProduct, [field]: e.target.value })}
+                              className="w-full bg-[#FAF8FC] border border-brand-border rounded-xl px-3 py-2 text-brand-tertiary">
+                              <option value="">Not specified</option>
+                              {choices.map((choice) => <option key={choice} value={choice.toLowerCase()}>{choice}</option>)}
+                            </select>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}

@@ -90,6 +90,7 @@ Options -Indexes
 
   # 3. XML Sitemap rewrite for Google Search Console (Always dynamic generator)
   RewriteRule ^sitemap(_index)?\.xml$ api/sitemap.php [L,NC]
+  RewriteRule ^merchant-feed\.xml$ api/merchant_feed.php [L,NC]
 
   # 4. Pass PHP API requests straight to the backend without rewriting to index.html
   RewriteCond %{REQUEST_URI} ^/api [NC,OR]

@@ -14,7 +14,7 @@ class Database {
     private static bool $sqliteTablesChecked = false;
     private static bool $mysqlTablesChecked = false;
     // Bump when adding new DDL migrations inside ensureTablesExist().
-    private const MYSQL_SCHEMA_VERSION = '2026_12_12_fastrr_email_v1';
+    private const MYSQL_SCHEMA_VERSION = '2026_12_12_merchant_feed_v1';
 
     /**
      * Retrieve the active PDO database connection singleton.
@@ -179,6 +179,10 @@ class Database {
             // Ensure pairs_count and SEO/video columns exist in products table
             $productCols = [
                 "ALTER TABLE `products` ADD COLUMN `card_title` VARCHAR(120) NOT NULL DEFAULT ''",
+                "ALTER TABLE `products` ADD COLUMN `feed_color` VARCHAR(120) DEFAULT NULL",
+                "ALTER TABLE `products` ADD COLUMN `feed_size` VARCHAR(120) DEFAULT NULL",
+                "ALTER TABLE `products` ADD COLUMN `feed_gender` VARCHAR(20) DEFAULT NULL",
+                "ALTER TABLE `products` ADD COLUMN `feed_age_group` VARCHAR(20) DEFAULT NULL",
                 "ALTER TABLE `products` ADD COLUMN `pairs_count` INT UNSIGNED DEFAULT NULL AFTER `stock_quantity`",
                 "ALTER TABLE `products` ADD COLUMN `meta_title` VARCHAR(255) DEFAULT NULL AFTER `is_active`",
                 "ALTER TABLE `products` ADD COLUMN `meta_description` TEXT DEFAULT NULL AFTER `meta_title`",
@@ -517,6 +521,10 @@ class Database {
                 "ALTER TABLE orders ADD COLUMN gateway TEXT NOT NULL DEFAULT 'razorpay'",
                 "ALTER TABLE email_logs ADD COLUMN checkout_session_id TEXT DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN card_title TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE products ADD COLUMN feed_color TEXT DEFAULT NULL",
+                "ALTER TABLE products ADD COLUMN feed_size TEXT DEFAULT NULL",
+                "ALTER TABLE products ADD COLUMN feed_gender TEXT DEFAULT NULL",
+                "ALTER TABLE products ADD COLUMN feed_age_group TEXT DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN pairs_count INTEGER DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN meta_title TEXT DEFAULT NULL",
                 "ALTER TABLE products ADD COLUMN meta_description TEXT DEFAULT NULL",
