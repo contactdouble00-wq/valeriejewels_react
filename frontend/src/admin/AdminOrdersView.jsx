@@ -2138,8 +2138,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       {/* Orders Table */}
       <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-left text-xs min-w-[960px]">
-            <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase">
+          <table className="w-full table-fixed text-left text-sm min-w-[960px]">
+            <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[11px] uppercase">
               <tr>
                 <th className="py-3 px-2 w-[4%] text-center align-middle">
                   <input
@@ -2152,11 +2152,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     className="w-4 h-4 rounded border-gray-300 text-brand-primary focus:ring-brand-primary cursor-pointer accent-[#8366B0]"
                   />
                 </th>
-                <th className="py-3 px-2 w-[19%] align-middle">Order & Tags</th>
-                <th className="py-3 px-2 w-[14%] align-middle">Customer</th>
+                <th className="py-3 px-2 w-[19%] min-[1800px]:w-[22%] align-middle">Order & Tags</th>
+                <th className="py-3 px-2 w-[14%] min-[1800px]:w-[15%] align-middle">Customer</th>
                 <th className="py-3 px-2 w-[15%] align-middle">Payment</th>
                 <th className="py-3 px-2 w-[19%] align-middle">Fulfillment & Tracking</th>
-                <th className="py-3 px-2 w-[29%] text-right align-middle">Actions</th>
+                <th className="py-3 px-2 w-[29%] min-[1800px]:w-[25%] text-right align-middle">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-border/60">
@@ -2247,7 +2247,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   : '/v-logo.png'
                               }
                               alt={ord.first_item_name || 'Ordered item'}
-                              className="w-11 h-11 object-cover group-hover:scale-105 transition-transform duration-200"
+                              className="w-12 h-12 object-cover group-hover:scale-105 transition-transform duration-200"
                               onError={(e) => {
                                 if (e.target.src.includes('/uploads/') && !e.target.src.includes('/api/uploads/')) {
                                   e.target.src = e.target.src.replace('/uploads/', '/api/uploads/');
@@ -2268,11 +2268,11 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             {['pending', 'failed'].includes(ord.payment_status) && <img src={`/assets/payment-gateways/${ord.gateway === 'fastrr' ? 'fastrr.svg' : 'razorpay.png'}`} alt={ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'} title={`Abandoned via ${ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'}`} className="w-7 h-7 object-contain rounded border border-brand-border bg-white p-1" />}
                           </div>
                           {ord.first_item_name && (
-                            <div className="text-[11px] font-medium text-brand-tertiary truncate" title={ord.first_item_name}>
+                            <div className="text-xs font-medium text-brand-tertiary truncate" title={ord.first_item_name}>
                               {ord.first_item_name}
                             </div>
                           )}
-                          <div className="text-[10px] text-brand-muted">
+                          <div className="text-[11px] text-brand-muted">
                             {formatDateTime(ord.created_at)}
                             {Number(ord.items_count) > 1 && (
                               <span className="ml-1.5 px-1.5 py-0.2 bg-gray-100 text-gray-700 rounded font-semibold text-[9px]">
@@ -2294,8 +2294,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     <td className="py-3 px-2 align-middle break-words">
                       <div className="space-y-0.5">
                         <div className="font-semibold text-brand-tertiary">{ord.customer_name || 'Customer not provided'}</div>
-                        <div className="text-[10px] text-brand-muted">{ord.customer_phone}</div>
-                        <div className="text-[10px] text-brand-muted">{ord.city}, {ord.pincode}</div>
+                        <div className="text-[11px] text-brand-muted">{ord.customer_phone}</div>
+                        <div className="text-[11px] text-brand-muted">{ord.city}, {ord.pincode}</div>
                       </div>
                     </td>
 
@@ -2308,7 +2308,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           </span>
                           {renderPaymentStatusBadge(ord)}
                         </div>
-                        <div className="text-[11px] text-brand-muted">
+                        <div className="text-xs text-brand-muted">
                           {ord.payment_type === 'partial' ? (
                             (ord.payment_status === 'partial_paid' || ord.payment_status === 'paid') ? (
                               <span className="text-emerald-700 font-medium">₹{Number(ord.amount_paid_upfront)} advance paid · ₹{Number(ord.amount_due_on_delivery)} due</span>
@@ -2393,9 +2393,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             })}
                             title="View Product Image (Assurance Preview)"
                             aria-label="View product image"
-                            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-brand-primary hover:text-white border border-brand-border text-brand-muted transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+                            className="w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg bg-gray-100 hover:bg-brand-primary hover:text-white border border-brand-border text-brand-muted transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-4 h-4" />
                           </button>
                         )}
                         {/* Push SR */}
@@ -2418,7 +2418,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   : 'Push order directly to Shiprocket live panel')
                           }
                           aria-label={ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-') ? 'Re-sync with Shiprocket' : 'Sync to Shiprocket'}
-                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
+                          className={`w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
                             ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-')
                               ? 'bg-emerald-50 hover:bg-emerald-600 hover:text-white border-emerald-200 text-emerald-700'
                               : 'bg-white hover:bg-gray-100 border-brand-border text-brand-tertiary'
@@ -2445,7 +2445,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                               : 'Sync order directly to JustShyp panel'
                           }
                           aria-label={ord.delivery_provider === 'justshyp' && ord.provider_awb ? 'Re-sync with JustShyp' : 'Sync to JustShyp'}
-                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
+                          className={`w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
                             ord.delivery_provider === 'justshyp' && ord.provider_awb
                               ? 'bg-blue-50 hover:bg-blue-600 hover:text-white border-blue-300 text-blue-700'
                               : 'bg-blue-600 hover:bg-blue-700 active:scale-95 text-white border-blue-600 shadow-sm'
@@ -2460,9 +2460,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             disabled={syncingRzpId === ord.id}
                             title="Check live Razorpay API to verify if payment was received"
                             aria-label="Verify payment with Razorpay"
-                            className="w-8 h-8 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white border border-purple-200 text-purple-700 transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
+                            className="w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white border border-purple-200 text-purple-700 transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
                           >
-                            <RefreshCw className={`w-3.5 h-3.5 ${syncingRzpId === ord.id ? 'animate-spin' : ''}`} />
+                            <RefreshCw className={`w-4 h-4 ${syncingRzpId === ord.id ? 'animate-spin' : ''}`} />
                           </button>
                         )}
                         <button
@@ -2471,9 +2471,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           disabled={Boolean(ord.checkout_state) && !ord.customer_email}
                           title={`Customer Emails: ${ord.emails_sent_count || 0} sent (Click to view history & sent types)`}
                           aria-label={`Customer emails, ${ord.emails_sent_count || 0} sent`}
-                          className="w-11 h-8 rounded-lg bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-colors inline-flex items-center justify-center gap-0.5 cursor-pointer group shrink-0 disabled:opacity-50"
+                          className="w-11 h-8 min-[1800px]:w-12 min-[1800px]:h-10 rounded-lg bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-colors inline-flex items-center justify-center gap-0.5 cursor-pointer group shrink-0 disabled:opacity-50"
                         >
-                          <SendHorizontal className="w-3 h-3 group-hover:scale-110 transition-transform" />
+                          <SendHorizontal className="w-4 h-4 group-hover:scale-110 transition-transform" />
                           <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                             Number(ord.emails_sent_count || 0) > 0
                               ? 'bg-purple-600 text-white group-hover:bg-white group-hover:text-purple-700'
@@ -2487,18 +2487,18 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           onClick={() => inspectOrder(ord.id)}
                           title="Inspect order"
                           aria-label="Inspect order"
-                          className="w-8 h-8 rounded-lg bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
+                          className="w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => openDeleteModal(ord)}
                           title="Delete Order Permanently"
                           aria-label="Delete order"
-                          className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
+                          className="w-8 h-8 min-[1800px]:w-10 min-[1800px]:h-10 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
