@@ -2138,10 +2138,10 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       {/* Orders Table */}
       <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[1480px]">
+          <table className="w-full table-fixed text-left text-xs min-w-[960px]">
             <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase">
               <tr>
-                <th className="py-3.5 px-3 w-12 min-w-[48px] max-w-[48px] text-center align-middle">
+                <th className="py-3 px-2 w-[4%] text-center align-middle">
                   <input
                     type="checkbox"
                     ref={(el) => { if (el) el.indeterminate = isSomeSelected; }}
@@ -2152,24 +2152,23 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     className="w-4 h-4 rounded border-gray-300 text-brand-primary focus:ring-brand-primary cursor-pointer accent-[#8366B0]"
                   />
                 </th>
-                <th className="py-3.5 px-4 min-w-[240px] align-middle">Order # & Tags</th>
-                <th className="py-3.5 px-4 min-w-[170px] align-middle">Customer</th>
-                <th className="py-3.5 px-4 min-w-[180px] align-middle">Payment Breakdown</th>
-                <th className="py-3.5 px-4 min-w-[140px] text-center align-middle">Fulfillment Status</th>
-                <th className="py-3.5 px-4 min-w-[170px] align-middle">AWB Tracking</th>
-                <th className="py-3.5 px-4 min-w-[540px] text-right align-middle">Actions</th>
+                <th className="py-3 px-2 w-[19%] align-middle">Order & Tags</th>
+                <th className="py-3 px-2 w-[14%] align-middle">Customer</th>
+                <th className="py-3 px-2 w-[15%] align-middle">Payment</th>
+                <th className="py-3 px-2 w-[19%] align-middle">Fulfillment & Tracking</th>
+                <th className="py-3 px-2 w-[29%] text-right align-middle">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-border/60">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-brand-muted">
+                  <td colSpan={6} className="py-12 text-center text-brand-muted">
                     Loading orders...
                   </td>
                 </tr>
               ) : displayOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-brand-muted">
+                  <td colSpan={6} className="py-12 text-center text-brand-muted">
                     {ordersSyncSegment === 'unsynced' && syncedOrders.length > 0 ? (
                       <div className="space-y-3 py-6 max-w-md mx-auto">
                         <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-xs">
@@ -2211,7 +2210,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     className={`transition-colors ${selectedOrderIds.includes(ord.id) ? 'bg-purple-50/70' : 'hover:bg-[#FAF8FC]'}`}
                   >
                     {/* Selection Checkbox */}
-                    <td className="py-3.5 px-3 text-center align-middle w-12 min-w-[48px] max-w-[48px]" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3 px-2 text-center align-middle" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center">
                         <input
                           type="checkbox"
@@ -2223,8 +2222,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                       </div>
                     </td>
                     {/* Order Number & Item Preview */}
-                    <td className="py-3.5 px-4 align-middle min-w-[240px]">
-                      <div className="flex items-center space-x-3">
+                    <td className="py-3 px-2 align-middle">
+                      <div className="flex min-w-0 items-center gap-2">
                         {ord.first_item_image ? (
                           <button
                             type="button"
@@ -2264,12 +2263,12 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         ) : null}
 
                         <div className="min-w-0">
-                          <div className="font-mono font-bold text-brand-tertiary flex items-center space-x-1">
-                            <span>#{ord.order_number}</span>
+                          <div className="font-mono font-bold text-brand-tertiary flex min-w-0 items-center gap-1">
+                            <span className="truncate" title={`#${ord.order_number}`}>#{ord.order_number}</span>
                             {['pending', 'failed'].includes(ord.payment_status) && <img src={`/assets/payment-gateways/${ord.gateway === 'fastrr' ? 'fastrr.svg' : 'razorpay.png'}`} alt={ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'} title={`Abandoned via ${ord.gateway === 'fastrr' ? 'Fastrr' : 'Razorpay'}`} className="w-7 h-7 object-contain rounded border border-brand-border bg-white p-1" />}
                           </div>
                           {ord.first_item_name && (
-                            <div className="text-[11px] font-medium text-brand-tertiary truncate max-w-[170px]" title={ord.first_item_name}>
+                            <div className="text-[11px] font-medium text-brand-tertiary truncate" title={ord.first_item_name}>
                               {ord.first_item_name}
                             </div>
                           )}
@@ -2292,7 +2291,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     </td>
 
                     {/* Customer Info */}
-                    <td className="py-3.5 px-4 align-middle min-w-[170px]">
+                    <td className="py-3 px-2 align-middle break-words">
                       <div className="space-y-0.5">
                         <div className="font-semibold text-brand-tertiary">{ord.customer_name || 'Customer not provided'}</div>
                         <div className="text-[10px] text-brand-muted">{ord.customer_phone}</div>
@@ -2301,9 +2300,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     </td>
 
                     {/* Payment Breakdown & Status */}
-                    <td className="py-3.5 px-4 align-middle min-w-[180px]">
+                    <td className="py-3 px-2 align-middle">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-nowrap">
+                        <div className="flex items-center gap-1 flex-wrap">
                           <span className="font-semibold text-brand-tertiary whitespace-nowrap">
                             ₹{Number(ord.total_amount).toLocaleString('en-IN')}
                           </span>
@@ -2312,9 +2311,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         <div className="text-[11px] text-brand-muted">
                           {ord.payment_type === 'partial' ? (
                             (ord.payment_status === 'partial_paid' || ord.payment_status === 'paid') ? (
-                              <span className="text-emerald-700 font-medium whitespace-nowrap">₹{Number(ord.amount_paid_upfront)} advance paid · ₹{Number(ord.amount_due_on_delivery)} due</span>
+                              <span className="text-emerald-700 font-medium">₹{Number(ord.amount_paid_upfront)} advance paid · ₹{Number(ord.amount_due_on_delivery)} due</span>
                             ) : (
-                              <span className="whitespace-nowrap">Partial COD (₹{Number(ord.amount_paid_upfront)} advance)</span>
+                              <span>Partial COD (₹{Number(ord.amount_paid_upfront)} advance)</span>
                             )
                           ) : ord.payment_type === 'cod' ? (
                             <span className="whitespace-nowrap">Cash on Delivery</span>
@@ -2330,20 +2329,16 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                       </div>
                     </td>
 
-                    {/* Fulfillment Status */}
-                    <td className="py-3.5 px-4 text-center align-middle min-w-[140px]">
-                      <div className="inline-flex items-center justify-center">
-                        {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2.5 py-1 text-[10px] font-semibold">{ord.checkout_state === 'payment_review' ? 'Paid · address review' : ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
+                    {/* Fulfillment and AWB in one column */}
+                    <td className="py-3 px-2 align-middle">
+                      <div className="mb-1.5">
+                        {ord.checkout_state ? <span className="rounded-full border border-amber-200 bg-amber-50 text-amber-800 px-2 py-1 text-[10px] font-semibold">{ord.checkout_state === 'payment_review' ? 'Paid · address review' : ord.checkout_state === 'unfinished' ? 'Unfinished' : 'Pending / Abandoned'}</span> : renderStatusBadge(ord.order_status)}
                       </div>
-                    </td>
-
-                    {/* AWB Code & Delivery Partner Status */}
-                    <td className="py-3.5 px-4 align-middle min-w-[170px]">
                       {ord.delivery_provider === 'justshyp' ? (
                         <div className="space-y-1">
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-blue-100 text-blue-900 border border-blue-300">
+                          <span className="inline-flex max-w-full items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-300">
                             <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                            <span>JustShyp #{ord.provider_order_id || ord.order_number}</span>
+                            <span className="truncate" title={`JustShyp #${ord.provider_order_id || ord.order_number}`}>JustShyp #{ord.provider_order_id || ord.order_number}</span>
                           </span>
                           {ord.provider_awb ? (
                             <div className="text-[11px] font-mono text-blue-700 font-bold truncate max-w-[140px]" title={ord.provider_awb}>
@@ -2358,9 +2353,9 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                         </div>
                       ) : ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-') ? (
                         <div className="space-y-1">
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          <span className="inline-flex max-w-full items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            <span>SR #{ord.shiprocket_order_id}</span>
+                            <span className="truncate" title={`SR #${ord.shiprocket_order_id}`}>SR #{ord.shiprocket_order_id}</span>
                           </span>
                           {ord.shiprocket_awb ? (
                             <div className="text-[11px] font-mono text-emerald-700 font-bold truncate max-w-[140px]" title={ord.shiprocket_awb}>
@@ -2381,8 +2376,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3.5 px-4 text-right align-middle min-w-[540px]">
-                      <div className="flex items-center justify-end space-x-1.5 flex-nowrap">
+                    <td className="py-3 px-2 text-right align-middle">
+                      <div className="flex items-center justify-end gap-1 flex-nowrap">
                         {ord.first_item_image && (
                           <button
                             type="button"
@@ -2397,7 +2392,8 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                               is_jhumka_box: Number(ord.has_jhumka_box) > 0,
                             })}
                             title="View Product Image (Assurance Preview)"
-                            className="p-1.5 rounded-xl bg-gray-100 hover:bg-brand-primary hover:text-white border border-brand-border text-brand-muted hover:text-white transition-all cursor-pointer shadow-2xs shrink-0"
+                            aria-label="View product image"
+                            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-brand-primary hover:text-white border border-brand-border text-brand-muted transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -2421,20 +2417,14 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   ? 'Re-sync with Shiprocket live panel'
                                   : 'Push order directly to Shiprocket live panel')
                           }
-                          className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1 shadow-2xs border cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap ${
+                          aria-label={ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-') ? 'Re-sync with Shiprocket' : 'Sync to Shiprocket'}
+                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
                             ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-')
                               ? 'bg-emerald-50 hover:bg-emerald-600 hover:text-white border-emerald-200 text-emerald-700'
                               : 'bg-white hover:bg-gray-100 border-brand-border text-brand-tertiary'
                           }`}
                         >
-                          <Truck className={`w-3.5 h-3.5 ${syncingSrId === ord.id ? 'animate-bounce' : ''}`} />
-                          <span>
-                            {syncingSrId === ord.id
-                              ? 'Syncing...'
-                              : (ord.shiprocket_order_id && !String(ord.shiprocket_order_id).startsWith('SR-ORD-')
-                                  ? 'SR Synced'
-                                  : 'Push SR')}
-                          </span>
+                          {syncingSrId === ord.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'SR'}
                         </button>
 
                         {/* Sync to JustShyp */}
@@ -2454,20 +2444,14 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                               ? 'Re-sync with JustShyp live panel'
                               : 'Sync order directly to JustShyp panel'
                           }
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shadow-xs border cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap ${
+                          aria-label={ord.delivery_provider === 'justshyp' && ord.provider_awb ? 'Re-sync with JustShyp' : 'Sync to JustShyp'}
+                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-colors inline-flex items-center justify-center border cursor-pointer disabled:opacity-50 shrink-0 ${
                             ord.delivery_provider === 'justshyp' && ord.provider_awb
                               ? 'bg-blue-50 hover:bg-blue-600 hover:text-white border-blue-300 text-blue-700'
                               : 'bg-blue-600 hover:bg-blue-700 active:scale-95 text-white border-blue-600 shadow-sm'
                           }`}
                         >
-                          <Truck className={`w-3.5 h-3.5 ${syncingJsId === ord.id ? 'animate-bounce' : ''}`} />
-                          <span className="font-bold">
-                            {syncingJsId === ord.id
-                              ? 'Syncing to JustShyp...'
-                              : (ord.delivery_provider === 'justshyp' && ord.provider_awb
-                                  ? 'JS Synced'
-                                  : 'Sync to JustShyp')}
-                          </span>
+                          {syncingJsId === ord.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'JS'}
                         </button>
                         {(ord.gateway !== 'fastrr' && (ord.payment_status === 'pending' || ord.payment_status === 'failed' || ord.payment_status === 'unpaid') && ord.payment_type !== 'cod') && (
                           <button
@@ -2475,10 +2459,10 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                             onClick={() => handleSyncRazorpay(ord.id)}
                             disabled={syncingRzpId === ord.id}
                             title="Check live Razorpay API to verify if payment was received"
-                            className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 hover:text-white border border-purple-200 text-purple-700 text-xs font-semibold transition-all flex items-center space-x-1 shadow-2xs cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
+                            aria-label="Verify payment with Razorpay"
+                            className="w-8 h-8 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white border border-purple-200 text-purple-700 transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
                           >
-                            <RefreshCw className={`w-3 h-3 ${syncingRzpId === ord.id ? 'animate-spin' : ''}`} />
-                            <span>{syncingRzpId === ord.id ? 'Syncing...' : 'Sync Razorpay'}</span>
+                            <RefreshCw className={`w-3.5 h-3.5 ${syncingRzpId === ord.id ? 'animate-spin' : ''}`} />
                           </button>
                         )}
                         <button
@@ -2486,10 +2470,10 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           onClick={() => openEmailModal(ord)}
                           disabled={Boolean(ord.checkout_state) && !ord.customer_email}
                           title={`Customer Emails: ${ord.emails_sent_count || 0} sent (Click to view history & sent types)`}
-                          className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-2xs cursor-pointer group shrink-0 whitespace-nowrap"
+                          aria-label={`Customer emails, ${ord.emails_sent_count || 0} sent`}
+                          className="w-11 h-8 rounded-lg bg-purple-50 hover:bg-brand-primary hover:text-white border border-purple-200 text-brand-primary text-xs font-semibold transition-colors inline-flex items-center justify-center gap-0.5 cursor-pointer group shrink-0 disabled:opacity-50"
                         >
                           <SendHorizontal className="w-3 h-3 group-hover:scale-110 transition-transform" />
-                          <span>Email</span>
                           <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                             Number(ord.emails_sent_count || 0) > 0
                               ? 'bg-purple-600 text-white group-hover:bg-white group-hover:text-purple-700'
@@ -2499,19 +2483,22 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           </span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => inspectOrder(ord.id)}
-                          className="px-3 py-1.5 rounded-xl bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary text-xs font-semibold transition-all shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                          title="Inspect order"
+                          aria-label="Inspect order"
+                          className="w-8 h-8 rounded-lg bg-[#FAF8FC] hover:bg-brand-primary hover:text-white border border-brand-border text-brand-tertiary transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
                         >
-                          Inspect
+                          <Eye className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => openDeleteModal(ord)}
                           title="Delete Order Permanently"
-                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 text-xs font-semibold transition-all flex items-center space-x-1 shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                          aria-label="Delete order"
+                          className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-600 transition-colors inline-flex items-center justify-center cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete</span>
                         </button>
                       </div>
                     </td>
