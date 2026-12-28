@@ -1030,6 +1030,11 @@ export const adminApi = {
     return res.data;
   },
 
+  async getAnalyticsTelemetry() {
+    const res = await request('/admin/analytics.php');
+    return res.data;
+  },
+
   async wipeAllFinanceData() {
     const res = await request('/admin/finance.php?action=wipe_all', {
       method: 'POST',

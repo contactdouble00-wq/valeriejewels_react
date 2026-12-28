@@ -37,89 +37,6 @@ import {
   logLocalTelemetry,
 } from '../utils/analytics';
 
-const SEED_ACTIVITIES = [
-  {
-    id: 'seed_1',
-    eventName: 'purchase',
-    description: 'Order placed for The 4 Signature Jhumka Boxes (Prepaid)',
-    value: 1499,
-    location: 'Mumbai, Maharashtra',
-    device: 'Mobile (iOS)',
-    timeAgo: '1 min ago',
-    type: 'purchase',
-  },
-  {
-    id: 'seed_2',
-    eventName: 'begin_checkout',
-    description: 'Initiated 1-Click Fastrr Checkout for Valerie Diamond Solitaire Ring',
-    value: 899,
-    location: 'Surat, Gujarat',
-    device: 'Mobile (Android)',
-    timeAgo: '3 mins ago',
-    type: 'checkout',
-  },
-  {
-    id: 'seed_3',
-    eventName: 'add_to_cart',
-    description: 'Added Rose Gold Royal Jhumka to Bag',
-    value: 999,
-    location: 'Bengaluru, Karnataka',
-    device: 'Mobile (iOS)',
-    timeAgo: '4 mins ago',
-    type: 'cart',
-  },
-  {
-    id: 'seed_4',
-    eventName: 'view_item',
-    description: 'Inspected Traditional Oxidised Floral Jhumka',
-    value: 799,
-    location: 'Delhi NCR',
-    device: 'Desktop (Chrome)',
-    timeAgo: '6 mins ago',
-    type: 'view',
-  },
-  {
-    id: 'seed_5',
-    eventName: 'contact_concierge',
-    description: 'Clicked WhatsApp Concierge from Customer FAQs',
-    value: null,
-    location: 'Jaipur, Rajasthan',
-    device: 'Mobile (Android)',
-    timeAgo: '8 mins ago',
-    type: 'concierge',
-  },
-  {
-    id: 'seed_6',
-    eventName: 'page_view',
-    description: 'Landed on Homepage from Google Organic Search',
-    value: null,
-    location: 'Ahmedabad, Gujarat',
-    device: 'Mobile (Android)',
-    timeAgo: '11 mins ago',
-    type: 'view',
-  },
-  {
-    id: 'seed_7',
-    eventName: 'add_to_cart',
-    description: 'Added 5-Pair Festive Keepsake Box to Bag',
-    value: 1299,
-    location: 'Pune, Maharashtra',
-    device: 'Mobile (iOS)',
-    timeAgo: '14 mins ago',
-    type: 'cart',
-  },
-  {
-    id: 'seed_8',
-    eventName: 'purchase',
-    description: 'Completed Partial COD Order for Everyday Diamond Studs',
-    value: 1099,
-    location: 'Hyderabad, Telangana',
-    device: 'Mobile (Android)',
-    timeAgo: '19 mins ago',
-    type: 'purchase',
-  },
-];
-
 export default function AdminAnalyticsView({ currentUser }) {
   // Settings & Configuration state
   const [settings, setSettings] = useState(null);
@@ -129,33 +46,63 @@ export default function AdminAnalyticsView({ currentUser }) {
   const [lookerStudioUrl, setLookerStudioUrl] = useState('');
   const [feedback, setFeedback] = useState(null);
 
-  // Live Activity Stream State
+  // Live Activity Stream & Real Server Telemetry State
   const [liveEvents, setLiveEvents] = useState([]);
   const [filterType, setFilterType] = useState('all');
   const [isLiveStreaming, setIsLiveStreaming] = useState(true);
-  const [activeShoppers, setActiveShoppers] = useState(14);
+  const [activeShoppers, setActiveShoppers] = useState(0);
+  const [telemetry, setTelemetry] = useState(null);
   const [testPingStatus, setTestPingStatus] = useState(null);
   const [activeTabMode, setActiveTabMode] = useState('stream'); // 'stream' | 'embed' | 'funnel'
   const [showGuideModal, setShowGuideModal] = useState(false);
 
-  // Load initial settings and telemetry
+  const mapServerEvent = (row) => {
+    const typeMap = {
+      purchase: 'purchase',
+      begin_checkout: 'checkout',
+      add_to_cart: 'cart',
+      contact_concierge: 'concierge',
+    };
+    return {
+      id: `srv_${row.id}`,
+      eventName: row.event_name,
+      description: row.description || row.event_name,
+      value: Number(row.value) || null,
+      location: row.source || 'Direct Traffic',
+      device: row.device || 'Web',
+      timeAgo: row.created_at ? new Date(row.created_at.replace(' ', 'T') + 'Z').toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+      type: typeMap[row.event_name] || 'view',
+    };
+  };
+
+  const fetchServerTelemetry = async () => {
+    try {
+      const data = await adminApi.getAnalyticsTelemetry();
+      if (data) {
+        setTelemetry(data);
+        setActiveShoppers(Number(data.active_shoppers) || 0);
+        if (Array.isArray(data.recent_events)) {
+          setLiveEvents(data.recent_events.map(mapServerEvent));
+        }
+      }
+    } catch (err) {
+      console.warn('Server analytics fetch error:', err);
+    }
+  };
+
+  // Load initial settings and real telemetry
   const loadData = async () => {
     try {
       setLoading(true);
-      const data = await adminApi.getHomepageSettings();
+      const [data] = await Promise.all([
+        adminApi.getHomepageSettings(),
+        fetchServerTelemetry(),
+      ]);
       if (data) {
         setSettings(data);
         const seo = data.seoTracking || {};
         setGaMeasurementId(seo.googleAnalyticsId || '');
         setLookerStudioUrl(seo.lookerStudioUrl || '');
-      }
-
-      // Load stored telemetry
-      const stored = getStoredTelemetry();
-      if (stored && stored.length > 0) {
-        setLiveEvents(stored);
-      } else {
-        setLiveEvents(SEED_ACTIVITIES);
       }
     } catch (err) {
       console.warn('Analytics view load error:', err);
@@ -168,7 +115,7 @@ export default function AdminAnalyticsView({ currentUser }) {
     loadData();
   }, []);
 
-  // Listen to live telemetry events dispatched across tabs or locally
+  // Listen to live telemetry events dispatched locally
   useEffect(() => {
     const handleAnalyticsEvent = (e) => {
       if (e.detail?.action === 'clear') {
@@ -176,10 +123,7 @@ export default function AdminAnalyticsView({ currentUser }) {
         return;
       }
       if (e.detail && isLiveStreaming) {
-        setLiveEvents((prev) => {
-          const updated = [e.detail, ...prev];
-          return updated.slice(0, 50);
-        });
+        setLiveEvents((prev) => [e.detail, ...prev].slice(0, 50));
       }
     };
 
@@ -187,17 +131,10 @@ export default function AdminAnalyticsView({ currentUser }) {
     return () => window.removeEventListener('valerie_analytics_event', handleAnalyticsEvent);
   }, [isLiveStreaming]);
 
-  // Periodic active shopper variation to reflect live activity
+  // Poll real server telemetry every 15s while live streaming is enabled
   useEffect(() => {
     if (!isLiveStreaming) return;
-    const interval = setInterval(() => {
-      setActiveShoppers((prev) => {
-        const delta = Math.floor(Math.random() * 5) - 2; // -2 to +2
-        const next = prev + delta;
-        return next < 8 ? 9 : next > 24 ? 22 : next;
-      });
-    }, 4500);
-
+    const interval = setInterval(fetchServerTelemetry, 15000);
     return () => clearInterval(interval);
   }, [isLiveStreaming]);
 
@@ -437,7 +374,7 @@ export default function AdminAnalyticsView({ currentUser }) {
           </div>
           <div className="text-[11px] text-brand-muted flex items-center space-x-1.5 pt-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>Estimated browsing across 4 active collections</span>
+            <span>Distinct active sessions in last 5 mins</span>
           </div>
         </div>
 
@@ -452,10 +389,19 @@ export default function AdminAnalyticsView({ currentUser }) {
             </div>
           </div>
           <div className="text-3xl font-editorial font-bold text-brand-tertiary">
-            {liveEvents.length > 0 ? liveEvents.length * 6 + 142 : 186}
+            {(telemetry?.today_events_count ?? 0).toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] text-brand-muted">
-            <span className="text-emerald-700 font-bold">+18.4%</span> vs yesterday's same window
+            {telemetry?.activity_delta_pct != null ? (
+              <>
+                <span className={`font-bold ${telemetry.activity_delta_pct >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {telemetry.activity_delta_pct >= 0 ? '+' : ''}{telemetry.activity_delta_pct}%
+                </span>{' '}
+                vs yesterday&apos;s same window
+              </>
+            ) : (
+              <span>{telemetry?.orders_today ?? 0} verified orders today</span>
+            )}
           </div>
         </div>
 
@@ -470,11 +416,17 @@ export default function AdminAnalyticsView({ currentUser }) {
             </div>
           </div>
           <div className="text-2xl font-editorial font-bold text-brand-tertiary truncate">
-            Google Organic Search
+            {telemetry?.channels?.[0]?.channel || 'No sessions today'}
           </div>
           <div className="text-[11px] text-brand-muted flex items-center space-x-1">
-            <span className="font-semibold text-brand-tertiary">41.2%</span>
-            <span>of all incoming shoppers</span>
+            {telemetry?.channels?.[0] ? (
+              <>
+                <span className="font-semibold text-brand-tertiary">{telemetry.channels[0].share}%</span>
+                <span>of today&apos;s {telemetry.total_sessions_today} sessions</span>
+              </>
+            ) : (
+              <span>Live sessions will appear here</span>
+            )}
           </div>
         </div>
 
@@ -826,61 +778,73 @@ export default function AdminAnalyticsView({ currentUser }) {
           {/* RIGHT COLUMN: CONVERSION FUNNEL & ACQUISITION (5 COLS) */}
           <div className="lg:col-span-5 space-y-6">
             {/* E-COMMERCE CONVERSION FUNNEL */}
-            <div className="bg-white border border-brand-border rounded-2xl p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-brand-border/60 pb-3">
-                <div className="flex items-center space-x-2">
-                  <TrendingUp className="w-4 h-4 text-brand-primary" />
-                  <h3 className="text-sm font-bold text-brand-tertiary">
-                    E-Commerce Conversion Funnel
-                  </h3>
-                </div>
-                <span className="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  4.8% Overall CVR
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  { label: '1. Storefront Visits (page_view)', count: '1,420', pct: 100, barColor: 'bg-brand-primary' },
-                  { label: '2. Product Inspections (view_item)', count: '948', pct: 66.8, barColor: 'bg-blue-600' },
-                  { label: '3. Added to Bag (add_to_cart)', count: '314', pct: 22.1, barColor: 'bg-amber-500' },
-                  { label: '4. Started Checkout (begin_checkout)', count: '168', pct: 11.8, barColor: 'bg-purple-600' },
-                  { label: '5. Order Placed (purchase)', count: '68', pct: 4.8, barColor: 'bg-emerald-600' },
-                ].map((step, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-brand-tertiary">{step.label}</span>
-                      <span className="text-brand-muted font-bold">
-                        {step.count} ({step.pct}%)
-                      </span>
+            {(() => {
+              const f = telemetry?.funnel || {};
+              const visits = f.page_view || 0;
+              const views = f.view_item || 0;
+              const carts = f.add_to_cart || 0;
+              const checkouts = f.begin_checkout || 0;
+              const purchases = f.purchase || 0;
+              const base = Math.max(visits, views, carts, checkouts, purchases, 1);
+              const cvr = visits > 0 ? ((purchases / visits) * 100).toFixed(1) : '0.0';
+              const steps = [
+                { label: '1. Storefront Visits (page_view)', count: visits, pct: visits > 0 ? Math.round((visits / base) * 1000) / 10 : 0, barColor: 'bg-brand-primary' },
+                { label: '2. Product Inspections (view_item)', count: views, pct: views > 0 ? Math.round((views / base) * 1000) / 10 : 0, barColor: 'bg-blue-600' },
+                { label: '3. Added to Bag (add_to_cart)', count: carts, pct: carts > 0 ? Math.round((carts / base) * 1000) / 10 : 0, barColor: 'bg-amber-500' },
+                { label: '4. Started Checkout (begin_checkout)', count: checkouts, pct: checkouts > 0 ? Math.round((checkouts / base) * 1000) / 10 : 0, barColor: 'bg-purple-600' },
+                { label: '5. Order Placed (purchase)', count: purchases, pct: purchases > 0 ? Math.round((purchases / base) * 1000) / 10 : 0, barColor: 'bg-emerald-600' },
+              ];
+              return (
+                <div className="bg-white border border-brand-border rounded-2xl p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-brand-border/60 pb-3">
+                    <div className="flex items-center space-x-2">
+                      <TrendingUp className="w-4 h-4 text-brand-primary" />
+                      <h3 className="text-sm font-bold text-brand-tertiary">
+                        E-Commerce Conversion Funnel (Today)
+                      </h3>
                     </div>
-                    <div className="w-full bg-[#FAF8FC] rounded-full h-2 overflow-hidden border border-brand-border/40">
-                      <div
-                        className={`h-full ${step.barColor} rounded-full transition-all duration-500`}
-                        style={{ width: `${step.pct}%` }}
-                      ></div>
-                    </div>
+                    <span className="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      {cvr}% Overall CVR
+                    </span>
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  <div className="space-y-3">
+                    {steps.map((step, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-semibold text-brand-tertiary">{step.label}</span>
+                          <span className="text-brand-muted font-bold">
+                            {step.count.toLocaleString('en-IN')} ({step.pct}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-[#FAF8FC] rounded-full h-2 overflow-hidden border border-brand-border/40">
+                          <div
+                            className={`h-full ${step.barColor} rounded-full transition-all duration-500`}
+                            style={{ width: `${Math.min(100, step.pct)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* TRAFFIC ACQUISITION CHANNELS */}
             <div className="bg-white border border-brand-border rounded-2xl p-6 shadow-2xs space-y-4">
               <div className="flex items-center space-x-2 border-b border-brand-border/60 pb-3">
                 <Globe className="w-4 h-4 text-brand-primary" />
                 <h3 className="text-sm font-bold text-brand-tertiary">
-                  Traffic Acquisition Channels
+                  Traffic Acquisition Channels (Today)
                 </h3>
               </div>
 
               <div className="space-y-2.5">
-                {[
-                  { channel: 'Google Organic Search (SEO)', share: '41.2%', visitors: '585', trend: '+14%' },
-                  { channel: 'Direct Traffic (valeriejewels.in)', share: '32.6%', visitors: '463', trend: '+8%' },
-                  { channel: 'Meta & Instagram Ads', share: '18.4%', visitors: '261', trend: '+22%' },
-                  { channel: 'WhatsApp Concierge & Referrals', share: '7.8%', visitors: '111', trend: '+5%' },
-                ].map((ch, idx) => (
+                {(!telemetry?.channels || telemetry.channels.length === 0) ? (
+                  <p className="text-xs text-brand-muted py-4 text-center">
+                    No storefront sessions recorded yet today.
+                  </p>
+                ) : telemetry.channels.map((ch, idx) => (
                   <div
                     key={idx}
                     className="p-2.5 rounded-xl bg-[#FAF8FC] border border-brand-border/60 flex items-center justify-between"
@@ -888,12 +852,11 @@ export default function AdminAnalyticsView({ currentUser }) {
                     <div>
                       <div className="text-xs font-bold text-brand-tertiary">{ch.channel}</div>
                       <div className="text-[10px] text-brand-muted">
-                        {ch.visitors} sessions today
+                        {ch.sessions} {ch.sessions === 1 ? 'session' : 'sessions'} today
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs font-bold text-brand-primary">{ch.share}</div>
-                      <div className="text-[10px] text-emerald-600 font-semibold">{ch.trend}</div>
+                      <div className="text-xs font-bold text-brand-primary">{ch.share}%</div>
                     </div>
                   </div>
                 ))}

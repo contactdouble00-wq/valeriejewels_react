@@ -13,6 +13,78 @@ import { initPixelWithMatching } from './metaPixel';
 const TELEMETRY_STORAGE_KEY = 'valerie_live_telemetry_events';
 const MAX_TELEMETRY_ITEMS = 60;
 
+const getSessionId = () => {
+  try {
+    let sid = sessionStorage.getItem('valerie_session_id');
+    if (!sid) {
+      sid = 'vs_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      sessionStorage.setItem('valerie_session_id', sid);
+    }
+    return sid;
+  } catch {
+    return 'vs_anon';
+  }
+};
+
+const getDeviceLabel = () => {
+  if (typeof navigator === 'undefined') return 'Unknown';
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'Mobile (iOS)';
+  if (/Android/i.test(ua)) return 'Mobile (Android)';
+  return 'Desktop';
+};
+
+const getTrafficSource = () => {
+  if (typeof window === 'undefined') return 'Direct Traffic';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const utm = (params.get('utm_source') || '').toLowerCase();
+    const ref = (document.referrer || '').toLowerCase();
+    if (utm.includes('fb') || utm.includes('ig') || utm.includes('meta') || ref.includes('instagram.com') || ref.includes('facebook.com')) {
+      return 'Meta & Instagram';
+    }
+    if (utm.includes('whatsapp') || ref.includes('wa.me') || ref.includes('whatsapp.com')) {
+      return 'WhatsApp & Referrals';
+    }
+    if (utm.includes('google') || ref.includes('google.')) {
+      return 'Google Organic Search';
+    }
+    if (ref && !ref.includes(window.location.hostname)) {
+      return 'Referral Traffic';
+    }
+  } catch {}
+  return 'Direct Traffic';
+};
+
+const sendServerTelemetry = (eventName, params = {}) => {
+  try {
+    if (typeof window === 'undefined') return;
+    const path = window.location.pathname || '/';
+    if ((path.startsWith('/admin') || path.startsWith('/vj-manage-x1126')) && params.source !== 'admin_portal_verification') {
+      return;
+    }
+    const hostname = window.location.hostname;
+    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+    const base = isLocal ? (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '') : '/api';
+    const itemName = params?.items?.[0]?.item_name || '';
+    const desc = params.description || (itemName ? `${eventName}: ${itemName}` : `${eventName} on ${path}`);
+    fetch(`${base}/analytics/track.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        session_id: getSessionId(),
+        event_name: eventName,
+        description: desc,
+        value: Number(params.value) || 0,
+        device: getDeviceLabel(),
+        source: getTrafficSource(),
+        page_path: path,
+      }),
+    }).catch(() => {});
+  } catch {}
+};
+
 /**
  * Log event to local storage ring buffer and dispatch a live event for Admin Panel
  */
@@ -72,8 +144,9 @@ export const clearStoredTelemetry = () => {
 
 export const trackGAEvent = (eventName, params = {}) => {
   try {
-    // 1. Record event for real-time Admin Panel Activity Stream
+    // 1. Record event for real-time Admin Panel Activity Stream & server telemetry
     logLocalTelemetry(eventName, params);
+    sendServerTelemetry(eventName, params);
 
     // 2. Dispatch to official Google Analytics 4 gtag.js
     if (typeof window !== 'undefined' && typeof window.gtag === 'function') {

@@ -50,6 +50,7 @@ import AboutPage from './components/AboutPage';
 import AnnouncementBanner from './components/AnnouncementBanner';
 import Footer from './components/Footer';
 import { initPixelWithMatching } from './utils/metaPixel';
+import { trackGAEvent } from './utils/analytics';
 
 const AdminPortal = React.lazy(() =>
   import('./admin/AdminPortal').catch((err) => {
@@ -284,6 +285,11 @@ function StorefrontContent({
       initPixelWithMatching(user);
     }
   }, [user?.id, user?.email, user?.phone]);
+
+  // Record storefront page_view for real-time analytics
+  useEffect(() => {
+    trackGAEvent('page_view', { page_path: window.location.pathname || '/' });
+  }, []);
 
   // Dynamic Site Content from context
   const { content, loading: siteContentLoading } = useSiteContent();
