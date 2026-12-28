@@ -7,11 +7,11 @@
 
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/razorpay_reconcile.php';
+require_once __DIR__ . '/recovery_settings.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 class AutoRecoveryService
 {
-    public const RECOVERY_DELAY_SECONDS = 21600;
     private static string $lockFile = __DIR__ . '/.auto_recovery_sweep.lock';
 
     /**
@@ -47,14 +47,15 @@ class AutoRecoveryService
                 ];
             }
 
-            // Staff can explicitly send now; automatic recovery waits six hours.
+            // Staff can explicitly send now; automatic recovery uses the configured delay.
             if (!$force) {
+                $delaySeconds = RecoverySettings::get($pdo)['razorpay_delay_minutes'] * 60;
                 $started = strtotime((string)($order['created_at'] ?? '')) ?: time();
                 if (in_array($order['payment_status'] ?? '', ['failed', 'unpaid'], true)) {
                     $started = max($started, strtotime((string)($order['updated_at'] ?? '')) ?: 0);
                 }
-                if (time() < $started + self::RECOVERY_DELAY_SECONDS) {
-                    return ['success' => true, 'status' => 'scheduled', 'send_after' => gmdate('Y-m-d\TH:i:s\Z', $started + self::RECOVERY_DELAY_SECONDS)];
+                if (time() < $started + $delaySeconds) {
+                    return ['success' => true, 'status' => 'scheduled', 'send_after' => gmdate('Y-m-d\TH:i:s\Z', $started + $delaySeconds)];
                 }
             }
 
@@ -141,8 +142,8 @@ class AutoRecoveryService
                 ];
             }
 
-            // Both failed and pending payments must wait six hours.
-            $minPendingMinutes = max(360, $minPendingMinutes);
+            // The configured delay is a floor even when an older caller asks for a shorter wait.
+            $minPendingMinutes = max(RecoverySettings::get($pdo)['razorpay_delay_minutes'], $minPendingMinutes);
             $timeCondition = 'o.created_at <= ?';
             $cutoff = date('Y-m-d H:i:s', time() - $minPendingMinutes * 60);
 

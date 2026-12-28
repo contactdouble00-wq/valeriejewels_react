@@ -2,6 +2,7 @@
 require_once __DIR__ . '/service.php';
 require_once __DIR__ . '/unified_orders.php';
 require_once dirname(__DIR__) . '/utils/mailer.php';
+require_once dirname(__DIR__) . '/utils/recovery_settings.php';
 
 class FastrrRecovery {
     public static function send(PDO $pdo, string $sessionId, string $type = 'order_failed', bool $force = false): array {
@@ -20,7 +21,8 @@ class FastrrRecovery {
             if (in_array($paid->fetchColumn(), ['paid', 'partial_paid'], true)) throw new InvalidArgumentException('Payment was received for this checkout.');
         }
         $recoveryStart = max((int)$session['created_at'], (int)($session['abandoned_at'] ?? 0));
-        if (!$force && time() < $recoveryStart + 21600) return ['success' => true, 'status' => 'scheduled', 'send_after' => gmdate('Y-m-d\TH:i:s\Z', $recoveryStart + 21600)];
+        $delaySeconds = RecoverySettings::get($pdo)['fastrr_delay_minutes'] * 60;
+        if (!$force && time() < $recoveryStart + $delaySeconds) return ['success' => true, 'status' => 'scheduled', 'send_after' => gmdate('Y-m-d\TH:i:s\Z', $recoveryStart + $delaySeconds)];
         if ($session['status'] === 'open' && (int)$session['created_at'] > time() - 900) throw new InvalidArgumentException('Checkout is still active.');
         $email = trim((string)$session['customer_email']);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || str_ends_with(strtolower($email), '@valerieclient.in')) throw new InvalidArgumentException('A valid customer email is required.');
@@ -54,7 +56,8 @@ class FastrrRecovery {
         UnifiedCheckoutOrders::schema($pdo);
         // shortcut: only recent abandoned carts are mailed automatically; older carts stay available for manual review.
         $stmt = $pdo->prepare("SELECT s.id FROM fastrr_checkout_sessions s LEFT JOIN orders o ON o.id = s.unified_order_id WHERE s.order_id IS NULL AND s.status <> 'completed' AND COALESCE(o.payment_status, 'pending') NOT IN ('paid', 'partial_paid') AND s.customer_email LIKE '%@%.%' AND s.customer_email NOT LIKE '%@valerieclient.in' AND s.created_at BETWEEN ? AND ? AND (s.recovery_claimed_at IS NULL OR s.recovery_claimed_at < ?) AND NOT EXISTS (SELECT 1 FROM email_logs el WHERE el.checkout_session_id = s.id AND el.email_type IN ('order_failed', 'payment_reminder') AND el.status IN ('sent', 'simulated')) ORDER BY s.created_at DESC LIMIT " . max(1, min(100, $limit)));
-        $stmt->execute([time() - 7 * 86400, time() - 21600, time() - 300]);
+        $delaySeconds = RecoverySettings::get($pdo)['fastrr_delay_minutes'] * 60;
+        $stmt->execute([time() - max(14 * 86400, $delaySeconds + 86400), time() - $delaySeconds, time() - 300]);
         $sent = 0;
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
             try {

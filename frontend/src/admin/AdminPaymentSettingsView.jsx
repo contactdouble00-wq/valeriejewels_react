@@ -48,6 +48,11 @@ export default function AdminPaymentSettingsView() {
   const [instantSuccessMsg, setInstantSuccessMsg] = useState(null);
   const [partialAdvanceInput, setPartialAdvanceInput] = useState('49');
   const [updatingPartialAmount, setUpdatingPartialAmount] = useState(false);
+  const [recoveryTiming, setRecoveryTiming] = useState({ razorpay_delay_minutes: 360, fastrr_delay_minutes: 360 });
+  const [recoveryLoading, setRecoveryLoading] = useState(true);
+  const [recoverySaving, setRecoverySaving] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
+  const [recoverySaved, setRecoverySaved] = useState(false);
 
   // Configuration state
   const [settings, setSettings] = useState({
@@ -157,7 +162,35 @@ export default function AdminPaymentSettingsView() {
 
   useEffect(() => {
     loadSettings();
+    loadRecoveryTiming();
   }, []);
+
+  const loadRecoveryTiming = async () => {
+    setRecoveryLoading(true);
+    setRecoveryError('');
+    try {
+      setRecoveryTiming(await adminApi.getRecoveryEmailTiming());
+    } catch (err) {
+      setRecoveryError(err.message || 'Could not load recovery timing.');
+    } finally {
+      setRecoveryLoading(false);
+    }
+  };
+
+  const saveRecoveryTiming = async () => {
+    setRecoveryError('');
+    setRecoverySaved(false);
+    setRecoverySaving(true);
+    try {
+      const saved = await adminApi.saveRecoveryEmailTiming(recoveryTiming);
+      setRecoveryTiming(saved);
+      setRecoverySaved(true);
+    } catch (err) {
+      setRecoveryError(err.message || 'Could not save recovery timing.');
+    } finally {
+      setRecoverySaving(false);
+    }
+  };
 
   const loadSettings = async () => {
     setLoading(true);
@@ -364,6 +397,35 @@ export default function AdminPaymentSettingsView() {
           <span>{error}</span>
         </div>
       )}
+
+      <section className="rounded-2xl border border-brand-border bg-white p-5 sm:p-6 shadow-sm" aria-labelledby="recovery-email-title">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div>
+            <h2 id="recovery-email-title" className="text-base font-bold text-brand-tertiary">Automatic recovery emails</h2>
+            <p className="mt-1 text-sm text-brand-muted">Set how long to wait after an incomplete checkout before emailing the customer.</p>
+          </div>
+          <button type="button" onClick={saveRecoveryTiming} disabled={recoveryLoading || recoverySaving} className="rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            {recoverySaving ? 'Saving…' : 'Save email timing'}
+          </button>
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {[
+            ['razorpay_delay_minutes', 'Razorpay abandoned checkout'],
+            ['fastrr_delay_minutes', 'FasTRR incomplete checkout'],
+          ].map(([key, label]) => (
+            <label key={key} className="block text-sm font-semibold text-brand-tertiary">
+              {label}
+              <div className="mt-2 flex items-center rounded-xl border border-brand-border bg-white focus-within:border-brand-primary">
+                <input type="number" inputMode="numeric" min="15" max="10080" step="1" value={recoveryTiming[key]} disabled={recoveryLoading || recoverySaving} onChange={(event) => { setRecoverySaved(false); setRecoveryTiming((prev) => ({ ...prev, [key]: event.target.value })); }} className="w-full min-w-0 rounded-xl bg-transparent px-3 py-2.5 outline-none" />
+                <span className="pr-3 text-brand-muted">minutes</span>
+              </div>
+            </label>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-brand-muted">15 minutes to 7 days. Default: 360 minutes (6 hours). Changes apply to emails that have not been sent yet. Manual emails and order confirmations are immediate. Automatic emails go out on the next recovery run after the delay.</p>
+        {recoveryError && <p role="alert" className="mt-3 text-sm text-rose-700">{recoveryError}</p>}
+        {recoverySaved && <p role="status" className="mt-3 text-sm text-emerald-700">Recovery email timing saved.</p>}
+      </section>
 
       <form onSubmit={handleSave} className="space-y-6">
         

@@ -705,6 +705,19 @@ export const adminApi = {
     return res.data;
   },
 
+  async getRecoveryEmailTiming() {
+    const res = await request('/admin/recovery_settings.php');
+    return res.data;
+  },
+
+  async saveRecoveryEmailTiming(settings) {
+    const res = await request('/admin/recovery_settings.php', {
+      method: 'POST',
+      body: JSON.stringify(settings),
+    });
+    return res.data;
+  },
+
   // Fastrr Checkout & Payment Settings Management
   async getPaymentSettings() {
     try {

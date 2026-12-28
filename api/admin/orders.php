@@ -573,7 +573,7 @@ if ($method === 'GET') {
 
     // Preserve RTO status for reporting; never rewrite fulfillment facts during a list request.
 
-    // Autonomous payment recovery sweep: emails eligible checkouts after six hours.
+    // Autonomous payment recovery sweep: email eligible checkouts after the configured delay.
     try {
         AutoRecoveryService::runSweep(10, 5, false);
     } catch (Throwable $sweepEx) {}
@@ -611,11 +611,13 @@ if ($method === 'GET') {
     ");
     $stmt->execute($params);
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $recoverySettings = RecoverySettings::get($pdo);
     foreach ($orders as &$row) {
         $started = strtotime((string)($row['created_at'] ?? '')) ?: 0;
         if ($row['gateway'] === 'fastrr') $started = max($started, (int)($row['fastrr_abandoned_at'] ?? 0));
         elseif (in_array($row['payment_status'] ?? '', ['failed', 'unpaid'], true)) $started = max($started, strtotime((string)($row['updated_at'] ?? '')) ?: 0);
-        $row['recovery_send_at'] = $started > 0 ? gmdate('Y-m-d\TH:i:s\Z', $started + AutoRecoveryService::RECOVERY_DELAY_SECONDS) : null;
+        $delayMinutes = $row['gateway'] === 'fastrr' ? $recoverySettings['fastrr_delay_minutes'] : $recoverySettings['razorpay_delay_minutes'];
+        $row['recovery_send_at'] = $started > 0 ? gmdate('Y-m-d\TH:i:s\Z', $started + $delayMinutes * 60) : null;
         if (!empty($row['checkout_snapshot'])) {
             $snapshot = json_decode($row['checkout_snapshot'], true) ?: [];
             $first = $snapshot['items'][0] ?? [];
