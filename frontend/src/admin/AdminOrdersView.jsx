@@ -44,6 +44,7 @@ import {
 import { adminApi } from './adminApi';
 import ProductAssuranceModal from './ProductAssuranceModal';
 import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
+import { formatAdminDateTime, formatEmailDateTime } from './adminDateTime';
 
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
@@ -1521,30 +1522,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
     return renderPaymentStatusBadge({ payment_status: statusOrOrd });
   };
 
-  const formatDateTime = (dateStr) => {
-    if (!dateStr) return '—';
-    try {
-      let safe = String(dateStr).trim();
-      // If timestamp is "YYYY-MM-DD HH:MM:SS" without explicit timezone offset,
-      // it is stored in server UTC time — append 'Z' so it correctly renders in IST (Asia/Kolkata)
-      if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(safe)) {
-        safe = safe.replace(' ', 'T') + 'Z';
-      }
-      const d = new Date(safe);
-      if (isNaN(d.getTime())) return String(dateStr);
-      return d.toLocaleDateString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
-    } catch {
-      return String(dateStr);
-    }
-  };
+  const formatDateTime = formatAdminDateTime;
 
   const recoveryCountdown = (order) => {
     if (!order.recovery_send_at || !['pending', 'failed', 'unpaid'].includes(order.payment_status)
@@ -3433,7 +3411,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                 </span>
                               </div>
                               <div className="text-[10px] text-brand-muted">
-                                {formatDateTime(log.sent_at)}
+                                {formatEmailDateTime(log.sent_at)}
                               </div>
                               {log.delivery_status === 'failed' && log.error_message && (
                                 <div 
@@ -4210,7 +4188,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                           {log.email_type === 'order_failed' ? 'Payment Incomplete Recovery' : log.email_type.replace(/_/g, ' ')}
                         </span>
                         <span className="text-[10px] text-brand-muted">
-                          {formatDateTime(log.sent_at)}
+                          {formatEmailDateTime(log.sent_at)}
                         </span>
                       </div>
                       <div className="font-medium text-brand-tertiary truncate" title={log.subject}>
@@ -4444,7 +4422,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
                                   <span>{badge.label}</span>
                                 </span>
                                 <span className="text-[10px] font-mono text-brand-muted">
-                                  {log.sent_at ? formatDateTime(log.sent_at) : 'Dispatched'}
+                                  {log.sent_at ? formatEmailDateTime(log.sent_at) : 'Dispatched'}
                                 </span>
                               </div>
 
@@ -5442,7 +5420,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
             <div className="flex justify-end gap-2 pt-2 border-t border-brand-border/60"><button type="button" onClick={() => setCheckoutPanel(null)} className="px-4 py-2 rounded-xl bg-gray-100 text-brand-tertiary font-semibold">Cancel</button><button type="button" onClick={() => sendCheckoutEmail()} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="px-5 py-2 rounded-xl bg-brand-primary hover:bg-brand-secondary text-white font-semibold flex items-center gap-1.5 disabled:opacity-50"><Send className="w-3.5 h-3.5" />{checkoutEmailBusy ? 'Dispatching…' : 'Send Email Now'}</button></div>
           </div>}
           {checkoutPanelMode === 'history' && <div className="space-y-3">
-            {checkoutHistoryLoading ? <div role="status" className="py-10 text-center text-xs text-brand-muted"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-primary" />Loading customer email history…</div> : checkoutEmailHistory.length === 0 ? <div className="p-8 rounded-2xl border border-dashed border-brand-border text-center bg-[#FAF8FC]"><Mail className="w-6 h-6 text-brand-primary mx-auto mb-2" /><h3 className="text-sm font-bold text-brand-tertiary">No Emails Dispatched Yet</h3><p className="text-xs text-brand-muted mt-1">Recovery emails are recorded here when sent.</p>{canEmailCheckout(checkoutPanel) && <button type="button" onClick={() => setCheckoutPanelMode('email')} className="mt-4 px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold">Compose First Email</button>}</div> : <div className="space-y-2.5 max-h-[46vh] overflow-y-auto pr-1">{checkoutEmailHistory.map(log => { const badge = getEmailTypeBadgeInfo(log.email_type); const Icon = badge.icon; return <div key={log.id} className="p-3.5 rounded-2xl border border-brand-border bg-[#FAF8FC] space-y-2 text-xs"><div className="flex items-center justify-between flex-wrap gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}><Icon className="w-3 h-3" />{badge.label}</span><div className="flex items-center gap-2"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.status === 'sent' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}`}>{log.status === 'sent' ? 'Sent (SMTP)' : 'Failed'}</span><button type="button" onClick={() => sendCheckoutEmail(log.email_type)} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="px-2 py-1 rounded-lg bg-white border border-brand-border text-brand-tertiary text-[10px] font-semibold disabled:opacity-40"><RefreshCw className="w-2.5 h-2.5 inline mr-1" />Resend</button></div></div><div className="font-semibold text-brand-tertiary">{log.subject}</div><div className="text-[11px] text-brand-muted">{log.recipient_email} · {formatDateTime(log.sent_at)}</div>{log.error_message && <p className="text-[11px] text-rose-700">{log.error_message}</p>}</div>; })}</div>}
+            {checkoutHistoryLoading ? <div role="status" className="py-10 text-center text-xs text-brand-muted"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-primary" />Loading customer email history…</div> : checkoutEmailHistory.length === 0 ? <div className="p-8 rounded-2xl border border-dashed border-brand-border text-center bg-[#FAF8FC]"><Mail className="w-6 h-6 text-brand-primary mx-auto mb-2" /><h3 className="text-sm font-bold text-brand-tertiary">No Emails Dispatched Yet</h3><p className="text-xs text-brand-muted mt-1">Recovery emails are recorded here when sent.</p>{canEmailCheckout(checkoutPanel) && <button type="button" onClick={() => setCheckoutPanelMode('email')} className="mt-4 px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold">Compose First Email</button>}</div> : <div className="space-y-2.5 max-h-[46vh] overflow-y-auto pr-1">{checkoutEmailHistory.map(log => { const badge = getEmailTypeBadgeInfo(log.email_type); const Icon = badge.icon; return <div key={log.id} className="p-3.5 rounded-2xl border border-brand-border bg-[#FAF8FC] space-y-2 text-xs"><div className="flex items-center justify-between flex-wrap gap-2"><span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}><Icon className="w-3 h-3" />{badge.label}</span><div className="flex items-center gap-2"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.status === 'sent' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}`}>{log.status === 'sent' ? 'Sent (SMTP)' : 'Failed'}</span><button type="button" onClick={() => sendCheckoutEmail(log.email_type)} disabled={checkoutEmailBusy || !canEmailCheckout(checkoutPanel)} className="px-2 py-1 rounded-lg bg-white border border-brand-border text-brand-tertiary text-[10px] font-semibold disabled:opacity-40"><RefreshCw className="w-2.5 h-2.5 inline mr-1" />Resend</button></div></div><div className="font-semibold text-brand-tertiary">{log.subject}</div><div className="text-[11px] text-brand-muted">{log.recipient_email} · {formatEmailDateTime(log.sent_at)}</div>{log.error_message && <p className="text-[11px] text-rose-700">{log.error_message}</p>}</div>; })}</div>}
           </div>}
         </div>
       </div>}
