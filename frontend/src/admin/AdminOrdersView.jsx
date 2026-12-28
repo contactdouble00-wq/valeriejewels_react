@@ -45,7 +45,6 @@ import { adminApi } from './adminApi';
 import ProductAssuranceModal from './ProductAssuranceModal';
 import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 import { formatAdminDateTime, formatEmailDateTime } from './adminDateTime';
-import './AdminOrdersView.css';
 
 export default function AdminOrdersView({ currentUser, initialSelectedOrderId }) {
   const [orders, setOrders] = useState([]);
@@ -2139,7 +2138,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
       {/* Orders Table */}
       <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="admin-orders-adaptive admin-orders-fulfillment w-full text-left text-xs min-w-[1480px]">
+          <table className="w-full text-left text-xs min-w-[1480px]">
             <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase">
               <tr>
                 <th className="py-3.5 px-3 w-12 min-w-[48px] max-w-[48px] text-center align-middle">
@@ -2696,7 +2695,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
           {/* Synced Shipments Table */}
           <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="admin-orders-adaptive admin-orders-synced w-full text-left text-xs min-w-[1380px]">
+              <table className="w-full text-left text-xs min-w-[1380px]">
                 <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase">
                   <tr>
                     <th className="py-3.5 px-4 min-w-[240px] align-middle">Order # & Tags</th>
@@ -3226,7 +3225,7 @@ export default function AdminOrdersView({ currentUser, initialSelectedOrderId })
           {/* Sent Emails Customer List Table */}
           <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="admin-orders-adaptive admin-orders-emails w-full text-left text-xs min-w-[1100px]">
+              <table className="w-full text-left text-xs min-w-[1100px]">
                 <thead className="bg-[#FAF8FC] border-b border-brand-border text-brand-muted font-caps tracking-wider text-[10px] uppercase">
                   <tr>
                     <th className="py-3.5 px-4 min-w-[200px] align-middle">Customer & Contact</th>
