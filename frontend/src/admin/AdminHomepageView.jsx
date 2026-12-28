@@ -37,6 +37,7 @@ import {
   Search,
   Copy,
   Check,
+  ChevronRight,
 } from 'lucide-react';
 import InstagramIcon from '../components/InstagramIcon';
 import { adminApi } from './adminApi';
@@ -1598,7 +1599,7 @@ export default function AdminHomepageView() {
 
               {/* Centered Phone Mockup Frame */}
               <div className="max-w-xs mx-auto bg-white p-3 rounded-2xl border-2 border-brand-primary/20 shadow-md">
-                <div className="relative w-full aspect-square rounded-t-none rounded-b-xl overflow-hidden bg-gray-100 border border-brand-border">
+                <div className="relative w-full aspect-square rounded-t-none rounded-b-2xl overflow-hidden bg-[#FAF7FC] border border-brand-border">
                   {/* First active slide preview */}
                   {(() => {
                     const activeSlides = (formData.mobileSlider?.slides || []).filter((s) => s.isActive !== false);
@@ -1617,22 +1618,26 @@ export default function AdminHomepageView() {
                           alt="Mobile Poster Preview"
                           className="absolute inset-0 w-full h-full object-cover object-center"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+                        {(previewSlide.title || previewSlide.buttonText) && (
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+                        )}
                         <div className="relative z-10 w-full p-4 flex items-end justify-between gap-2">
-                          <div className="text-white space-y-0.5 max-w-[70%]">
-                            {previewSlide.subtitle && (
-                              <p className="text-[9px] font-caps uppercase tracking-widest text-white/90 font-semibold truncate">
-                                {previewSlide.subtitle}
-                              </p>
-                            )}
-                            {previewSlide.title && (
-                              <h4 className="text-base font-editorial font-bold text-white leading-tight truncate">
-                                {previewSlide.title}
-                              </h4>
-                            )}
-                          </div>
+                          {(previewSlide.title || previewSlide.subtitle) && (
+                            <div className="text-white space-y-0.5 max-w-[70%]">
+                              {previewSlide.subtitle && (
+                                <p className="text-[9px] font-caps uppercase tracking-widest text-white/90 font-semibold truncate">
+                                  {previewSlide.subtitle}
+                                </p>
+                              )}
+                              {previewSlide.title && (
+                                <h4 className="type-subheading font-editorial text-white leading-tight truncate">
+                                  {previewSlide.title}
+                                </h4>
+                              )}
+                            </div>
+                          )}
                           {previewSlide.buttonText && (
-                            <span className="shrink-0 px-3 py-1.5 rounded bg-white text-brand-tertiary text-[10px] font-caps tracking-widest uppercase font-bold shadow-md flex items-center space-x-1">
+                            <span className="shrink-0 ml-auto px-3 py-1.5 rounded bg-white text-brand-tertiary text-[10px] font-caps tracking-widest uppercase font-bold shadow-md flex items-center space-x-1">
                               <span>{previewSlide.buttonText}</span>
                               <ArrowRight className="w-2.5 h-2.5" />
                             </span>
@@ -1930,13 +1935,16 @@ export default function AdminHomepageView() {
               </div>
 
               {/* Exact Mobile Drawer Bottom Simulation */}
-              <div className="max-w-md mx-auto p-4 rounded-xl bg-white border border-brand-border shadow-xs space-y-3">
+              <div className="max-w-md mx-auto p-4 rounded-xl bg-white border border-brand-border shadow-xs space-y-2">
                 <div className="text-[10px] uppercase font-bold tracking-widest text-brand-muted/70 text-center">
-                  Mobile Navigation Drawer — Bottom Action
+                  Mobile Navigation Drawer — Bottom Link
                 </div>
-                <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-semibold flex items-center justify-center space-x-2 shadow-2xs">
-                  <MessageCircle className="w-4 h-4 text-emerald-600 fill-emerald-600/20" />
-                  <span>{formData.customerSupport?.drawerButtonText || 'Customer Care: +91 90234 22392'}</span>
+                <div className="border-y border-brand-border">
+                  <div className="w-full py-3 px-1 text-brand-tertiary text-xs font-medium flex items-center gap-2.5">
+                    <MessageCircle className="w-4 h-4 text-brand-muted shrink-0" />
+                    <span>{formData.customerSupport?.drawerButtonText || `Customer Care: ${formData.customerSupport?.whatsappNumber || '+91 90234 22392'}`}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-brand-muted ml-auto shrink-0" />
+                  </div>
                 </div>
                 <div className="text-center text-[10px] text-brand-muted font-light">
                   Target Link: <span className="font-mono text-emerald-700 font-semibold">https://wa.me/{(formData.customerSupport?.whatsappNumber || '919023422392').replace(/\D/g, '')}</span>
@@ -2267,12 +2275,11 @@ export default function AdminHomepageView() {
               <span className="text-[10px] font-caps uppercase tracking-wider text-brand-muted font-bold block">
                 Live Storefront Preview:
               </span>
-              <div className="bg-[#FAF7FC] border border-brand-border text-brand-tertiary text-[11px] font-medium py-2 px-4 text-center tracking-widest uppercase flex items-center justify-center space-x-2 rounded-xl">
-                <Sparkles className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                <span>
+              <div className="bg-[#FAF7FC] border border-brand-border text-brand-tertiary text-[10px] sm:text-[11px] font-medium py-1.5 sm:py-2 px-3 sm:px-4 text-center tracking-wider sm:tracking-widest uppercase flex items-center justify-center rounded-xl">
+                <span className="truncate sm:overflow-visible">
                   {formData.topRibbon.text && formData.topRibbon.text.trim() ? formData.topRibbon.text.trim() : (
                     !formData.topRibbon.highlightAmount?.trim() && !formData.topRibbon.suffix?.trim()
-                      ? 'FREE DELIVERY ACROSS ALL INDIA'
+                      ? 'FREE DELIVERY ACROSS INDIA'
                       : ''
                   )}
                   {Boolean(formData.topRibbon.highlightAmount && formData.topRibbon.highlightAmount.trim()) && (
@@ -2362,10 +2369,10 @@ export default function AdminHomepageView() {
               </span>
               <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-[#FAF7FD] via-white to-[#F6F2FA] border border-brand-border space-y-4">
                 {/* Desktop Faded Photograph Preview */}
-                {Boolean(formData.heroBanner.rightImageUrl ?? '/hero-jewelry-model.jpg') && (
+                {Boolean(formData.heroBanner.rightImageUrl ?? 'https://valeriejewels.in/api/uploads/img_62d3764202c18f8a096bc0bb76e74a47.png') && (
                   <div className="hidden sm:block absolute top-0 right-0 w-[65%] lg:w-[60%] xl:w-[56%] h-full pointer-events-none select-none overflow-hidden z-0">
                     <img
-                      src={formData.heroBanner.rightImageUrl || '/hero-jewelry-model.jpg'}
+                      src={formData.heroBanner.rightImageUrl || 'https://valeriejewels.in/api/uploads/img_62d3764202c18f8a096bc0bb76e74a47.png'}
                       alt="Hero Preview"
                       className="w-full h-full object-cover object-[center_15%]"
                       style={{
@@ -2377,9 +2384,8 @@ export default function AdminHomepageView() {
                 )}
 
                 <div className="relative z-10 space-y-3.5 max-w-xl">
-                  {Boolean(formData.heroBanner.badgeText?.trim()) && (
+                  {Boolean(formData.heroBanner.badgeText?.trim() && formData.heroBanner.badgeText.trim().toUpperCase() !== 'FASHION JEWELLERY') && (
                     <div className="inline-flex items-center space-x-1.5 px-3 py-0.5 rounded-full bg-brand-primary-light border border-brand-primary/20 text-brand-primary text-[10px] font-caps uppercase tracking-wider">
-                      <Sparkles className="w-3 h-3 text-brand-primary" />
                       <span>{formData.heroBanner.badgeText.trim()}</span>
                     </div>
                   )}
@@ -3698,9 +3704,11 @@ export default function AdminHomepageView() {
                   <span className="text-xs font-bold text-[#6EE7B7]">
                     {formData.festivalOffer?.couponDiscount || 'FLAT 20% OFF'}
                   </span>
-                  <span className="text-xs text-[#D8CEE8]/70">
-                    • 1-Click Fastrr Checkout Integrated
-                  </span>
+                  {formData.festivalOffer?.countdownEnabled !== false && (
+                    <span className="text-xs text-[#D8CEE8]/70">
+                      • Countdown Timer Active
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

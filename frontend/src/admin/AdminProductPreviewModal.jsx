@@ -380,11 +380,11 @@ export default function AdminProductPreviewModal({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 flex items-center space-x-2">
-                    <ShieldCheck className="w-4 h-4 text-brand-primary shrink-0" />
+                  <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center space-x-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
                     <div className="text-[11px] leading-tight text-brand-tertiary">
-                      <span className="font-bold block">Anti-Tarnish Lifetime</span>
-                      <span className="text-[10px] text-brand-muted">Oxidized Jewellery</span>
+                      <span className="font-bold block">Anti-Tarnish Finish</span>
+                      <span className="text-[10px] text-brand-muted">Waterproof &amp; sweat-resistant</span>
                     </div>
                   </div>
                 )}
@@ -585,20 +585,20 @@ export default function AdminProductPreviewModal({
               <div className="space-y-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => triggerNotice('Simulated Fastrr 1-Click Checkout: In customer mode, this initiates instant payment.')}
-                  className="w-full py-3 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-caps tracking-wider uppercase font-bold shadow-md transition-all active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
+                  onClick={() => triggerNotice('Simulated Order Now: In customer mode, this initiates instant checkout.')}
+                  className="w-full py-3 px-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-xs font-caps tracking-wider uppercase font-bold shadow-md transition-all active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <Zap className="w-4 h-4 fill-current" />
-                  <span>Buy Now with Fastrr 1-Click Checkout</span>
+                  <span>Order Now • ₹{currentPrice.toLocaleString('en-IN')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => triggerNotice('Simulated Add to Bag: In customer mode, this adds the item to the persistent cart.')}
-                  className="w-full py-2.5 px-4 rounded-xl border border-brand-border hover:bg-gray-50 text-brand-tertiary text-xs font-semibold transition-colors flex items-center justify-center space-x-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl border border-brand-border hover:bg-gray-50 text-brand-tertiary text-xs font-caps tracking-wider uppercase font-bold transition-colors flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <ShoppingBag className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>Add to Bag</span>
+                  <span>Add to Bag • ₹{currentPrice.toLocaleString('en-IN')}</span>
                 </button>
                 <p className="text-[10px] text-center text-brand-muted">
                   (Checkout actions are interactive simulations in Admin Preview mode)
@@ -612,7 +612,7 @@ export default function AdminProductPreviewModal({
                 </h4>
                 <div className="text-xs text-brand-tertiary/90 leading-relaxed bg-[#FAF8FC] p-4 rounded-2xl border border-brand-border">
                   {product.description ? (
-                    <FormattedDescription description={product.description} />
+                    <FormattedDescription content={product.description} />
                   ) : (
                     <p className="italic text-brand-muted">No full description provided yet.</p>
                   )}

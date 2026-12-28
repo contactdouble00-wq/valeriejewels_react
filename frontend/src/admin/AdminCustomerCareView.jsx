@@ -12,6 +12,7 @@ import {
   Smartphone,
   ShieldCheck,
   Headphones,
+  ChevronRight,
 } from 'lucide-react';
 import InstagramIcon from '../components/InstagramIcon';
 import { WhatsAppOutlineIcon } from '../components/Footer';
@@ -192,18 +193,21 @@ export default function AdminCustomerCareView() {
         </div>
 
         {/* Exact Mobile Drawer Bottom Simulation */}
-        <div className="max-w-md mx-auto p-4 rounded-xl bg-white border border-brand-border shadow-xs space-y-3">
-          <div className="text-[10px] uppercase font-bold tracking-widest text-brand-muted/70 text-center">
-            Mobile Slide-out Navigation Drawer — Bottom Button
+          <div className="max-w-md mx-auto p-4 rounded-xl bg-white border border-brand-border shadow-xs space-y-2">
+            <div className="text-[10px] uppercase font-bold tracking-widest text-brand-muted/70 text-center">
+              Mobile Slide-out Navigation Drawer — Bottom Link
+            </div>
+            <div className="border-y border-brand-border">
+              <div className="w-full py-3 px-1 text-brand-tertiary text-xs font-medium flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 text-brand-muted shrink-0" />
+                <span>{supportData.drawerButtonText || `Customer Care: ${supportData.whatsappNumber || '+91 90234 22392'}`}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-brand-muted ml-auto shrink-0" />
+              </div>
+            </div>
+            <div className="text-center text-[10px] text-brand-muted font-light">
+              WhatsApp Target URL: <span className="font-mono text-emerald-700 font-semibold">https://wa.me/{cleanWaNumber}</span>
+            </div>
           </div>
-          <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-semibold flex items-center justify-center space-x-2 shadow-2xs">
-            <MessageCircle className="w-4 h-4 text-emerald-600 fill-emerald-600/20" />
-            <span>{supportData.drawerButtonText || 'Customer Care: +91 90234 22392'}</span>
-          </div>
-          <div className="text-center text-[10px] text-brand-muted font-light">
-            WhatsApp Target URL: <span className="font-mono text-emerald-700 font-semibold">https://wa.me/{cleanWaNumber}</span>
-          </div>
-        </div>
 
         {/* Footer Strip Simulation (Matches Live Footer Design) */}
         <div className="max-w-4xl mx-auto p-4 rounded-xl bg-white border border-brand-border/80 text-xs text-brand-muted space-y-2.5 shadow-xs">
