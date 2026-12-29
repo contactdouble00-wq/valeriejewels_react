@@ -62,8 +62,8 @@ export default function CartDrawer({ onProceedToCheckout }) {
     }
     const style = window.getComputedStyle(node);
     const animation = node.animate([
-      { height: `${node.getBoundingClientRect().height}px`, marginTop: style.marginTop, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, borderWidth: style.borderTopWidth, opacity: 1, transform: 'translateX(0)' },
-      { height: '0px', marginTop: '0px', paddingTop: '0px', paddingBottom: '0px', borderWidth: '0px', opacity: 0, transform: 'translateX(12px)' },
+      { height: `${node.getBoundingClientRect().height}px`, marginTop: style.marginTop, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, borderTopWidth: style.borderTopWidth, opacity: 1, transform: 'translateX(0)' },
+      { height: '0px', marginTop: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0, transform: 'translateX(12px)' },
     ], { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 540, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
     node.style.overflow = 'hidden';
     node.style.pointerEvents = 'none';
@@ -156,7 +156,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
           </div>
 
           {/* 3. Items List Stage */}
-          <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-1">
             {cartItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-brand-primary-light flex items-center justify-center text-brand-primary">
@@ -183,7 +183,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                 <div
                   key={item.key}
                   ref={(node) => { if (node) itemNodes.current.set(item.key, node); else itemNodes.current.delete(item.key); }}
-                  className="p-3 sm:p-3.5 rounded-2xl bg-[#FAF7FC] border border-brand-border flex space-x-3 transition-colors hover:border-brand-primary/30 shadow-2xs"
+                  className="py-4 bg-white flex space-x-3 border-t border-brand-border first:border-t-0"
                 >
                   {/* Thumbnail */}
                   <img
@@ -237,7 +237,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                       </div>
 
                       {/* Stepper */}
-                      <div className="flex items-center border border-brand-border rounded-lg bg-white overflow-hidden shadow-2xs">
+                      <div className="flex items-center -mr-1.5 sm:-mr-2">
                         <button
                           onClick={() => item.quantity === 1 ? animateRemove(item.key) : updateQuantity(item.key, item.quantity - 1)}
                           className="p-1.5 sm:p-2 hover:bg-brand-surface text-brand-tertiary hover:text-brand-primary active:scale-90 transition-all"
