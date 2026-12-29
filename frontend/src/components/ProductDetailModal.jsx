@@ -1325,7 +1325,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className={`pdp-buy-button min-h-[58px] px-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white font-bold flex items-center justify-center gap-2 ${showMobilePriceBar ? 'text-base' : 'text-lg'}`}>Buy now <PaymentAppLogos large={!showMobilePriceBar} /></button>
+            <button type="button" onClick={handleBuyNow} className={`pdp-buy-button min-h-[58px] px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white font-bold flex items-center justify-center gap-2 ${showMobilePriceBar ? 'text-base' : 'text-lg'}`}>Buy now <PaymentAppLogos large={!showMobilePriceBar} /></button>
           </div>
         )}
       </div>
@@ -1905,7 +1905,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                     type="button"
                     onClick={handleBuyNow}
                     aria-label="Order Now"
-                    className="w-full px-5 sm:px-6 min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] active:scale-[0.99] text-white flex items-center justify-center gap-2 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer group select-none"
+                    className="w-full px-5 sm:px-6 min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99] text-white flex items-center justify-center gap-2 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer group select-none"
                   >
                     <OrderNowButtonContent />
                   </button>
@@ -2092,7 +2092,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
                 {Number(activeMrp) > Number(activePrice) && <span className="text-sm text-brand-muted line-through">₹{Number(activeMrp).toLocaleString('en-IN')}</span>}
               </div>
             </div>
-            <button type="button" onClick={handleBuyNow} className="pdp-buy-button min-h-[52px] px-4 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-sm font-bold flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
+            <button type="button" onClick={handleBuyNow} className="pdp-buy-button min-h-[52px] px-4 sm:px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 sm:gap-3">Buy now <PaymentAppLogos /></button>
           </div>
         )}
 

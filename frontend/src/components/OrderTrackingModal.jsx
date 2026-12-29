@@ -272,10 +272,10 @@ export default function OrderTrackingModal({ isOpen, onClose, initialOrderNumber
         </header>
 
         {/* ══════════════════════════════════════════════════════════════
-            2. DARK PURPLE LUXURY STATUS RIBBON
+            2. BRAND PURPLE STATUS RIBBON
         ══════════════════════════════════════════════════════════════ */}
-        <div className="bg-[#281636] px-4 py-2.5 text-center shrink-0 shadow-xs flex items-center justify-center space-x-2">
-          <Truck className="w-3.5 h-3.5 text-[#D4AF37]" />
+        <div className="bg-brand-primary px-4 py-2.5 text-center shrink-0 shadow-xs flex items-center justify-center space-x-2">
+          <Truck className="w-3.5 h-3.5 text-white" />
           <span className="text-[10px] sm:text-[11.5px] font-bold text-white tracking-widest uppercase">
              LIVE DISPATCH STATUS & COURIER ORDER TRACKING
           </span>
@@ -341,7 +341,7 @@ export default function OrderTrackingModal({ isOpen, onClose, initialOrderNumber
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#281636] to-brand-primary text-white text-xs font-caps tracking-widest uppercase font-bold shadow-sm hover:opacity-95 active:scale-98 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-caps tracking-widest uppercase font-bold shadow-sm active:scale-98 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
                   >
                     <Search className="w-3.5 h-3.5" />
                     <span>{isLoading ? 'Locating Package...' : 'Track Package'}</span>
@@ -519,7 +519,7 @@ export default function OrderTrackingModal({ isOpen, onClose, initialOrderNumber
                               isCompleted
                                 ? 'bg-emerald-500 text-white shadow-xs'
                                 : isCurrent
-                                ? 'bg-[#281636] text-white ring-4 ring-purple-200 shadow-xs animate-pulse'
+                                ? 'bg-brand-primary text-white ring-4 ring-purple-200 shadow-xs animate-pulse'
                                 : 'bg-white border-2 border-gray-300 text-gray-400'
                             }`}
                           >

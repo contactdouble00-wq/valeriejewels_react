@@ -350,7 +350,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                 onClick={handleOrderNowClick}
 
                 aria-label="Buy Now with 1-Click Checkout"
-                className="w-full min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 px-5 sm:px-6 rounded-xl bg-[#372248] hover:bg-[#2c1a38] active:scale-[0.99] text-white flex items-center justify-center gap-3 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed group select-none"
+                className="w-full min-h-[52px] sm:min-h-[56px] py-3.5 sm:py-4 px-5 sm:px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99] text-white flex items-center justify-center gap-3 sm:gap-3.5 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed group select-none"
               >
                 <span className="font-bold tracking-wider text-white text-base sm:text-lg uppercase">
                   BUY NOW

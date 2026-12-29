@@ -586,7 +586,7 @@ export default function AdminProductPreviewModal({
                 <button
                   type="button"
                   onClick={() => triggerNotice('Simulated Order Now: In customer mode, this initiates instant checkout.')}
-                  className="w-full py-3 px-4 rounded-xl bg-[#372248] hover:bg-[#2c1a38] text-white text-xs font-caps tracking-wider uppercase font-bold shadow-md transition-all active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-caps tracking-wider uppercase font-bold shadow-md transition-all active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <Zap className="w-4 h-4 fill-current" />
                   <span>Order Now • ₹{currentPrice.toLocaleString('en-IN')}</span>
