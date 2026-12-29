@@ -112,10 +112,10 @@ export default function AboutPage({ onReturnToStore, onOpenContact, onOpenFaqs, 
   return (
     <div className="min-h-screen bg-white text-brand-tertiary antialiased flex flex-col">
       {/* Global Announcement Ribbon */}
-      <div className="bg-gradient-to-r from-[#26153D] via-[#372248] to-[#26153D] text-white text-[11px] py-2 px-4 text-center font-medium tracking-wider">
+      <div className="bg-brand-primary text-white text-[11px] py-2 px-4 text-center font-medium tracking-wider">
         <span>
           VALERIÉ ATELIER • EVERYDAY LUXURY JEWELRY •{' '}
-          <span className="text-amber-300 font-bold">FREE PAN-INDIA SHIPPING</span>
+          <span className="font-bold">FREE PAN-INDIA SHIPPING</span>
         </span>
       </div>
 
