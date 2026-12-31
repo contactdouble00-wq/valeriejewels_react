@@ -215,6 +215,7 @@ try {
         $min = (float)($input['min_order_amount'] ?? 0);
         $max = isset($input['max_discount_amount']) && $input['max_discount_amount'] !== '' ? (float)$input['max_discount_amount'] : null;
         $limit = (int)($input['usage_limit'] ?? 1000);
+        $active = isset($input['is_active']) ? ((int)$input['is_active'] ? 1 : 0) : 1;
 
         if (empty($code) || $val <= 0) {
             ApiResponse::error('Coupon code and a positive discount value are required', 422);
@@ -229,9 +230,9 @@ try {
 
         $stmt = $pdo->prepare("
             INSERT INTO coupons (code, discount_type, discount_value, min_order_amount, max_discount_amount, usage_limit, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, 1)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$code, $type, $val, $min, $max, $limit]);
+        $stmt->execute([$code, $type, $val, $min, $max, $limit, $active]);
         $newId = $pdo->lastInsertId();
 
         AdminAuth::logActivity($adminUser['id'], 'create_coupon', 'coupon', $newId, ['code' => $code]);

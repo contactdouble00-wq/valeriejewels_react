@@ -34,7 +34,6 @@ import {
 import { apiService } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { useSiteContent } from '../context/SiteContentContext';
 import { trackGABeginCheckout, trackGAPurchase } from '../utils/analytics';
 import { initPixelWithMatching } from '../utils/metaPixel';
 
@@ -69,8 +68,6 @@ export default function CheckoutModal({
 }) {
   const { cartItems, clearCart, setGiftPackaging } = useCart();
   const { user, token } = useAuth();
-  const { content: siteContent } = useSiteContent();
-  const activePromoCode = siteContent?.jhumkaBoxHero?.guaranteeStrip?.couponCode || 'VALERIE10';
 
   // Fastrr Checkout Step Sequence:
   // 'details_payment' (direct) | 'phone' -> 'otp' (held for now)
@@ -162,6 +159,12 @@ export default function CheckoutModal({
   const [calcData, setCalcData] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcError, setCalcError] = useState(null);
+  useEffect(() => {
+    if (isOpen) {
+      setAvailableCoupons([]);
+      setCalcData(null);
+    }
+  }, [isOpen]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
   const [submitError, setSubmitError] = useState(null);
@@ -181,20 +184,9 @@ export default function CheckoutModal({
     setCouponError('');
   };
 
-  // Load available promotional coupons for direct 1-click application
+  // The priced checkout response is the source of truth for active offers and their copy.
   useEffect(() => {
-    if (isOpen) {
-      apiService.getAvailableCoupons().then((list) => {
-        if (Array.isArray(list) && list.length > 0) {
-          setAvailableCoupons(list);
-        }
-      });
-    }
-  }, [isOpen]);
-
-  // Synchronize available coupons with real-time checkout calculation response
-  useEffect(() => {
-    if (calcData?.available_coupons && Array.isArray(calcData.available_coupons) && calcData.available_coupons.length > 0) {
+    if (Array.isArray(calcData?.available_coupons)) {
       setAvailableCoupons(calcData.available_coupons);
     }
   }, [calcData?.available_coupons]);
@@ -379,25 +371,13 @@ export default function CheckoutModal({
             setCalcData(null);
             return;
           }
-          // Client-side fallback calculation if offline
-          const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-          let disc = 0;
+          // Client-side totals may be shown offline, but coupon validity must come from the server.
           if (couponApplied) {
-            const foundC = (availableCoupons || []).find(
-              (c) => String(c.code).toUpperCase() === String(couponCode).toUpperCase()
-            );
-            if (foundC && subtotal >= (Number(foundC.min_order_amount) || 0)) {
-              if (foundC.discount_type === 'percentage') {
-                disc = (subtotal * Number(foundC.discount_value)) / 100;
-                if (foundC.max_discount_amount) disc = Math.min(disc, Number(foundC.max_discount_amount));
-              } else {
-                disc = Number(foundC.discount_value);
-              }
-              disc = Math.min(disc, subtotal);
-            } else if (calcData?.applied_coupon?.amount_saved) {
-              disc = Number(calcData.applied_coupon.amount_saved);
-            }
+            setCouponError('Could not verify this coupon. Please try again.');
+            setCouponApplied(false);
           }
+          const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+          const disc = 0;
           const finalTot = Math.max(0, subtotal - disc);
           const maxPrepDisc = Number(paymentSettings.prepaid_discount ?? 50);
           const prepDisc = finalTot > 1 ? Math.min(maxPrepDisc, finalTot - 1) : 0;
@@ -416,7 +396,8 @@ export default function CheckoutModal({
             is_free_shipping: true,
             shipping_fee: 0,
             cod_shipping_fee: codShipping,
-            applied_coupon: couponApplied ? { code: couponCode, amount_saved: disc } : null,
+            applied_coupon: null,
+            available_coupons: [],
             payment_splits: {
               full_prepaid: {
                 title: 'Prepaid (UPI / Cards / NetBanking)',
@@ -1073,13 +1054,13 @@ export default function CheckoutModal({
     const firstApplicableCoupon = availableCoupons.find(
       (c) => c?.is_applicable !== false && subtotal >= (Number(c?.min_order_amount) || 0)
     );
-    const suggestedPromoCode = firstApplicableCoupon?.code || availableCoupons[0]?.code || activePromoCode;
+    const suggestedPromoCode = firstApplicableCoupon?.code || availableCoupons[0]?.code;
     return (
       <section id="checkout-coupon-card" className="bg-white border border-[#E2DCEB] rounded-2xl p-3.5 space-y-3">
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0 flex items-center gap-2 border border-[#E2DCEB] rounded-xl px-3 h-10 bg-[#FAFAFC] focus-within:border-[#72549B]">
             <span className="text-[#137333] font-bold text-sm">%</span>
-            <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={`ENTER COUPON CODE (E.G. ${suggestedPromoCode})`} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
+            <input aria-label="Coupon code" type="text" value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }} placeholder={suggestedPromoCode ? `ENTER COUPON CODE (E.G. ${suggestedPromoCode})` : 'ENTER COUPON CODE'} className="w-full min-w-0 bg-transparent text-[11.5px] font-medium text-[#1F1235] placeholder-[#9B93A8] focus:outline-none uppercase" />
           </div>
           <button
             type="button"
