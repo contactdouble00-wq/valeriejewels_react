@@ -8,6 +8,7 @@
  */
 
 require_once dirname(__DIR__) . '/utils/admin_auth.php';
+require_once dirname(__DIR__) . '/utils/review_csv.php';
 
 $adminUser = AdminAuth::authenticate(['admin', 'staff']);
 $pdo = Database::getConnection();
@@ -350,6 +351,40 @@ try {
     $jsonInput = json_decode($rawInput, true) ?: [];
     $input = array_merge($_POST, $jsonInput);
     $action = trim($_GET['action'] ?? ($input['action'] ?? ''));
+
+    if ($action === 'import_csv') {
+        $productId = (int)($input['product_id'] ?? 0);
+        $productStmt = $pdo->prepare('SELECT id FROM products WHERE id = ?');
+        $productStmt->execute([$productId]);
+        if (!$productStmt->fetchColumn()) {
+            ApiResponse::error('Select a valid product before importing reviews.', 422);
+        }
+        $upload = $_FILES['csv_file'] ?? null;
+        if (!$upload || $upload['error'] !== UPLOAD_ERR_OK || $upload['size'] > 1024 * 1024 || strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION)) !== 'csv' || !is_uploaded_file($upload['tmp_name'])) {
+            ApiResponse::error('Upload a CSV file smaller than 1 MB.', 422);
+        }
+        $handle = fopen($upload['tmp_name'], 'r');
+        if (!$handle) ApiResponse::error('Could not read the CSV file.', 422);
+        try {
+            $rows = parseReviewCsv($handle);
+        } finally {
+            fclose($handle);
+        }
+        $stmt = $pdo->prepare("INSERT INTO reviews (product_id, reviewer_name, rating, title, comment, image_url, images, is_verified_buyer, status, created_at) VALUES (?, ?, ?, '', ?, ?, ?, 0, 'approved', ?)");
+        $importedAt = date('Y-m-d H:i:s');
+        $pdo->beginTransaction();
+        try {
+            foreach ($rows as [$name, $rating, $message, $images]) {
+                $stmt->execute([$productId, $name, $rating, $message, $images[0] ?? null, $images ? json_encode($images) : null, $importedAt]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        AdminAuth::logActivity($adminUser['id'], 'import_csv_reviews', 'product', $productId, ['count' => count($rows)]);
+        ApiResponse::success(['imported' => count($rows)], count($rows) . ' reviews imported successfully.');
+    }
 
     // 1. Upload review photo standalone
     if ($action === 'upload_photo') {

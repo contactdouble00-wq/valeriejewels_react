@@ -824,6 +824,16 @@ export const adminApi = {
     return res.data;
   },
 
+  async importReviewsCsv(productId, file) {
+    const formData = new FormData();
+    formData.append('product_id', productId);
+    formData.append('csv_file', file);
+    const res = await request('/admin/reviews.php?action=import_csv', {
+      method: 'POST', body: formData,
+    });
+    return res.data;
+  },
+
   async updateReview(data) {
     const isFormData = data instanceof FormData;
     const res = await request('/admin/reviews.php?action=update', {

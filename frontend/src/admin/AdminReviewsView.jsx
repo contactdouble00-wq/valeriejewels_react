@@ -50,6 +50,9 @@ export default function AdminReviewsView({ currentUser }) {
 
   // Add / Edit Modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importProductId, setImportProductId] = useState('');
+  const [importFile, setImportFile] = useState(null);
   const [editingReview, setEditingReview] = useState(null);
   const [formData, setFormData] = useState({
     product_id: '',
@@ -266,6 +269,23 @@ export default function AdminReviewsView({ currentUser }) {
       fetchReviews(pagination.page);
     } catch (err) {
       showToast('error', err.message || 'Failed to save review');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleImportReviews = async (e) => {
+    e.preventDefault();
+    if (!importProductId || !importFile) return;
+    setActionLoading(true);
+    try {
+      const result = await adminApi.importReviewsCsv(importProductId, importFile);
+      showToast('success', `${result.imported} reviews imported.`);
+      setImportOpen(false);
+      setImportFile(null);
+      fetchReviews(1);
+    } catch (err) {
+      showToast('error', err.message || 'CSV import failed. No reviews were added.');
     } finally {
       setActionLoading(false);
     }
@@ -566,7 +586,14 @@ export default function AdminReviewsView({ currentUser }) {
               </form>
 
               {/* Action Buttons */}
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(true)}
+                  className="px-4 py-2.5 rounded-xl border border-brand-border bg-white text-brand-tertiary text-xs font-semibold flex items-center gap-2 hover:bg-[#FAF8FC] transition-colors"
+                >
+                  <Upload className="w-4 h-4" /> Import CSV
+                </button>
                 <button
                   onClick={() => fetchReviews(pagination.page)}
                   className="p-2.5 rounded-xl border border-brand-border hover:bg-[#FAF8FC] text-brand-tertiary text-xs transition-colors"
@@ -1162,6 +1189,35 @@ export default function AdminReviewsView({ currentUser }) {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {importOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="review-import-title" className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 id="review-import-title" className="font-serif font-bold text-lg text-brand-tertiary">Import customer reviews</h3>
+              <button type="button" onClick={() => setImportOpen(false)} aria-label="Close import" className="p-1 text-brand-muted hover:text-brand-tertiary"><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-sm text-brand-muted">Choose the product these reviews belong to. Imported reviews appear live and are not marked as verified purchases.</p>
+            <a href="data:text/csv;charset=utf-8,customer_name%2Crating%2Creview_message%2Cimages%0A" download="valerie-reviews-template.csv" className="inline-block text-sm font-semibold text-brand-primary underline">Download CSV template</a>
+            <p className="text-xs text-brand-muted">Columns: customer_name, rating (1–5), review_message, images (optional). For multiple images, put public HTTPS image URLs in the images cell separated by |. Maximum 500 reviews and 1 MB per file.</p>
+            <form onSubmit={handleImportReviews} className="space-y-4">
+              <label className="block text-xs font-semibold text-brand-tertiary">Product
+                <select required value={importProductId} onChange={(e) => setImportProductId(e.target.value)} className="mt-1 w-full px-3 py-2.5 rounded-xl border border-brand-border bg-white">
+                  <option value="">Select a product</option>
+                  {productsDropdown.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-brand-tertiary">CSV file
+                <input required type="file" accept=".csv,text/csv" onChange={(e) => setImportFile(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs text-brand-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary/10 file:px-3 file:py-2 file:text-brand-primary" />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setImportOpen(false)} className="px-4 py-2 rounded-xl border border-brand-border text-brand-tertiary">Cancel</button>
+                <button type="submit" disabled={actionLoading} className="px-4 py-2 rounded-xl bg-brand-primary text-white font-semibold disabled:opacity-60">{actionLoading ? 'Importing…' : 'Import reviews'}</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
