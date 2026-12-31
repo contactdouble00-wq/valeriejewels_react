@@ -1200,8 +1200,8 @@ export default function AdminReviewsView({ currentUser }) {
               <button type="button" onClick={() => setImportOpen(false)} aria-label="Close import" className="p-1 text-brand-muted hover:text-brand-tertiary"><X className="w-5 h-5" /></button>
             </div>
             <p className="text-sm text-brand-muted">Choose the product these reviews belong to. Imported reviews appear live and are not marked as verified purchases.</p>
-            <a href="data:text/csv;charset=utf-8,customer_name%2Crating%2Creview_message%2Cimages%0A" download="valerie-reviews-template.csv" className="inline-block text-sm font-semibold text-brand-primary underline">Download CSV template</a>
-            <p className="text-xs text-brand-muted">Columns: customer_name, rating (1–5), review_message, images (optional). For multiple images, put public HTTPS image URLs in the images cell separated by |. Maximum 500 reviews and 1 MB per file.</p>
+            <a href="data:text/csv;charset=utf-8,customer_name%2Crating%2Creview_message%2Cdate_time%2Cimages%0A" download="valerie-reviews-template.csv" className="inline-block text-sm font-semibold text-brand-primary underline">Download CSV template</a>
+            <p className="text-xs text-brand-muted">Columns: customer_name, rating (1–5), review_message, date_time (YYYY-MM-DD HH:MM:SS in IST), images (optional). Leave date_time blank to use the import time. For multiple images, put public HTTPS image URLs in the images cell separated by |. Maximum 500 reviews and 1 MB per file.</p>
             <form onSubmit={handleImportReviews} className="space-y-4">
               <label className="block text-xs font-semibold text-brand-tertiary">Product
                 <select required value={importProductId} onChange={(e) => setImportProductId(e.target.value)} className="mt-1 w-full px-3 py-2.5 rounded-xl border border-brand-border bg-white">

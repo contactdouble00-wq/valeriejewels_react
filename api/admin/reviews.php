@@ -374,8 +374,8 @@ try {
         $importedAt = date('Y-m-d H:i:s');
         $pdo->beginTransaction();
         try {
-            foreach ($rows as [$name, $rating, $message, $images]) {
-                $stmt->execute([$productId, $name, $rating, $message, $images[0] ?? null, $images ? json_encode($images) : null, $importedAt]);
+            foreach ($rows as [$name, $rating, $message, $images, $dateTime]) {
+                $stmt->execute([$productId, $name, $rating, $message, $images[0] ?? null, $images ? json_encode($images) : null, $dateTime ?: $importedAt]);
             }
             $pdo->commit();
         } catch (Throwable $e) {

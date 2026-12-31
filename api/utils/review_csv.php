@@ -37,6 +37,13 @@ function parseReviewCsv($handle): array {
         if (!preg_match('/^[1-5]$/', $rating)) {
             throw new InvalidArgumentException("Row {$line}: rating must be a whole number from 1 to 5.");
         }
+        $dateTime = $row['date_time'] ?? '';
+        if ($dateTime !== '') {
+            $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $dateTime);
+            if (!$parsedDate || $parsedDate->format('Y-m-d H:i:s') !== $dateTime) {
+                throw new InvalidArgumentException("Row {$line}: date_time must use YYYY-MM-DD HH:MM:SS (IST).");
+            }
+        }
         $images = trim($row['images'] ?? '') === '' ? [] : array_map('trim', explode('|', $row['images']));
         if (count($images) > 5) {
             throw new InvalidArgumentException("Row {$line}: at most five image URLs are allowed.");
@@ -46,7 +53,7 @@ function parseReviewCsv($handle): array {
                 throw new InvalidArgumentException("Row {$line}: images must be public HTTPS URLs separated by |.");
             }
         }
-        $rows[] = [$name, (int)$rating, $message, $images];
+        $rows[] = [$name, (int)$rating, $message, $images, $dateTime];
         if (count($rows) > 500) {
             throw new InvalidArgumentException('A CSV can contain at most 500 reviews.');
         }
