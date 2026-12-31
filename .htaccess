@@ -33,6 +33,11 @@ Options -Indexes
   RewriteEngine On
   RewriteBase /
 
+  # 0. One address per page: www -> non-www. /api is left alone because a redirect would drop webhook POST data.
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteCond %{REQUEST_URI} !^/api(/|$) [NC]
+  RewriteRule ^ https://valeriejewels.in%{REQUEST_URI} [R=301,L]
+
   # 1. HTTP 410 GONE: Instantly purge old WordPress demo theme dummy pages from Google
   # (Specifically targets test pages like /category/swimwear from old templates)
   RewriteRule ^category/swimwear/?.*$ - [G,NC,L]
@@ -101,7 +106,11 @@ Options -Indexes
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
-  # 6. Route all other requests (routes like /jhumka-boxes, /mystery-jewellery-jar, /contact-us) to index.html
+  # 6. Route all other requests to page.php, which serves index.html with that page's own title, canonical and status
+  # (falls back to plain index.html while a deploy is still uploading those files)
+  RewriteCond %{DOCUMENT_ROOT}/page.php -f
+  RewriteCond %{DOCUMENT_ROOT}/api/utils/seo_head.php -f
+  RewriteRule ^ page.php [L]
   RewriteRule ^ index.html [L]
 </IfModule>
 

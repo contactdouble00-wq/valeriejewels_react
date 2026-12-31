@@ -448,6 +448,8 @@ export default function FaqPage({ onReturnToStore, onNavigatePolicy }) {
         <div className="max-w-5xl mx-auto px-4 space-y-2">
           <p>© {new Date().getFullYear()} VALERIÉ (Valerie Jewels). All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-brand-muted/80">
+            <a href="/jhumka-boxes" className="hover:underline">Shop Jhumka Boxes</a>
+            <span>•</span>
             <span>Patel Chowk, Rajkot, Gujarat — 360001, India</span>
             <span>•</span>
             <a href="mailto:orders@valeriejewels.in" className="hover:underline">Concierge: orders@valeriejewels.in</a>

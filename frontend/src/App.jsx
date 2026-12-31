@@ -51,6 +51,7 @@ import AnnouncementBanner from './components/AnnouncementBanner';
 import Footer from './components/Footer';
 import { initPixelWithMatching } from './utils/metaPixel';
 import { trackGAEvent } from './utils/analytics';
+import { applyRouteSeo } from './utils/seo';
 
 const AdminPortal = React.lazy(() =>
   import('./admin/AdminPortal').catch((err) => {
@@ -177,6 +178,20 @@ function StorefrontContent({
     if (window.location.pathname !== `/${targetSlug}`) {
       window.history.pushState({ pdp: targetSlug }, '', `/${targetSlug}`);
     }
+  };
+
+  // The main heading names the page: the product, the jhumka boxes, or (on the homepage) the banner.
+  const isJhumkaPage = initialCategory === 'jhumka-boxes' && selectedCategory.includes('jhum');
+  const HeroHeading = activePdpSlug || isJhumkaPage ? 'p' : 'h1';
+  const CatalogHeading = isJhumkaPage && !activePdpSlug ? 'h1' : 'h2';
+
+  const openJhumkaBoxes = (e) => {
+    if (e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    setSelectedCategory('jhumka-boxes');
+    window.history.pushState(null, '', '/jhumka-boxes');
+    window.dispatchEvent(new Event('popstate'));
+    document.getElementById('jhumka-boxes')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const closePdp = () => {
@@ -557,6 +572,7 @@ function StorefrontContent({
           category: selectedCategory,
           sort: selectedSort,
           search: searchQuery,
+          limit: 50, // shortcut: 50 is the API maximum, add paging before the catalogue passes 50 products
         });
         if (isMounted) {
           setProducts(data.products || []);
@@ -847,8 +863,8 @@ function StorefrontContent({
                 if (!featuredCat) return null;
                 return (
                   <a
-                    href="#jhumka-boxes"
-                    onClick={() => setSelectedCategory(featuredCat.slug)}
+                    href="/jhumka-boxes"
+                    onClick={openJhumkaBoxes}
                     className={`transition-all px-3 py-1 rounded-full flex items-center space-x-1.5 whitespace-nowrap ${selectedCategory === featuredCat.slug
                       ? 'bg-brand-primary text-white font-bold shadow-xs'
                       : 'bg-[#F4ECFA] text-brand-primary font-semibold hover:bg-brand-primary/15'
@@ -1042,7 +1058,7 @@ function StorefrontContent({
                   )}
 
                   {(Boolean(content?.heroBanner?.headline?.trim()) || Boolean(content?.heroBanner?.accentText?.trim())) && (
-                    <h1 className="type-hero home-hero-headline text-brand-tertiary">
+                    <HeroHeading className="type-hero home-hero-headline text-brand-tertiary">
                       {Boolean(content?.heroBanner?.headline?.trim()) && (
                         <>{content.heroBanner.headline.trim()} </>
                       )}
@@ -1052,7 +1068,7 @@ function StorefrontContent({
                           {content.heroBanner.accentText.trim()}
                         </span>
                       )}
-                    </h1>
+                    </HeroHeading>
                   )}
 
                   {Boolean(content?.heroBanner?.subtitle && content.heroBanner.subtitle.trim()) && (
@@ -1065,10 +1081,10 @@ function StorefrontContent({
                     <div className="pt-2 flex flex-wrap items-center gap-3">
                       {Boolean(content?.heroBanner?.primaryBtnText && content.heroBanner.primaryBtnText.trim()) && (
                         <a
-                          href={content?.heroBanner?.primaryBtnLink || '#jhumka-boxes'}
-                          onClick={() => {
+                          href={(content?.heroBanner?.primaryBtnLink || '#jhumka-boxes').replace(/^#jhumka-boxes$/, '/jhumka-boxes')}
+                          onClick={(e) => {
                             if ((content?.heroBanner?.primaryBtnLink || '#jhumka-boxes') === '#jhumka-boxes') {
-                              setSelectedCategory('jhumka-boxes');
+                              openJhumkaBoxes(e);
                             }
                           }}
                           className="px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-caps tracking-widest uppercase font-bold shadow-md hover:shadow-luxury-hover transition-all flex items-center space-x-2"
@@ -1214,9 +1230,11 @@ function StorefrontContent({
                     <span className="text-xs font-caps uppercase tracking-[0.2em] text-brand-primary font-bold">
                       {content?.catalogHeader?.eyebrow || 'Curated Catalog'}
                     </span>
-                    <h2 className="type-section font-editorial text-brand-tertiary mt-1">
-                      {content?.catalogHeader?.title || 'Discover Everyday Fine Jewelry'}
-                    </h2>
+                    <CatalogHeading className="type-section font-editorial text-brand-tertiary mt-1">
+                      {isJhumkaPage
+                        ? 'Jhumka Boxes: 12 & 16 Pair Earring Sets'
+                        : content?.catalogHeader?.title || 'Discover Everyday Fine Jewelry'}
+                    </CatalogHeading>
                   </div>
 
                   {/* Sort Dropdown */}
@@ -1650,46 +1668,12 @@ export default function App() {
     };
   }, []);
 
-  // Dynamic SEO Canonical & Title Synchronization for Googlebot & Users
+  // Keep title, description and canonical in step with the URL
   useEffect(() => {
-    let canonical = 'https://valeriejewels.in/';
-    let title = 'VALERIE JEWELS | WEAR YOUR ELEGANCE';
-
-    if (currentRoute === 'contact') {
-      canonical = 'https://valeriejewels.in/contact-us';
-      title = 'Contact Us | Customer Care & Atelier Concierge | Valerie Jewels';
-    } else if (currentRoute === 'about') {
-      canonical = 'https://valeriejewels.in/about-us';
-      title = 'About Us | Our Story & Rajkot Atelier | Valerie Jewels';
-    } else if (currentRoute === 'faqs') {
-      canonical = 'https://valeriejewels.in/faqs';
-      title = 'Frequently Asked Questions (FAQs) | Valerie Jewels';
-    } else if (currentRoute === 'policy-shipping') {
-      canonical = 'https://valeriejewels.in/shipping-policy';
-      title = 'Shipping & Delivery Policy (5–7 Days Free) | Valerie Jewels';
-    } else if (currentRoute === 'policy-refund') {
-      canonical = 'https://valeriejewels.in/refund-policy';
-      title = 'Returns & Refund Policy | Valerie Jewels';
-    } else if (currentRoute === 'policy-privacy') {
-      canonical = 'https://valeriejewels.in/privacy-policy';
-      title = 'Privacy Policy (DPDP 2023) | Valerie Jewels';
-    } else if (currentRoute === 'policy-terms') {
-      canonical = 'https://valeriejewels.in/terms-and-conditions';
-      title = 'Terms of Service | Valerie Jewels';
-    } else if (routeCatAndSort?.category === 'jhumka-boxes') {
-      canonical = 'https://valeriejewels.in/jhumka-boxes';
-      title = 'Signature Jhumka Boxes | Festive Ethnic Keepsakes | Valerie Jewels';
+    if (['admin', 'order-confirmation', 'order-failed'].includes(currentRoute)) {
+      document.title = 'VALERIE JEWELS | WEAR YOUR ELEGANCE';
     }
-
-    const canonicalEl = document.getElementById('canonical-url');
-    if (canonicalEl) {
-      canonicalEl.setAttribute('href', canonical);
-    }
-    const ogUrl = document.querySelector("meta[property='og:url']");
-    if (ogUrl) {
-      ogUrl.setAttribute('content', canonical);
-    }
-    document.title = title;
+    applyRouteSeo();
   }, [currentRoute, routeCatAndSort]);
 
   const renderRouteContent = () => {

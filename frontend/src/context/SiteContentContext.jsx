@@ -308,7 +308,9 @@ export function SiteContentProvider({ children }) {
 
   // Sync document title and favicon icon to live DOM
   useEffect(() => {
-    if (content?.siteIdentity?.siteTitle) {
+    // The admin's site title and description belong to the homepage; other pages set their own.
+    const isHomepage = window.location.pathname === '/';
+    if (isHomepage && content?.siteIdentity?.siteTitle) {
       document.title = content.siteIdentity.siteTitle;
     }
     if (content?.siteIdentity?.faviconUrl) {
@@ -320,7 +322,7 @@ export function SiteContentProvider({ children }) {
       }
       link.href = content.siteIdentity.faviconUrl;
     }
-    if (content?.siteIdentity?.metaDescription) {
+    if (isHomepage && content?.siteIdentity?.metaDescription) {
       let meta = document.querySelector("meta[name='description']");
       if (meta) {
         meta.setAttribute('content', content.siteIdentity.metaDescription);

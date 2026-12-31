@@ -224,6 +224,12 @@ export default function AboutPage({ onReturnToStore, onOpenContact, onOpenFaqs, 
                   <span>Read FAQs</span>
                 </button>
               )}
+              <a
+                href="/jhumka-boxes"
+                className="inline-flex items-center px-4 py-2.5 rounded-xl bg-white hover:bg-brand-surface text-brand-tertiary border border-brand-border text-xs font-semibold transition-all"
+              >
+                Shop Jhumka Boxes
+              </a>
               {onOpenTracking && (
                 <button
                   type="button"

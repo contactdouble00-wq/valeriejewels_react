@@ -205,7 +205,7 @@ export default function Footer({
               </li>
               <li>
                 <a
-                  href="#track-order"
+                  href="/track-order"
                   onClick={(e) => {
                     e.preventDefault();
                     if (openTracking) openTracking();
@@ -416,7 +416,7 @@ export default function Footer({
                 </li>
                 <li>
                   <a
-                    href="#track-order"
+                    href="/track-order"
                     onClick={(e) => {
                       e.preventDefault();
                       if (openTracking) openTracking();

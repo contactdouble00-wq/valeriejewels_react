@@ -14,7 +14,7 @@ import ProductReviewsSection from './ProductReviewsSection';
 import ProductFaqs from './ProductFaqs';
 import AmazonTrustBadge from './AmazonTrustBadge';
 import FormattedDescription from './FormattedDescription';
-import { setProductSeo, restorePageSeo } from '../utils/seo';
+import { setProductSeo, applyRouteSeo } from '../utils/seo';
 
 import googlePayIcon from '../assets/Payment_icons/google-pay.png';
 import phonePeIcon from '../assets/Payment_icons/phone-pe.png';
@@ -636,7 +636,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
       setProductSeo(product, selectedVariant);
     }
     return () => {
-      restorePageSeo();
+      applyRouteSeo();
     };
   }, [product, selectedVariant]);
 

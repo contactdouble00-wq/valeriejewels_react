@@ -1,0 +1,52 @@
+{
+  "/": {
+    "title": "VALERIE JEWELS | WEAR YOUR ELEGANCE",
+    "description": "Discover affordable everyday luxury jewelry, viral jhumka boxes, and mystery jars at Valerie Jewels. Follow @valeriejewels.in on Instagram for styling reels & unboxings.",
+    "aliases": ["/catalog", "/necklaces", "/rings", "/bracelets", "/combos", "/videos"]
+  },
+  "/jhumka-boxes": {
+    "title": "Jhumka Box Sets: 12 & 16 Pair Earring Boxes | Valerie Jewels",
+    "description": "Shop jhumka and earring box sets with 12 or 16 pairs in one box: oxidised jhumkas, studs, pearl and gold-tone designs. Free delivery across India, COD available.",
+    "aliases": ["/jhumka-box", "/jhumkha-box"]
+  },
+  "/contact-us": {
+    "title": "Contact Us | Customer Care | Valerie Jewels",
+    "description": "Contact Valerie Jewels customer care on WhatsApp, phone or email for help with orders, delivery, returns and gifting.",
+    "aliases": ["/contact", "/contactus", "/pages/contact-us", "/pages/contact"]
+  },
+  "/about-us": {
+    "title": "About Us | Our Story & Rajkot Atelier | Valerie Jewels",
+    "description": "Valerie Jewels is an Indian jewellery brand from Rajkot, Gujarat, known for its jhumka boxes, mystery jewellery jars and everyday jewellery.",
+    "aliases": ["/about", "/aboutus", "/pages/about", "/pages/about-us"]
+  },
+  "/faqs": {
+    "title": "Frequently Asked Questions (FAQs) | Valerie Jewels",
+    "description": "Answers about Valerie Jewels orders, delivery times, cash on delivery, returns, jewellery care and what comes in each box.",
+    "aliases": ["/faq", "/pages/faqs", "/pages/faq"]
+  },
+  "/track-order": {
+    "title": "Track Your Order | Valerie Jewels",
+    "description": "Track your Valerie Jewels order using your order number.",
+    "aliases": []
+  },
+  "/shipping-policy": {
+    "title": "Shipping & Delivery Policy | Valerie Jewels",
+    "description": "How Valerie Jewels ships orders across India: delivery times, charges and tracking.",
+    "aliases": ["/shipping", "/policies", "/pages/shipping-policy", "/policies/shipping-policy"]
+  },
+  "/refund-policy": {
+    "title": "Returns & Refund Policy | Valerie Jewels",
+    "description": "How returns, replacements and refunds work at Valerie Jewels.",
+    "aliases": ["/return-and-refund-policy", "/return-policy", "/returns", "/pages/refund-policy", "/policies/refund-policy"]
+  },
+  "/privacy-policy": {
+    "title": "Privacy Policy | Valerie Jewels",
+    "description": "How Valerie Jewels collects, uses and protects your personal information.",
+    "aliases": ["/pages/privacy-policy", "/policies/privacy-policy"]
+  },
+  "/terms-and-conditions": {
+    "title": "Terms of Service | Valerie Jewels",
+    "description": "The terms that apply when you shop at Valerie Jewels.",
+    "aliases": ["/terms", "/pages/terms-and-conditions", "/policies/terms-and-conditions"]
+  }
+}

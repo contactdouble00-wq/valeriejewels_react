@@ -4,10 +4,16 @@
  * and Schema.org JSON-LD structured data for Google Search rich snippets.
  */
 
+import seoPages from '../../../api/config/seo_pages.json';
+
 export const OFFICIAL_INSTAGRAM_URL = 'https://www.instagram.com/valeriejewels.in/';
 export const OFFICIAL_AMAZON_STORE_URL = 'https://www.amazon.in/stores/page/4CBE4608-DBC2-4CD2-9FDF-DB829C1C9DF2';
 
-let originalHeadState = null;
+// Shared with api/utils/seo_head.php, so the first HTML and the loaded app agree.
+function findSeoPage(pathname) {
+  const path = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return Object.entries(seoPages).find(([url, page]) => url === path || page.aliases.includes(path));
+}
 
 export function setPageSeo({
   title,
@@ -22,27 +28,6 @@ export function setPageSeo({
   jsonLd = null,
 }) {
   if (typeof document === 'undefined') return;
-
-  // Save initial state once to restore later
-  if (!originalHeadState) {
-    const canonicalEl = document.querySelector("link[rel='canonical']");
-    const descEl = document.querySelector("meta[name='description']");
-    const ogTitleEl = document.querySelector("meta[property='og:title']");
-    const ogDescEl = document.querySelector("meta[property='og:description']");
-    const ogUrlEl = document.querySelector("meta[property='og:url']");
-    const ogImageEl = document.querySelector("meta[property='og:image']");
-    const ogTypeEl = document.querySelector("meta[property='og:type']");
-    originalHeadState = {
-      title: document.title,
-      description: descEl ? descEl.getAttribute('content') : '',
-      canonical: canonicalEl ? canonicalEl.getAttribute('href') : '',
-      ogTitle: ogTitleEl ? ogTitleEl.getAttribute('content') : '',
-      ogDesc: ogDescEl ? ogDescEl.getAttribute('content') : '',
-      ogUrl: ogUrlEl ? ogUrlEl.getAttribute('content') : '',
-      ogImage: ogImageEl ? ogImageEl.getAttribute('content') : '',
-      ogType: ogTypeEl ? ogTypeEl.getAttribute('content') : 'website',
-    };
-  }
 
   // 1. Document Title
   if (title) {
@@ -127,43 +112,21 @@ export function setPageSeo({
   }
 }
 
-export function restorePageSeo() {
+/** Set the head for the current URL. Product URLs are left alone: setProductSeo() handles them. */
+export function applyRouteSeo() {
   if (typeof document === 'undefined') return;
+  const match = findSeoPage(window.location.pathname);
+  if (!match) return;
 
-  if (originalHeadState) {
-    document.title = originalHeadState.title;
-    const descMeta = document.querySelector("meta[name='description']");
-    if (descMeta) {
-      descMeta.setAttribute('content', originalHeadState.description);
-    }
-    const canonicalLink = document.querySelector("link[rel='canonical']");
-    if (canonicalLink) {
-      if (originalHeadState.canonical) {
-        canonicalLink.setAttribute('href', originalHeadState.canonical);
-      } else {
-        canonicalLink.remove();
-      }
-    }
-    const ogTitle = document.querySelector("meta[property='og:title']");
-    if (ogTitle) ogTitle.setAttribute('content', originalHeadState.ogTitle || originalHeadState.title);
-    const ogDesc = document.querySelector("meta[property='og:description']");
-    if (ogDesc) ogDesc.setAttribute('content', originalHeadState.ogDesc || originalHeadState.description);
-    const ogUrl = document.querySelector("meta[property='og:url']");
-    if (ogUrl) ogUrl.setAttribute('content', originalHeadState.ogUrl || 'https://valeriejewels.in/');
-    const ogImg = document.querySelector("meta[property='og:image']");
-    if (ogImg) ogImg.setAttribute('content', originalHeadState.ogImage || 'https://valeriejewels.in/v-logo.png');
-    const ogType = document.querySelector("meta[property='og:type']");
-    if (ogType) ogType.setAttribute('content', originalHeadState.ogType || 'website');
-
-    // Remove product specific meta properties if any
-    document.querySelectorAll("meta[property^='product:']").forEach((el) => el.remove());
-  }
-
-  // Remove dynamic JSON-LD
-  const schemaScript = document.getElementById('valerie-dynamic-jsonld');
-  if (schemaScript) {
-    schemaScript.remove();
-  }
+  const [url, { title, description }] = match;
+  document.querySelectorAll("meta[property^='product:']").forEach((el) => el.remove());
+  setPageSeo({
+    title,
+    description,
+    canonicalUrl: `https://valeriejewels.in${url}`,
+    ogImage: 'https://valeriejewels.in/v-logo.png',
+    twitterCard: 'summary',
+  });
 }
 
 export function toAbsoluteUrl(url) {
@@ -266,12 +229,13 @@ export function setProductSeo(product, selectedVariant = null) {
     ? Math.round(Number(selectedVariant.price))
     : Math.round(Number(product.price || 999));
 
-  let cleanDesc = cleanDescriptionText(product.short_description || product.description || '');
+  let cleanDesc = cleanDescriptionText(product.meta_description || product.short_description || product.description || '');
   if (!cleanDesc || cleanDesc.length < 30) {
-    cleanDesc = `Buy ${product.name} online at Valerie Jewels. Handcrafted Indian everyday luxury jewelry, anti-tarnish finish, 5-7 days express delivery across India. Free shipping & COD available.`;
+    cleanDesc = `Buy ${product.name} online at Valerie Jewels. Free delivery across India, COD available.`;
   }
 
   const metaDescription = cleanDesc.length > 155 ? `${cleanDesc.slice(0, 152)}...` : cleanDesc;
+  // Built from the product name on purpose: Meta ads are linked to these titles.
   const pageTitle = `${product.name} | Buy Online | Valerie Jewels`;
 
   const buildOffer = (v = null) => {
@@ -420,45 +384,6 @@ export function setProductSeo(product, selectedVariant = null) {
 }
 
 /**
- * Category-level SEO presets (e.g. /jhumka-boxes)
- */
-export function setCategorySeo(categorySlug) {
-  if (categorySlug === 'jhumka-boxes' || categorySlug === 'jhumkha-box') {
-    const title = 'Signature Jhumka Boxes | Festive Ethnic Earring Sets | Valerie Jewels';
-    const description = 'Shop viral handcrafted Indian ethnic Jhumka boxes at Valerie Jewels. 5-pair and 6-pair artisanal festive editions, lightweight everyday designs, Kundan, Chandbali & pastel collections.';
-    const canonicalUrl = 'https://valeriejewels.in/jhumka-boxes';
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'CollectionPage',
-          '@id': `${canonicalUrl}#collection`,
-          name: 'Signature Festive Jhumka Boxes',
-          url: canonicalUrl,
-          description,
-          breadcrumb: {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://valeriejewels.in/' },
-              { '@type': 'ListItem', position: 2, name: 'Jhumka Boxes', item: canonicalUrl },
-            ],
-          },
-        },
-      ],
-    };
-    setPageSeo({
-      title,
-      description,
-      canonicalUrl,
-      ogTitle: title,
-      ogDescription: description,
-      ogImage: 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&h=1600&q=85',
-      jsonLd,
-    });
-  }
-}
-
-/**
  * High-ranking SEO Preset for Mystery Jewellery Jar
  */
 export function setMysteryJewelleryJarSeo(product = null) {
@@ -467,7 +392,7 @@ export function setMysteryJewelleryJarSeo(product = null) {
     product?.images?.[0]?.image_url ||
     'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80';
 
-  const title = 'Mystery Jewellery Jar | Surprise Handcrafted Fine Jewelry | Valerie Jewels';
+  const title = product?.meta_title?.trim() || 'Mystery Jewellery Jar | Valerie Jewels';
   const description =
     "Unbox the unexpected with Valerie's Mystery Jewellery Jar. Handcrafted anti-tarnish fine jewelry, surprise earrings, rings, charms, bracelets & necklaces with guaranteed 2× retail value packed in a signature glass keepsake jar.";
   const canonicalUrl = 'https://valeriejewels.in/mystery-jewellery-jar';
@@ -628,7 +553,7 @@ export function setMysteryJewelleryJarSeo(product = null) {
     description,
     canonicalUrl,
     ogType: 'product',
-    ogTitle: 'Mystery Jewellery Jar - Curated Surprise Fine Jewelry | Valerie Jewels',
+    ogTitle: title,
     ogDescription: description,
     ogImage: primaryImg,
     productPrice: 999,

@@ -7,6 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // Only this one file: api/config also holds secrets.
+    fs: { allow: ['.', '../api/config/seo_pages.json'] },
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
