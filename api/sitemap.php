@@ -27,7 +27,6 @@ $staticPages = [
         'loc' => $baseUrl . '/mystery-jewellery-jar',
         'changefreq' => 'daily',
         'priority' => '1.0',
-        'image' => 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80'
     ],
     [
         'loc' => $baseUrl . '/contact-us',

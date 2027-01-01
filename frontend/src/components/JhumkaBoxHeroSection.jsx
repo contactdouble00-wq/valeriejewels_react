@@ -260,7 +260,7 @@ export default function JhumkaBoxHeroSection({ products = [], onOpenPdp, onOpenC
                 title={`View ${box.name}`}
               >
                 <img
-                  src={box.primary_image || 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=80'}
+                  src={box.primary_image || '/v-logo.png'}
                   alt={box.name}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"

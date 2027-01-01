@@ -395,7 +395,7 @@ export function setMysteryJewelleryJarSeo(product = null) {
   const primaryImg =
     product?.primary_image ||
     product?.images?.[0]?.image_url ||
-    'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80';
+    'https://valeriejewels.in/v-logo.png';
 
   const title = product?.meta_title?.trim() || 'Mystery Jewellery Jar | Valerie Jewels';
   const description =

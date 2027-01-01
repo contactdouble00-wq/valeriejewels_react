@@ -33,88 +33,10 @@ async function handleResponse(response) {
   return result.data;
 }
 
-import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_BUNDLES } from '../data/seedCatalog';
+import { SEED_CATEGORIES } from '../data/seedCatalog';
 import { DEFAULT_POLICIES } from '../data/defaultPolicies';
 import { DEFAULT_FAQS_DATA, withJhumkhaFaqs } from '../data/defaultFaqs';
 import { normalizeProductMedia } from '../utils/mediaUtils';
-
-function filterSeedProducts(params = {}) {
-  let list = SEED_PRODUCTS.filter((p) => p.is_active === undefined || Number(p.is_active) === 1);
-
-  if (params.category && params.category !== 'all') {
-    list = list.filter((p) => p.category_slug === params.category || String(p.category_id) === String(params.category));
-  }
-  if (params.minPrice) {
-    list = list.filter((p) => Number(p.price) >= Number(params.minPrice));
-  }
-  if (params.maxPrice) {
-    list = list.filter((p) => Number(p.price) <= Number(params.maxPrice));
-  }
-  if (params.bestseller) {
-    list = list.filter((p) => Number(p.is_bestseller) === 1);
-  }
-  if (params.search) {
-    const s = params.search.toLowerCase();
-    list = list.filter(
-      (p) =>
-        (p.name && p.name.toLowerCase().includes(s)) ||
-        (p.short_description && p.short_description.toLowerCase().includes(s)) ||
-        (p.description && p.description.toLowerCase().includes(s))
-    );
-  }
-
-  const isMystery = (p) =>
-    p?.category_slug === 'mystery-jar' ||
-    (p?.slug || '').toLowerCase().includes('mystery') ||
-    (p?.name || '').toLowerCase().includes('mystery');
-
-  // Sort: when viewing "All pieces" or default popular sort, Mystery Jar ranks first
-  if (params.sort === 'price_low') {
-    list.sort((a, b) => {
-      if (!params.category || params.category === 'all') {
-        const mA = isMystery(a) ? 1 : 0;
-        const mB = isMystery(b) ? 1 : 0;
-        if (mA !== mB) return mB - mA;
-      }
-      return Number(a.price) - Number(b.price);
-    });
-  } else if (params.sort === 'price_high') {
-    list.sort((a, b) => {
-      if (!params.category || params.category === 'all') {
-        const mA = isMystery(a) ? 1 : 0;
-        const mB = isMystery(b) ? 1 : 0;
-        if (mA !== mB) return mB - mA;
-      }
-      return Number(b.price) - Number(a.price);
-    });
-  } else if (params.sort === 'newest') {
-    list.sort((a, b) => {
-      if (!params.category || params.category === 'all') {
-        const mA = isMystery(a) ? 1 : 0;
-        const mB = isMystery(b) ? 1 : 0;
-        if (mA !== mB) return mB - mA;
-      }
-      return b.id - a.id;
-    });
-  } else {
-    list.sort((a, b) => {
-      const mA = isMystery(a) ? 1 : 0;
-      const mB = isMystery(b) ? 1 : 0;
-      if (mA !== mB) return mB - mA;
-      return (b.is_bestseller || 0) - (a.is_bestseller || 0);
-    });
-  }
-
-  return {
-    products: list,
-    meta: {
-      page: 1,
-      limit: params.limit || 12,
-      total_items: list.length,
-      total_pages: 1,
-    },
-  };
-}
 
 export const apiService = {
   /**
@@ -195,7 +117,7 @@ export const apiService = {
   },
 
   /**
-   * Fetch products with optional filters, pagination, and seed fallback
+   * Fetch products with optional filters and pagination; empty when the shop data cannot be loaded
    */
   async getProducts(params = {}) {
     const query = new URLSearchParams();
@@ -228,17 +150,13 @@ export const apiService = {
         }
       }
     } catch (err) {
-      console.warn('API getProducts error, falling back to seed products:', err);
+      console.warn('API getProducts error, showing no products:', err);
     }
-    const fallback = filterSeedProducts(params);
-    return {
-      ...fallback,
-      products: fallback.products.map(normalizeProductMedia),
-    };
+    return { products: [], meta: {} };
   },
 
   /**
-   * Fetch full product details by slug or id with seed fallback and fuzzy resolution
+   * Fetch full product details by slug or id with fuzzy resolution
    */
   async getProductDetail(slugOrId, options = {}) {
     if (!slugOrId) return null;
@@ -266,7 +184,7 @@ export const apiService = {
         const result = await response.json();
         if (result.data) return normalizeProductMedia(result.data);
       }
-      // If 404, proceed to secondary catalog & seed fallback rather than aborting immediately
+      // If 404, proceed to the catalog fallback rather than aborting immediately
     } catch (err) {
       console.warn('API getProductDetail error, checking catalog fallback:', err);
     }
@@ -335,13 +253,11 @@ export const apiService = {
       }
     }
 
-    const found = SEED_PRODUCTS.find((p) => (isId ? String(p.id) === String(slugOrId) : p.slug === slugOrId)) ||
-      (isMystery ? SEED_PRODUCTS.find((p) => p.slug === 'mystery-jewellery-jar' || p.category_slug?.includes('mystery')) : null);
-    return found ? normalizeProductMedia(found) : null;
+    return null;
   },
 
   /**
-   * Fetch curated bundles and combo offers with seed fallback
+   * Fetch curated bundles and combo offers
    */
   async getBundles() {
     try {
@@ -353,9 +269,9 @@ export const apiService = {
         }
       }
     } catch (err) {
-      console.warn('API getBundles error, falling back to seed bundles:', err);
+      console.warn('API getBundles error, showing no bundles:', err);
     }
-    return SEED_BUNDLES;
+    return [];
   },
 
   /**

@@ -99,7 +99,7 @@ if ($method === 'GET') {
                 'quantity' => 1,
                 'unit_price' => 1299.00,
                 'total_price' => 1299.00,
-                'primary_image' => 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=300&q=80',
+                'primary_image' => 'https://valeriejewels.in/v-logo.png',
             ],
             [
                 'id' => 2,
@@ -108,7 +108,7 @@ if ($method === 'GET') {
                 'quantity' => 1,
                 'unit_price' => 1199.00,
                 'total_price' => 1199.00,
-                'primary_image' => 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=300&q=80',
+                'primary_image' => 'https://valeriejewels.in/v-logo.png',
             ]
         ];
 

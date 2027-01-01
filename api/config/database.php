@@ -242,7 +242,7 @@ class Database {
             self::seedDefaultSiteSettings($pdo);
             self::seedDefaultFinanceData($pdo);
 
-            // Auto-populate full catalog if products table is empty
+            // Add starter categories and coupons if the products table is empty
             $prodCount = (int)$pdo->query("SELECT COUNT(*) FROM `products`")->fetchColumn();
             if ($prodCount > 0) {
                 self::$mysqlTablesChecked = true;
@@ -603,15 +603,6 @@ class Database {
                 error_log('Uploads migration notice: ' . $me->getMessage());
             }
 
-            // Ensure demo showcase videos are populated for sample products with local verified reels
-            try {
-                $pdo->exec("UPDATE products SET video_url = '/api/uploads/sample_jewelry_reel_1.mp4' WHERE id = 1 OR slug LIKE '%royal-noor%' OR sku = 'VJ-BX-001' OR video_url LIKE '%mixkit%'");
-                $pdo->exec("UPDATE products SET video_url = '/api/uploads/sample_jewelry_reel_2.mp4' WHERE id = 2 OR slug LIKE '%gulabi-mehal%' OR sku = 'VJ-BX-002'");
-                $pdo->exec("UPDATE products SET video_url = '/api/uploads/sample_jewelry_reel_1.mp4' WHERE id = 3 OR slug LIKE '%shahi-kundan%' OR sku = 'VJ-BX-003'");
-                $pdo->exec("UPDATE products SET video_url = '/api/uploads/sample_jewelry_reel_2.mp4' WHERE id = 4 OR slug LIKE '%roohani%' OR sku = 'VJ-BX-004'");
-                $pdo->exec("UPDATE products SET video_url = '/api/uploads/sample_jewelry_reel_1.mp4' WHERE id = 5 OR slug LIKE '%aurelia%' OR sku = 'VJ-NK-001'");
-            } catch (Throwable $e) {}
-
             // Auto-heal primary images: Ensure NO video is ever marked as is_primary = 1 in product_images
             try {
                 $videoPrimaries = $pdo->query("
@@ -648,13 +639,6 @@ class Database {
                     }
                 }
 
-                // Replace legacy placeholder photo-1630019852942-f89202989a59 with proper ethnic jhumka photo
-                $pdo->exec("
-                    UPDATE product_images 
-                    SET image_url = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=80' 
-                    WHERE image_url LIKE '%photo-1630019852942%'
-                ");
-
                 // Auto-heal: Ensure Mystery Jar is active and has canonical slug
                 $pdo->exec("
                     UPDATE products 
@@ -668,9 +652,7 @@ class Database {
             if ($newDatabase) self::seedAdminUser($pdo);
             self::seedDefaultSiteSettings($pdo);
             self::seedDefaultCatalogSqlite($pdo);
-            self::seedDefaultImagesSqlite($pdo);
             self::seedDefaultCouponsSqlite($pdo);
-            self::seedDefaultBundlesSqlite($pdo);
             self::seedDefaultFinanceData($pdo);
 
             self::$sqliteTablesChecked = true;
@@ -1034,7 +1016,7 @@ class Database {
     }
 
     /**
-     * Seed default catalog categories and products for SQLite fallback
+     * Seed default catalog categories for a new SQLite database
      */
     private static function seedDefaultCatalogSqlite(PDO $pdo): void {
         try {
@@ -1069,100 +1051,11 @@ class Database {
                 $catStmt->execute($cat);
             }
 
-            $jhumkaCatId = (int)$pdo->query("SELECT id FROM categories WHERE slug = 'jhumka-boxes'")->fetchColumn() ?: 1;
-            $necklaceCatId = (int)$pdo->query("SELECT id FROM categories WHERE slug = 'necklaces'")->fetchColumn() ?: 2;
-
-            $products = [
-                [$jhumkaCatId, 'The Royal Noor Jhumka Box (6 Pair Festive Edition)', 'royal-noor-jhumka-box', 'Handcrafted royal temple jhumkas featuring micro-pearl drops, kundan craftsmanship, and antique oxidized finish.', 3499, 1799, 'VJ-BX-001', 50, 1],
-                [$jhumkaCatId, 'The Gulabi Mehal Pastel Jhumka Box (6 Pair Artisanal Edition)', 'gulabi-mehal-pastel-jhumka-box', 'Subtle pastel meenakari craftsmanship with mint green, baby pink, and lavender accents.', 3499, 1899, 'VJ-BX-002', 45, 1],
-                [$jhumkaCatId, 'The Shahi Kundan Chandbali & Jhumka Box (5 Pair Heritage Set)', 'shahi-kundan-chandbali-box', 'Heritage bridal box pairing majestic crescent chandbalis with tiered jhumkas.', 3999, 2199, 'VJ-BX-003', 35, 1],
-                [$jhumkaCatId, 'The Roohani Daily Wear Jhumka Box (6 Pair Lightweight Set)', 'roohani-daily-wear-jhumka-box', 'Featherlight anti-tarnish everyday floral and filigree drops for work and college.', 2999, 1499, 'VJ-BX-004', 60, 1],
-                [$necklaceCatId, 'Aurelia Oxidized Solitaire Pendant Necklace', 'aurelia-solitaire-necklace', 'Minimalist brilliant-cut cubic zirconia solitaire on waterproof oxidized cable chain.', 1999, 999, 'VJ-NK-001', 100, 1],
-            ];
-
-            $prodStmt = $pdo->prepare("
-                INSERT OR IGNORE INTO products (category_id, name, slug, short_description, mrp, price, sku, stock_quantity, is_active, is_bestseller)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-            ");
-            foreach ($products as $p) {
-                $prodStmt->execute($p);
-            }
-
             try {
                 $pdo->exec("INSERT OR REPLACE INTO `site_settings` (`key`, `value`) VALUES ('catalog_seeded', '1')");
             } catch (Throwable $e) {}
         } catch (Throwable $e) {
             error_log('seedDefaultCatalogSqlite error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Seed primary and gallery images for SQLite products
-     */
-    private static function seedDefaultImagesSqlite(PDO $pdo): void {
-        try {
-            try {
-                $seeded = $pdo->query("SELECT `value` FROM `site_settings` WHERE `key` = 'images_seeded' LIMIT 1")->fetchColumn();
-                if ($seeded === '1') {
-                    return;
-                }
-            } catch (Throwable $e) {}
-
-            $imgCount = (int)$pdo->query("SELECT COUNT(*) FROM product_images")->fetchColumn();
-            if ($imgCount > 0) {
-                try {
-                    $pdo->exec("INSERT OR REPLACE INTO `site_settings` (`key`, `value`) VALUES ('images_seeded', '1')");
-                } catch (Throwable $e) {}
-                return;
-            }
-
-            $imgMap = [
-                'VJ-BX-001' => [
-                    'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80',
-                ],
-                'VJ-BX-002' => [
-                    'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80',
-                ],
-                'VJ-BX-003' => [
-                    'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&fit=crop&w=800&q=80',
-                ],
-                'VJ-BX-004' => [
-                    'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80',
-                ],
-                'VJ-NK-001' => [
-                    'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80',
-                ],
-            ];
-
-            $prods = $pdo->query("SELECT id, name, sku FROM products")->fetchAll(PDO::FETCH_ASSOC);
-            $stmt = $pdo->prepare("INSERT INTO product_images (product_id, image_url, alt_text, display_order, is_primary) VALUES (?, ?, ?, ?, ?)");
-
-            foreach ($prods as $p) {
-                $sku = $p['sku'];
-                $images = $imgMap[$sku] ?? [
-                    'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=80',
-                ];
-                foreach ($images as $idx => $url) {
-                    $stmt->execute([
-                        $p['id'],
-                        $url,
-                        $p['name'],
-                        $idx,
-                        ($idx === 0) ? 1 : 0,
-                    ]);
-                }
-            }
-
-            try {
-                $pdo->exec("INSERT OR REPLACE INTO `site_settings` (`key`, `value`) VALUES ('images_seeded', '1')");
-            } catch (Throwable $e) {}
-        } catch (Throwable $e) {
-            error_log('seedDefaultImagesSqlite error: ' . $e->getMessage());
         }
     }
 
@@ -1202,43 +1095,6 @@ class Database {
             } catch (Throwable $e) {}
         } catch (Throwable $e) {
             error_log('seedDefaultCouponsSqlite error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Seed initial combo bundles for SQLite
-     */
-    private static function seedDefaultBundlesSqlite(PDO $pdo): void {
-        try {
-            try {
-                $seeded = $pdo->query("SELECT `value` FROM `site_settings` WHERE `key` = 'bundles_seeded' LIMIT 1")->fetchColumn();
-                if ($seeded === '1') {
-                    return;
-                }
-            } catch (Throwable $e) {}
-
-            $count = (int)$pdo->query("SELECT COUNT(*) FROM bundles")->fetchColumn();
-            if ($count > 0) {
-                try {
-                    $pdo->exec("INSERT OR REPLACE INTO `site_settings` (`key`, `value`) VALUES ('bundles_seeded', '1')");
-                } catch (Throwable $e) {}
-                return;
-            }
-
-            $bundles = [
-                ['The Royal Heritage Duo', 'royal-heritage-duo', 'Curated combo pairing The Royal Noor Jhumka Box with the Aurelia Solitaire Pendant.', 2499, 4498, 'Best Value Combo'],
-                ['Pastel Festive Gift Box', 'pastel-festive-gift-box', 'The Gulabi Mehal Box paired with lightweight festive ear jewelry.', 2199, 3998, 'Trending Duo'],
-            ];
-            $stmt = $pdo->prepare("INSERT INTO bundles (title, slug, description, bundle_price, compare_price, badge_text, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)");
-            foreach ($bundles as $b) {
-                $stmt->execute($b);
-            }
-
-            try {
-                $pdo->exec("INSERT OR REPLACE INTO `site_settings` (`key`, `value`) VALUES ('bundles_seeded', '1')");
-            } catch (Throwable $e) {}
-        } catch (Throwable $e) {
-            error_log('seedDefaultBundlesSqlite error: ' . $e->getMessage());
         }
     }
 

@@ -62,7 +62,7 @@ export default function BundleSection({ bundles = [], onSelectBundle }) {
                     {bundle.items.map((item, idx) => (
                       <div key={idx} className="flex items-center space-x-3">
                         <img
-                          src={item.primary_image || 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=400&q=80'}
+                          src={item.primary_image || '/v-logo.png'}
                           alt={item.name}
                           className="w-12 h-12 rounded-lg object-cover border border-brand-border flex-shrink-0"
                         />

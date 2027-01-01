@@ -3,70 +3,100 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://valeriejewels.in/</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/jhumka-boxes</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/mystery-jewellery-jar</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-    <image:image>
-      <image:loc>https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
-    </image:image>
   </url>
   <url>
     <loc>https://valeriejewels.in/contact-us</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://valeriejewels.in/about-us</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://valeriejewels.in/track-order</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/faqs</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/shipping-policy</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/refund-policy</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/privacy-policy</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://valeriejewels.in/terms-and-conditions</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://valeriejewels.in/16-pair-korean-pearl-designer-earrings-collection-box</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_cfd77bec3c2baf9845b764cf40adc9e5.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/oxidized-designer-stud-earrings-set-of-12-with-folding-jewelry-box</loc>
+    <lastmod>2026-10-19</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_1fab370e828456f21c9735be4290c0af.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/12-in-1-jhumka-fashion-earrings-box-for-women</loc>
+    <lastmod>2026-10-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_a62097a15dfff1e5294e0b5a78630fa5.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valeriejewels.in/16-pairs-oxidized-silver-earrings-set-for-women-traditional-indian-ethnic-jhumka-dangle-earrings</loc>
-    <lastmod>2026-10-04</lastmod>
+    <lastmod>2026-09-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -74,48 +104,129 @@
     </image:image>
   </url>
   <url>
-    <loc>https://valeriejewels.in/aurelia-solitaire-necklace</loc>
-    <lastmod>2026-09-11</lastmod>
+    <loc>https://valeriejewels.in/rainbow-crystal-link-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
+      <image:loc>https://valeriejewels.in/api/uploads/img_dd7e99a14ce0306610ba5e6a287d63a4.jpg</image:loc>
     </image:image>
   </url>
   <url>
-    <loc>https://valeriejewels.in/roohani-daily-wear-jhumka-box</loc>
-    <lastmod>2026-09-11</lastmod>
+    <loc>https://valeriejewels.in/rainbow-gemstone-link-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
+      <image:loc>https://valeriejewels.in/api/uploads/img_137b90d822dc3eb5c8d9fa53f4dea450.jpg</image:loc>
     </image:image>
   </url>
   <url>
-    <loc>https://valeriejewels.in/shahi-kundan-chandbali-box</loc>
-    <lastmod>2026-09-11</lastmod>
+    <loc>https://valeriejewels.in/emerald-ruby-crystal-link-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
+      <image:loc>https://valeriejewels.in/api/uploads/img_c2c64fddda5cd0adc42d7769be0b4971.jpg</image:loc>
     </image:image>
   </url>
   <url>
-    <loc>https://valeriejewels.in/gulabi-mehal-pastel-jhumka-box</loc>
-    <lastmod>2026-09-11</lastmod>
+    <loc>https://valeriejewels.in/emerald-ruby-pearl-bloom-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
+      <image:loc>https://valeriejewels.in/api/uploads/img_d9513157a5cd9f645092ecbbccdf6b6c.png</image:loc>
     </image:image>
   </url>
   <url>
-    <loc>https://valeriejewels.in/royal-noor-jhumka-box</loc>
-    <lastmod>2026-09-11</lastmod>
+    <loc>https://valeriejewels.in/ruby-pearl-blossom-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&amp;fit=crop&amp;w=800&amp;q=80</image:loc>
+      <image:loc>https://valeriejewels.in/api/uploads/img_702aab2d47a8770c95c88e48ebf505a4.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/celeste-pearl-bloom-bracelet</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_71d0fc59deecaa5df72190778ec8c64d.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/emerald-ruby-pearl-cascade-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_1dc56fdaa150eb9a342d6dac6bf5417b.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/ruby-pearl-bloom-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_b144c7166677899985aa99e02eee2eb5.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/celeste-bloom-crystal-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_5751cb69ff9de94609ec5a9e2f7dd671.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/regal-pearl-prism-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_12ff86b7314deb43abffea22e896758a.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/aurora-prism-crystal-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_1fe5715ab56633ff6e37e558c49ba435.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/emerald-ruby-crystal-drop-necklace</loc>
+    <lastmod>2026-09-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_8cdcd84712013b97362642bf9f02e21d.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/celestia-crystal-drop-necklace</loc>
+    <lastmod>2026-09-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_7b1e1f486952c03299ed4726dc6b4666.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valeriejewels.in/16-pairs-assorted-traditional-fashion-earrings-combo-set-for-women-girls</loc>
+    <lastmod>2026-09-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://valeriejewels.in/api/uploads/img_2a444dab1f30b268d187620cbb01794d.png</image:loc>
     </image:image>
   </url>
 </urlset>

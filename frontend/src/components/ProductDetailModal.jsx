@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { normalizeMediaUrl, isVideoMedia } from '../utils/mediaUtils';
 import { apiService } from '../services/api';
-import { SEED_PRODUCTS } from '../data/seedCatalog';
 import { useWishlist } from '../context/WishlistContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { trackGAViewItem } from '../utils/analytics';
@@ -97,32 +96,15 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { content: siteContent } = useSiteContent();
 
-  const findSeedProduct = (slug, initial) => {
-    if (initial) return initial;
-    if (!slug) return null;
-    const cleanTarget = slug.toLowerCase().replace(/-6-pair|-5-pair/g, '');
-    const isMystery = cleanTarget === 'mystery-jewellery-jar' || cleanTarget.includes('mystery');
-    return SEED_PRODUCTS.find((p) => {
-      if (p.slug === slug) return true;
-      const cleanP = (p.slug || '').toLowerCase().replace(/-6-pair|-5-pair/g, '');
-      if (cleanP === cleanTarget) return true;
-      if (isMystery && (p.slug === 'mystery-jar' || p.category_slug === 'mystery-jar' || (p.name || '').toLowerCase().includes('mystery'))) return true;
-      return false;
-    }) || null;
-  };
-
-  // Find synchronous fallback from seed catalog to prevent empty screen or loading jump
-  const fallbackProduct = findSeedProduct(productSlug, initialProduct);
-
-  const [product, setProduct] = useState(fallbackProduct);
-  const [loading, setLoading] = useState(!fallbackProduct);
+  const [product, setProduct] = useState(initialProduct || null);
+  const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState(null);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [userSelectedVariantId, setUserSelectedVariantId] = useState(null);
-  const [selectedVariant, setSelectedVariant] = useState(() => pickDefaultVariant(fallbackProduct, productSlug));
+  const [selectedVariant, setSelectedVariant] = useState(() => pickDefaultVariant(initialProduct, productSlug));
   const [giftWrap, setGiftWrap] = useState(false);
   useEffect(() => { setGiftWrap(false); }, [productSlug]);
   useEffect(() => { let active = true; apiService.getPaymentSettings({ requireFresh: true }).then(s => { if (active) setPaySettings(s); }).catch(() => {}); return () => { active = false; }; }, []);
@@ -213,22 +195,6 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
         setSelectedVariant(pickDefaultVariant(initialProduct, productSlug));
       }
       setLoading(false);
-    } else {
-      const isMysterySlug =
-        productSlug === 'mystery-jewellery-jar' ||
-        productSlug === 'mystery-jar' ||
-        productSlug === 'valerie-signature-mystery-jar' ||
-        (typeof productSlug === 'string' && productSlug.toLowerCase().includes('mystery'));
-
-      const found = findSeedProduct(productSlug, null);
-
-      if (found) {
-        setProduct(found);
-        if (found.variants && found.variants.length > 0) {
-          setSelectedVariant(pickDefaultVariant(found, productSlug));
-        }
-        setLoading(false);
-      }
     }
   }, [productSlug, initialProduct]);
 
@@ -252,7 +218,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
             }
             setError(null);
           } else {
-            // Only set error if no product is currently loaded (e.g. from seed or initialProduct)
+            // Only set error if no product is currently loaded (e.g. from initialProduct)
             setProduct((prev) => {
               if (prev) {
                 setError(null);
@@ -383,7 +349,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
       return [
         {
           id: 'fallback-0',
-          url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&h=1600&q=85',
+          url: '/v-logo.png',
           alt: 'Valerie Jewels',
           type: 'image',
           is_primary: 1,
@@ -483,7 +449,7 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
       finalList = [
         {
           id: 'fallback-0',
-          url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&h=1600&q=85',
+          url: '/v-logo.png',
           alt: product.name || 'Valerie Jewels',
           type: 'image',
           is_primary: 1,

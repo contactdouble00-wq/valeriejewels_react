@@ -213,16 +213,7 @@ foreach ($items as $it) {
                 <?php foreach ($items as $item): 
                   $rawImg = $item['product_image'] ?? ($item['primary_image'] ?? ($item['image_url'] ?? ''));
                   if (empty($rawImg)) {
-                    $pNameLower = strtolower($item['product_name'] ?? '');
-                    if (strpos($pNameLower, 'oxidized') !== false || strpos($pNameLower, 'jhumka') !== false) {
-                      $itemImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=600&q=80';
-                    } elseif (strpos($pNameLower, 'earring') !== false || strpos($pNameLower, 'stud') !== false || strpos($pNameLower, 'dangle') !== false) {
-                      $itemImage = 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80';
-                    } elseif (strpos($pNameLower, 'ring') !== false) {
-                      $itemImage = 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80';
-                    } else {
-                      $itemImage = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80';
-                    }
+                    $itemImage = 'https://valeriejewels.in/v-logo.png';
                   } elseif (str_starts_with($rawImg, 'http://') || str_starts_with($rawImg, 'https://') || str_starts_with($rawImg, 'data:')) {
                     $itemImage = $rawImg;
                   } else {

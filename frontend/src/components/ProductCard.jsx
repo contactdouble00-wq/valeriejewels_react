@@ -84,13 +84,13 @@ export default function ProductCard({ product, onQuickView, onAddToCart }) {
         >
           {/* Main Photo */}
           <img
-            src={normalizeMediaUrl(primary_image) || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80'}
+            src={normalizeMediaUrl(primary_image) || '/v-logo.png'}
             alt={isMystery ? 'Valerie Mystery Jewellery Jar - Curated Surprise Fine Jewelry' : name}
             onError={(e) => {
               if (e.target.src.includes('/uploads/') && !e.target.src.includes('/api/uploads/')) {
                 e.target.src = e.target.src.replace('/uploads/', '/api/uploads/');
               } else {
-                e.target.src = 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80';
+                e.target.src = '/v-logo.png';
               }
             }}
             className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"

@@ -173,7 +173,7 @@ export default function WishlistDrawer({ onSelectProduct }) {
                         className="w-20 h-20 rounded-xl overflow-hidden bg-brand-surface border border-brand-border/60 shrink-0 cursor-pointer relative"
                       >
                         <img
-                          src={item.primary_image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80'}
+                          src={item.primary_image || '/v-logo.png'}
                           alt={item.name}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           loading="lazy"

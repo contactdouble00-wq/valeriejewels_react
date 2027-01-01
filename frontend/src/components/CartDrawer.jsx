@@ -187,7 +187,7 @@ export default function CartDrawer({ onProceedToCheckout }) {
                 >
                   {/* Thumbnail */}
                   <img
-                    src={item.image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80'}
+                    src={item.image || '/v-logo.png'}
                     alt={item.name}
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-brand-border flex-shrink-0 bg-white"
                   />

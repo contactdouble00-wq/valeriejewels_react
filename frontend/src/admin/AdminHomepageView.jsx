@@ -335,7 +335,7 @@ export default function AdminHomepageView() {
   const addSlide = () => {
     const newSlide = {
       id: 'slide-' + Date.now(),
-      imageUrl: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=900&q=85',
+      imageUrl: '/hero-jewelry-model.jpg',
       title: 'New Poster Edit',
       subtitle: 'Under ₹999 Luxury Collection',
       buttonText: 'SHOP NOW',
@@ -1802,7 +1802,7 @@ export default function AdminHomepageView() {
                             type="text"
                             value={slide.imageUrl}
                             onChange={(e) => updateSlide(idx, 'imageUrl', e.target.value)}
-                            placeholder="https://images.unsplash.com/..."
+                            placeholder="https://valeriejewels.in/api/uploads/..."
                             className="w-full px-3 py-1.5 rounded-lg border border-brand-border text-[11px] font-mono bg-white focus:outline-none focus:border-brand-primary"
                           />
                         </div>
