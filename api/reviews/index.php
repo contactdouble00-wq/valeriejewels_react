@@ -45,12 +45,29 @@ try {
         $pStmt->execute([$productId]);
         $prodInfo = $pStmt->fetch(PDO::FETCH_ASSOC);
 
-        // Fetch approved reviews
+        // Keep aggregate figures based on every approved review, including hidden ones.
+        $ratingStmt = $pdo->prepare("SELECT rating, COUNT(*) AS review_total FROM reviews WHERE product_id = ? AND status = 'approved' GROUP BY rating");
+        $ratingStmt->execute([$productId]);
+        $breakdown = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        $totalReviews = 0;
+        $ratingSum = 0;
+        foreach ($ratingStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $star = (int)$row['rating'];
+            $count = (int)$row['review_total'];
+            if (isset($breakdown[$star])) {
+                $breakdown[$star] = $count;
+                $totalReviews += $count;
+                $ratingSum += $star * $count;
+            }
+        }
+
+        // Only the ten newest reviews (and their photos) are public.
         $revStmt = $pdo->prepare("
             SELECT id, reviewer_name, rating, title, comment, image_url, images, is_verified_buyer, created_at
             FROM reviews
             WHERE product_id = ? AND status = 'approved'
-            ORDER BY id DESC
+            ORDER BY created_at DESC, id DESC
+            LIMIT 10
         ");
         $revStmt->execute([$productId]);
         $reviews = $revStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -87,25 +104,15 @@ try {
         $avgRating = 4.9;
         if (!empty($prodInfo['rating_avg']) && (float)$prodInfo['rating_avg'] > 0) {
             $avgRating = (float)$prodInfo['rating_avg'];
-        } elseif (!empty($reviews)) {
-            $totalRating = array_sum(array_column($reviews, 'rating'));
-            $avgRating = round($totalRating / count($reviews), 1);
+        } elseif ($totalReviews > 0) {
+            $avgRating = round($ratingSum / $totalReviews, 1);
         } elseif (!empty($prodInfo['category_rating_avg']) && (float)$prodInfo['category_rating_avg'] > 0) {
             $avgRating = (float)$prodInfo['category_rating_avg'];
         }
 
         $reviewsCount = !empty($prodInfo['review_count']) && (int)$prodInfo['review_count'] > 0
-            ? max(count($reviews), (int)$prodInfo['review_count'])
-            : (count($reviews) > 0 ? count($reviews) : 128);
-
-        // Rating breakdown
-        $breakdown = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
-        foreach ($reviews as $r) {
-            $star = (int)$r['rating'];
-            if (isset($breakdown[$star])) {
-                $breakdown[$star]++;
-            }
-        }
+            ? max($totalReviews, (int)$prodInfo['review_count'])
+            : ($totalReviews > 0 ? $totalReviews : 128);
 
         ApiResponse::success([
             'product_id'      => $productId,

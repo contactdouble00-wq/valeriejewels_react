@@ -8,7 +8,7 @@ export default function ProductReviewsSection({
   initialReviews = [],
   initialSummary = null,
 }) {
-  const [reviews, setReviews] = useState(initialReviews);
+  const [reviews, setReviews] = useState(initialReviews.slice(0, 10));
   const [ratingSummary, setRatingSummary] = useState(initialSummary || {
     average_rating: 4.9,
     reviews_count: 128,
@@ -30,11 +30,9 @@ export default function ProductReviewsSection({
       try {
         const data = await apiService.getProductReviews(productId, productSlug);
         if (isMounted && data) {
-          if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-            setReviews(data.reviews);
-          } else if (initialReviews && initialReviews.length > 0) {
-            setReviews(initialReviews);
-          }
+          setReviews(Array.isArray(data.reviews) && data.reviews.length > 0
+            ? data.reviews.slice(0, 10)
+            : initialReviews.slice(0, 10));
           if (data.customer_photos) setCustomerPhotos(data.customer_photos);
           if (data.breakdown) setBreakdown(data.breakdown);
           if (data.average_rating) {
@@ -142,7 +140,7 @@ export default function ProductReviewsSection({
                   : 'bg-white border border-brand-border text-brand-muted hover:text-brand-tertiary'
               }`}
             >
-              All Reviews
+              Recent Reviews
             </button>
             {[5, 4, 3].map((star) => (
               <button
