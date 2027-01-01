@@ -229,7 +229,12 @@ export function setProductSeo(product, selectedVariant = null) {
     ? Math.round(Number(selectedVariant.price))
     : Math.round(Number(product.price || 999));
 
-  let cleanDesc = cleanDescriptionText(product.meta_description || product.short_description || product.description || '');
+  const searchText = (text) => cleanDescriptionText(text).replace(/^[- ]+/, '');
+  let cleanDesc = searchText(product.meta_description) || searchText(product.short_description);
+  // A short tagline says too little in search results, so the full description is used instead.
+  if (!product.meta_description?.trim() && cleanDesc.length < 80) {
+    cleanDesc = searchText(product.description) || cleanDesc;
+  }
   if (!cleanDesc || cleanDesc.length < 30) {
     cleanDesc = `Buy ${product.name} online at Valerie Jewels. Free delivery across India, COD available.`;
   }

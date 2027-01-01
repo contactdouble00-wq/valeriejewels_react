@@ -35,6 +35,11 @@ $staticPages = [
         'priority' => '0.9',
     ],
     [
+        'loc' => $baseUrl . '/about-us',
+        'changefreq' => 'monthly',
+        'priority' => '0.5',
+    ],
+    [
         'loc' => $baseUrl . '/track-order',
         'changefreq' => 'weekly',
         'priority' => '0.5',

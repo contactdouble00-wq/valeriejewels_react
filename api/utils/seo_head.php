@@ -61,8 +61,12 @@ function seoFindProduct(PDO $pdo, string $slug): ?array {
 /** Keep the title and description rules in step with setProductSeo() in frontend/src/utils/seo.js. */
 function seoProductPage(array $product): array {
     $isMystery = str_contains(strtolower($product['slug'] . $product['name']), 'mystery');
-    $text = trim($product['meta_description'] ?? '') ?: ($product['short_description'] ?: ($product['description'] ?? ''));
-    $text = trim(preg_replace(['/<[^>]*>/', '/[#*`_~]/', '/\s+/'], [' ', '', ' '], $text));
+    $clean = fn(?string $value): string => ltrim(trim(preg_replace(['/<[^>]*>/', '/[#*`_~]/', '/\s+/'], [' ', '', ' '], $value ?? '')), '- ');
+    $text = $clean($product['meta_description']) ?: $clean($product['short_description']);
+    // A short tagline says too little in search results, so the full description is used instead.
+    if (!trim($product['meta_description'] ?? '') && mb_strlen($text) < 80) {
+        $text = $clean($product['description']) ?: $text;
+    }
     if (mb_strlen($text) < 30) {
         $text = "Buy {$product['name']} online at Valerie Jewels. Free delivery across India, COD available.";
     }

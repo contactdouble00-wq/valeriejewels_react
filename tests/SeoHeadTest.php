@@ -44,6 +44,10 @@ expectSeo(preg_match('/name="description"\s+content="A pearl earring box/', $htm
 expectSeo(str_contains($html, 'WEAR YOUR ELEGANCE'), false, 'No homepage title left');
 expectSeo(str_contains($html, 'noindex'), false, 'Product stays indexable');
 expectSeo(str_contains($render('/16-pair-jhumka-box'), '<title>16 Pair &quot;Jhumka&quot; Box | Buy Online | Valerie Jewels</title>'), true, 'Title escaped');
+$row = ['slug' => 'box', 'name' => 'Box', 'meta_title' => '', 'meta_description' => '', 'short_description' => 'A short tagline.', 'description' => "- **Twelve pairs** of earrings\nin one folding box."];
+expectSeo(seoProductPage($row)['description'], 'Twelve pairs of earrings in one folding box.', 'Full description replaces a short tagline');
+expectSeo(seoProductPage(['meta_description' => 'A saved search description, kept as it is.'] + $row)['description'], 'A saved search description, kept as it is.', 'Saved description wins');
+expectSeo(seoProductPage(['short_description' => str_repeat('Long enough. ', 8)] + $row)['description'], trim(str_repeat('Long enough. ', 8)), 'Long tagline kept');
 $missing = $render('/no-such-page');
 expectSeo([str_contains($missing, 'content="noindex"'), str_contains($missing, 'rel="canonical"')], [true, false], '404 head');
 echo "SEO head tests passed\n";
