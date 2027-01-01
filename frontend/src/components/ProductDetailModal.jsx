@@ -207,7 +207,8 @@ export default function ProductDetailModal({ productSlug, initialProduct, onClos
     setSelectedMediaIndex(0);
     setUserSelectedVariantId(null);
     if (initialProduct) {
-      setProduct(initialProduct);
+      // The catalog list can arrive after the full details; only details carry rating_summary, so keep those.
+      setProduct((prev) => (prev?.rating_summary && prev.id === initialProduct.id ? prev : initialProduct));
       if (initialProduct.variants && initialProduct.variants.length > 0) {
         setSelectedVariant(pickDefaultVariant(initialProduct, productSlug));
       }
