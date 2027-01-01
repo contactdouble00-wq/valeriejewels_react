@@ -11,6 +11,7 @@ if (in_array('--endpoint', $argv, true)) {
     for ($i = 1; $i <= 12; $i++) {
         $insert->execute([$i, "Customer {$i}", $i === 1 ? 1 : 5, "Review {$i}", "https://example.com/{$i}.jpg", sprintf('2026-12-%02d 12:00:00', $i)]);
     }
+    $insert->execute([13, 'Fictional Customer', 1, '[FICTIONAL SAMPLE — NOT VERIFIED] Test', 'https://example.com/13.jpg', '2026-12-13 12:00:00']);
     $property = new ReflectionProperty(Database::class, 'instance');
     $property->setValue(null, $pdo);
     $_SERVER['REQUEST_METHOD'] = 'GET';

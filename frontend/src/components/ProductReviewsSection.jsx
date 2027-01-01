@@ -95,7 +95,7 @@ export default function ProductReviewsSection({
             </span>
           </div>
           <h2 className="type-section font-serif text-brand-tertiary mt-0.5">
-            Verified Customer Reviews
+            Customer Reviews
           </h2>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function ProductReviewsSection({
               ))}
             </div>
             <span className="text-[11px] text-brand-muted mt-1 font-light">
-              Verified Atelier Rating
+              Customer Rating
             </span>
           </div>
         </div>

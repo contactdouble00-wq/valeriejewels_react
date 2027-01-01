@@ -45,8 +45,9 @@ try {
         $pStmt->execute([$productId]);
         $prodInfo = $pStmt->fetch(PDO::FETCH_ASSOC);
 
-        // Keep aggregate figures based on every approved review, including hidden ones.
-        $ratingStmt = $pdo->prepare("SELECT rating, COUNT(*) AS review_total FROM reviews WHERE product_id = ? AND status = 'approved' GROUP BY rating");
+        // Fictional sample records remain in admin but must not appear as customer feedback.
+        $publicReviewWhere = "product_id = ? AND status = 'approved' AND COALESCE(reviewer_name, '') NOT LIKE '%FICTIONAL SAMPLE%' AND COALESCE(title, '') NOT LIKE '%FICTIONAL SAMPLE%' AND COALESCE(comment, '') NOT LIKE '%FICTIONAL SAMPLE%'";
+        $ratingStmt = $pdo->prepare("SELECT rating, COUNT(*) AS review_total FROM reviews WHERE {$publicReviewWhere} GROUP BY rating");
         $ratingStmt->execute([$productId]);
         $breakdown = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
         $totalReviews = 0;
@@ -65,7 +66,7 @@ try {
         $revStmt = $pdo->prepare("
             SELECT id, reviewer_name, rating, title, comment, image_url, images, is_verified_buyer, created_at
             FROM reviews
-            WHERE product_id = ? AND status = 'approved'
+            WHERE {$publicReviewWhere}
             ORDER BY created_at DESC, id DESC
             LIMIT 10
         ");
